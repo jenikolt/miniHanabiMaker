@@ -73,8 +73,12 @@ def raw(p, mat, V, N, UV):
     if not hasattr(p, 'xt'): p.xt = []
     T = p.stack[-1]; R = np.array(T.to_3x3()); p.xt.append((np.asarray(V, float) @ R.T + np.array(T.translation), unit(np.asarray(N, float) @ R.T), np.asarray(UV, float), mat)); return p
 _bake0 = bake_part
+ALONG_U = WOOD - {'bark', 'thatch', 'straw'}   # в текстурах волокна дерева идут вдоль U; примитивы ведут их вдоль V — меняем оси
 def bake_part(p):
     _bake0(p)
+    if p.tri: w = np.repeat(np.isin(p.tri[3], list(ALONG_U)), 3); p.tri[2][w] = p.tri[2][w][:, ::-1]
+    if p.tri and getattr(p, 'solid', 0):    # цельный камень: развёртка складывается гармошкой внутри одного гранитного блока кладки
+        w = np.repeat(p.tri[3] == 'stoneWall', 3); q = p.tri[2][w] * p.solid / (.34, .22); p.tri[2][w] = (np.abs((q + .5) % 2 - 1) - .5) * (.34, .22) + (1.98, 1.735)
     if hasattr(p, 'xt'):
         A = [([] if q is None else [q])[0] for q in ([p.tri] if p.tri else [])]; A += [(v, n, u, np.array([m] * (len(v) // 3))) for v, n, u, m in p.xt]
         p.tri = tuple(np.concatenate([a[i] for a in A]) for i in range(4))
@@ -113,8 +117,10 @@ def surf(p, mat, rings, c=(0, 0, 0), out=True, closed=False):
     if (np.einsum('ijk,ijk->ij', a, m).sum() < 0) == out: R = R[::-1]
     return p.loft(mat, R, False, False, closed=closed)
 def cloth(p, mat, rings, t=0):
-    """Ткань, видимая с обеих сторон: лицо и изнанка на расстоянии t."""
-    R = np.asarray(rings, float); p.loft(mat, R, False, False, closed=False); n = np.cross(R[1:, 1:] - R[:-1, :-1], R[1:, :-1] - R[:-1, 1:]).sum((0, 1)); return p.loft(mat, (R + unit(n) * (t or .0012))[::-1], False, False, closed=False)
+    """Полотнище. У бумаги и ткани материал двусторонний — хватает одного слоя; у прочих добавляется изнанка на расстоянии t."""
+    R = np.asarray(rings, float)
+    if mat.startswith(('cloth', 'paper', 'yukata', 'sandbag')): return p.loft(mat, R, False, False, closed=False)
+    p.loft(mat, R, False, False, closed=False); n = np.cross(R[1:, 1:] - R[:-1, :-1], R[1:, :-1] - R[:-1, 1:]).sum((0, 1)); return p.loft(mat, (R + unit(n) * (t or .0012))[::-1], False, False, closed=False)
 def disc(p, mat, r, x=0, y=0, z=0, seg=24, rx=0, ry=0, rz=0, sy=1):
     """Круглый лист лицом к +Z, UV в метрах."""
     V = [(r * math.cos(t), r * sy * math.sin(t), 0) for t in np.arange(seg) * 2 * PI / seg]; return p.add(V, [list(range(seg))], mat, [[(a, b) for a, b, _ in V]], move(x, y, z) @ rot(rx, ry, rz))

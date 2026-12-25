@@ -31,6 +31,7 @@ def scale_beam(p):
 
 @model('workshop', .42, .3, .42)
 def mortar_stone(p):
+    p.solid = .5
     R = []; F = lambda a, y, r: r * (1 + .025 * noise.noise(Vector((math.cos(a) * 2, y * 7, math.sin(a) * 2))) + .012 * noise.noise(Vector((math.cos(a) * 9, y * 30, math.sin(a) * 9))))
     for r, y in ((.15, 0), (.17, .012), (.165, .06), (.15, .1), (.165, .15), (.2, .2), (.208, .26), (.2, .285), (.18, .29), (.158, .28), (.14, .22), (.1, .165), (.05, .145), (.002, .14)): R.append([(F(a, y, r) * math.cos(a), y, F(a, y, r) * math.sin(a)) for a in -np.arange(28) * PI / 14])
     p.loft('stoneWall', R, True, False); p.lathe('charge', [(.098, .168), (.06, .178), (.001, .183)], seg=16)
@@ -141,6 +142,7 @@ def geta(p):
 @model('workshop', .75, .2, .5)
 def step_stone(p):
     # куцунуги-иси: плоский камень у веранды
+    p.solid = .5
     p.rock('stoneWall', .75, .26, .5, seed=5, sub=3, rough=.12, facet=.7, freq=1.1, sink=.05); v = p.v[-1]; v[:, 1] = np.where(v[:, 1] > .17, .17 + (v[:, 1] - .17) * .3, v[:, 1]); v[:, 1] = np.maximum(v[:, 1], 0)
 @model('workshop', .5, .16, .5)
 def rope_coil(p):

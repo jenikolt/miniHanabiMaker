@@ -68,7 +68,7 @@ def bonsai(p):
 def needle_pad(p, x, y, z, r, seed=1, n=40, leaf=.1, mat='pine', sy=.42, body=True):
     """Подушка сосновой хвои: тёмное тело и пучки игл по верху."""
     R = random.Random(seed); o = (x, y - r * .5, z)
-    if body: p.ball(mat, r * .86, x, y, z, sy=sy, sz=.92, seg=9, n=4, a0=-35)
+    if body: p.ball(mat, r * .86, x, y, z, sy=sy, sz=.92, seg=8, n=3, a0=-35)
     I = []
     for i in range(n): t = i / n; e = math.acos(1 - t * 1.12); a = i * 2.39996 + R.uniform(-.2, .2); d = np.array((math.sin(e) * math.cos(a), max(-.1, math.cos(e)), math.sin(e) * math.sin(a))); c = np.array((x, y, z)) + d * (r * .92, r * sy, r * .88); I.append((c, d + np.array((R.uniform(-.4, .4), R.uniform(.0, .5), R.uniform(-.4, .4))), leaf * R.uniform(.8, 1.25), R.uniform(0, 360), o))
     return cards(p, mat, I, 'tuft', .8)
