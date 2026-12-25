@@ -92,7 +92,7 @@ export function density(slots: number[]): number {
 export function craftFrom(o: { rollEven: number; dense: number; taps: number; cover: number; evenPaper: number; fuse: number }): Craft {
   return {
     round: clamp(0.25 + 0.5 * clamp(o.dense) + 0.25 * clamp(o.taps / 8)),
-    straight: clamp(0.25 + 0.45 * clamp(o.cover / 0.92) + 0.3 * clamp(o.evenPaper / 0.9)),
+    straight: clamp(0.25 + 0.45 * clamp(o.cover / 0.9) + 0.3 * clamp(o.evenPaper / 0.9)),
     fade: clamp(0.3 + 0.7 * clamp(o.rollEven / 0.95)),
     fuse: clamp(o.fuse),
   };
@@ -157,7 +157,7 @@ export function rate(s: Shell): { marks: Mark[]; total: number; rank: string; li
   ];
   const total = bon * 0.3 + kie * 0.25 + suwari * 0.25 + kata * 0.2,
     worst = marks.reduce((a, b) => (b.value < a.value ? b : a));
-  const rank = total >= 0.92 ? 'Рука мастера' : total >= 0.78 ? 'Отличная работа' : total >= 0.58 ? 'Добрая работа' : 'Первые мозоли';
+  const rank = total >= 0.92 ? 'Рука мастера' : total >= 0.8 ? 'Отличная работа' : total >= 0.55 ? 'Добрая работа' : 'Первые мозоли';
   const line =
     worst.value < 0.75
       ? ADVICE[worst.id]
@@ -165,7 +165,7 @@ export function rate(s: Shell): { marks: Mark[]; total: number; rank: string; li
         ? harmony(s) > 0.8
           ? 'Мне тут поправить нечего. И цвета дружат.'
           : 'Мне тут поправить нечего. Обидно даже.'
-        : total >= 0.78
+        : total >= 0.8
           ? 'Хороший шар. Повесь фартук, посиди, порадуйся.'
           : 'Держится крепко, светит честно. Дальше будет легче.';
   return { marks, total, rank, line };
@@ -202,39 +202,58 @@ export function harmony(s: Shell): number {
 
 // ————— Имя —————
 type Gender = 'm' | 'f' | 'n';
-/** Прилагательное по родам и первая половина составного слова. */
-const ADJ: Record<ColorId, { m: string; f: string; n: string; pre: string }> = {
-  red: { m: 'Алый', f: 'Алая', n: 'Алое', pre: 'Ало' },
-  orange: { m: 'Рыжий', f: 'Рыжая', n: 'Рыжее', pre: 'Рыже' },
-  gold: { m: 'Золотой', f: 'Золотая', n: 'Золотое', pre: 'Золотисто' },
-  yellow: { m: 'Жёлтый', f: 'Жёлтая', n: 'Жёлтое', pre: 'Жёлто' },
-  green: { m: 'Зелёный', f: 'Зелёная', n: 'Зелёное', pre: 'Зелено' },
-  aqua: { m: 'Бирюзовый', f: 'Бирюзовая', n: 'Бирюзовое', pre: 'Бирюзово' },
-  blue: { m: 'Синий', f: 'Синяя', n: 'Синее', pre: 'Сине' },
-  violet: { m: 'Лиловый', f: 'Лиловая', n: 'Лиловое', pre: 'Лилово' },
-  pink: { m: 'Розовый', f: 'Розовая', n: 'Розовое', pre: 'Розово' },
-  silver: { m: 'Белый', f: 'Белая', n: 'Белое', pre: 'Бело' },
+/** Прилагательное по родам. */
+const ADJ: Record<ColorId, { m: string; f: string; n: string }> = {
+  red: { m: 'Алый', f: 'Алая', n: 'Алое' },
+  orange: { m: 'Рыжий', f: 'Рыжая', n: 'Рыжее' },
+  gold: { m: 'Золотой', f: 'Золотая', n: 'Золотое' },
+  yellow: { m: 'Жёлтый', f: 'Жёлтая', n: 'Жёлтое' },
+  green: { m: 'Зелёный', f: 'Зелёная', n: 'Зелёное' },
+  aqua: { m: 'Бирюзовый', f: 'Бирюзовая', n: 'Бирюзовое' },
+  blue: { m: 'Синий', f: 'Синяя', n: 'Синее' },
+  violet: { m: 'Лиловый', f: 'Лиловая', n: 'Лиловое' },
+  pink: { m: 'Розовый', f: 'Розовая', n: 'Розовое' },
+  silver: { m: 'Белый', f: 'Белая', n: 'Белое' },
 };
-/** Сердцевина рисует место: «пион в свете фонарей». */
+/** Второй цвет становится местом: «пион у фонарей». Коротко, чтобы имя влезло на бирку. */
 const PLACE: Record<ColorId, string> = {
   red: 'на закате',
-  orange: 'в свете фонарей',
-  gold: 'над рисовым полем',
-  yellow: 'под полуденным солнцем',
-  green: 'в молодой листве',
-  aqua: 'у тихой воды',
-  blue: 'в синих сумерках',
-  violet: 'среди глициний',
-  pink: 'в вишнёвом цвету',
+  orange: 'у фонарей',
+  gold: 'над полем',
+  yellow: 'в полдень',
+  green: 'в листве',
+  aqua: 'у воды',
+  blue: 'в сумерках',
+  violet: 'в дымке',
+  pink: 'под вишней',
   silver: 'под луной',
 };
-const NOUN: Record<EffectId, [string, Gender]> = {
-  botan: ['пион', 'm'],
-  kiku: ['хризантема', 'f'],
-  kamuro: ['ива', 'f'],
-  glitter: ['роса', 'f'],
-  crackle: ['костёр', 'm'],
-  senrin: ['луг', 'm'],
+/** Цветок по характеру звезды; второе имя для звёзд, которые меняют цвет. */
+const NOUN: Record<EffectId, [[string, Gender], [string, Gender]]> = {
+  botan: [
+    ['пион', 'm'],
+    ['георгин', 'm'],
+  ],
+  kiku: [
+    ['хризантема', 'f'],
+    ['астра', 'f'],
+  ],
+  kamuro: [
+    ['ива', 'f'],
+    ['лоза', 'f'],
+  ],
+  glitter: [
+    ['роса', 'f'],
+    ['иней', 'm'],
+  ],
+  crackle: [
+    ['костёр', 'm'],
+    ['очаг', 'm'],
+  ],
+  senrin: [
+    ['луг', 'm'],
+    ['сад', 'm'],
+  ],
 };
 const SHAPE: Record<string, [string, Gender]> = {
   heart: ['сердце', 'n'],
@@ -260,15 +279,13 @@ export function autoName(s: Shell): string {
   if (!u.length) return 'Тихая ночь';
   const outer = ringMain(s, 0).star ?? ringMain(s, 1).star ?? u[0].star,
     ls = outer.layers,
-    a = ls[0],
-    b = ls[ls.length - 1],
-    [noun, g] = SHAPE[patternOf(s.slots) ?? ''] ?? NOUN[outer.effect];
-  const adj = a === b ? ADJ[a][g] : `${ADJ[a].pre}-${ADJ[b][g].toLowerCase()}`;
-  // Сердцевина другого цвета; если её нет, смотрим средний круг, потом любую вторую партию.
+    changes = new Set(ls).size > 1,
+    [noun, g] = SHAPE[patternOf(s.slots) ?? ''] ?? NOUN[outer.effect][changes ? 1 : 0];
+  // Место даёт сердцевина другого цвета; если её нет, средний круг, любая вторая партия или последний огонь самой звезды.
   const core =
     [2, 3, 1].map(k => ringMain(s, k).star).find(st => st && st.id !== outer.id) ?? u.map(x => x.star).find(st => st.id !== outer.id);
-  const c = core?.layers.find(x => !ls.includes(x)) ?? core?.layers[0];
-  return `${adj} ${noun}${c ? ' ' + PLACE[c] : ''}`;
+  const c = core?.layers.find(x => !ls.includes(x)) ?? core?.layers.find(x => x !== ls[0]) ?? (changes ? ls[ls.length - 1] : undefined);
+  return `${ADJ[ls[0]][g]} ${noun}${c && c !== ls[0] ? ' ' + PLACE[c] : ''}`;
 }
 /** Цвета шара словами, для бирки и подписи на полке. */
 export const colorsText = (s: Shell) =>

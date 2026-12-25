@@ -60,7 +60,8 @@ export function programme(shells: Shell[]): Cue[] {
     cues: Cue[] = [];
   const mine = (bar: number, beat = 0, id: StarmineId, o: Partial<Cue> = {}) =>
     cues.push({ t: bar * BAR + beat * BEAT, kind: 'starmine', id, x: 0, sec: BAR, power: 0.8, ...o });
-  const crowd = (bar: number, beat: number, text: CrowdSound) => cues.push({ t: bar * BAR + beat * BEAT, kind: 'crowd', text });
+  const crowd = (bar: number, beat: number, text: CrowdSound) =>
+    cues.push({ t: bar * BAR + beat * BEAT, kind: 'crowd', text, power: text === 'crowdOoh' ? 0.5 : 0.9 });
   const say = (bar: number, beat: number, text: string) => cues.push({ t: bar * BAR + beat * BEAT, kind: 'say', text });
 
   // Солисты: каждый шар хотя бы раз, последний — на общем последнем ударе.
