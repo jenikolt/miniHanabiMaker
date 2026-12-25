@@ -108,8 +108,8 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
         #ifdef ART_THIN
           vis = max( vis, aP.z < -2.7 || ! aIn ? ART_THIN * 0.7 : 0.0 );
         #endif
-        fill += e * ( aIn ? 0.0 : porch ? 0.03 : 0.07 );
-        if ( aIn ) fill += e * 0.055 * artWindow( aP, N );
+        fill += e * ( aIn ? 0.0 : porch ? 0.012 : 0.022 );
+        if ( aIn ) fill += e * 0.035 * artWindow( aP, N );
         float nl = dot( N, l ), df = clamp( ( nl + a ) / ( 1.0 + a ), 0.0, 1.0 );
         #ifdef ART_THIN
           df = max( df, clamp( -nl + a, 0.0, 1.0 ) * ART_THIN );
@@ -117,7 +117,7 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
         #ifdef ART_FUZZ
           df = mix( df, clamp( nl * 0.55 + 0.45, 0.0, 1.0 ), 0.5 ); df += ART_FUZZ * pow( 1.0 - NV, 3.0 ) * clamp( 0.6 - 0.9 * dot( V, l ), 0.0, 1.3 );
         #endif
-        reflectedLight.directDiffuse += e * df * vis * BRDF_Lambert( material.diffuseContribution );
+        reflectedLight.directDiffuse += e * df * vis * 0.62 * BRDF_Lambert( material.diffuseContribution );
         /* мягкий диск: ближайшая к отражённому лучу точка шара огня, пик ослаблен по его угловому размеру */
         vec3 q = dot( l, R ) * R - l; float ql = length( q ); vec3 lp = normalize( l + q * min( 1.0, a / max( ql, 1e-4 ) ) ), h = normalize( V + lp );
         float nh = clamp( dot( N, h ), 0.0, 1.0 ), nlp = clamp( dot( N, lp ), 0.0, 1.0 ), a2 = al * al, an = al / min( 1.0, al + a * 0.5 );

@@ -61,11 +61,11 @@ void main() {
     for ( int i = 0; i < TAPS; i ++ ) {
       float k = ( float( i ) + j ) / float( TAPS ) * 2.0 - 1.0, w = exp( -k * k * 1.6 );
       vec2 t = u + o + vec2( k * 0.12 * V.y, k * 2.3 ) * sig * uFov; t = clamp( t, 0.002, 0.998 );
-      refl += min( textureLod( tMirror, t, 0.0 ).rgb, 30.0 ) * w; ws += w;
+      refl += min( textureLod( tMirror, t, 0.0 ).rgb, 9.0 ) * w; ws += w;
     }
     refl /= ws;
   } else {
-    refl = artSky( R ); refl = mix( refl * 0.35, refl, smoothstep( 0.02, 0.12, R.y ) ) + artHalo( vP, R, 1.3 ) * 0.22;
+    refl = artSky( R ); refl = mix( refl * 0.35, refl, smoothstep( 0.02, 0.12, R.y ) ) + artHalo( vP, R, 0.9 ) * 0.2;
   }
   vec3 skyE = aZEN * 0.6 + aHOR * 0.4;
   vec3 body = ( skyE + aKEY * 0.10 * max( aSUN.y, 0.05 ) ) * vec3( 0.020, 0.055, 0.052 ) * 1.6;
@@ -73,10 +73,10 @@ void main() {
   /* блики: какой наклон воды нужен, чтобы отразить залп в глаз, и как часто такой встречается */
   for ( int i = 0; i < 4; i ++ ) { float pw = uArt[ 4 + i ].w; if ( pw < 0.004 ) continue;
     vec3 l = uArt[ i ].xyz - vP; float r = length( l ); l /= r; vec3 h = normalize( l + V ); vec2 need = -h.xz / h.y; vec2 df = need - vec2( s.x, s.y ) * 1.0;
-    float a = uArt[ i ].w / r * 0.5, sg = sig * sig * 1.6 + a * a * 0.25; float al = dot( df, vh ), ac = dot( df, vec2( -vh.y, vh.x ) );
+    float a = uArt[ i ].w / r * 0.5, sg = sig * sig * 0.8 + a * a * 0.10; float al = dot( df, vh ), ac = dot( df, vec2( -vh.y, vh.x ) );
     float pdf = exp( -( al * al + ac * ac ) / ( 2.0 * sg ) ) / ( 6.283 * sg ); float fr = 0.02 + 0.98 * pow( 1.0 - max( dot( h, V ), 0.0 ), 5.0 );
     vec3 e = uArt[ 4 + i ].rgb * artAtten( r );
-    c += e * min( pdf * fr / ( 4.0 * max( V.y, 0.06 ) ), 6.0 ) * GLINT; body += e * vec3( 0.006, 0.010, 0.010 );
+    float gk = pdf * fr / ( 4.0 * max( V.y, 0.06 ) ); c += e * gk / ( 1.0 + gk * 0.6 ) * GLINT; body += e * vec3( 0.006, 0.010, 0.010 );
   }
   /* солнце и луна */
   { vec3 h = normalize( aSUN + V ); vec2 df = -h.xz / h.y - s; float sg = sig * sig * 1.3 + 0.0004, pdf = exp( -dot( df, df ) / ( 2.0 * sg ) ) / ( 6.283 * sg );

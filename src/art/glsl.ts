@@ -44,7 +44,7 @@ vec3 artFog( vec3 c, vec3 p, vec3 cam ) {
   vec3 v = p - cam; float d = length( v ); vec3 dir = v / max( d, 1e-3 );
   float k = 1.0 - exp( -max( d - 25.0, 0.0 ) * aFOG );
   vec3 h = artSky( vec3( dir.x, max( dir.y, 0.0 ) * 0.5 + 0.02, dir.z ) );
-  if ( aGPOW > 0.004 ) h += artHalo( cam, dir, 2.4 ) * 0.075;
+  if ( aGPOW > 0.004 ) h += artHalo( cam, dir, 0.9 ) * 0.022;
   return mix( c, h, k );
 }`;
 export const HOUSE = /* glsl */ `
