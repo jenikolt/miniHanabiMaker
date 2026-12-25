@@ -25,6 +25,7 @@ class Rocket {
   R = 52;
   late = 0;
   density = 1;
+  sphere = false;
   smoke = 8;
   bud = 0;
   tail: TailId = 'none';
@@ -61,6 +62,7 @@ export interface LaunchOpts {
   tail?: TailId;
   /** Вспышка и звук выстрела; у связок выстрелы сливаются. */
   quiet?: boolean;
+  sphere?: boolean;
 }
 const v = new THREE.Vector3(), w = new THREE.Vector3();
 export class Core {
@@ -115,6 +117,7 @@ export class Core {
     r.shell = o.shell;
     r.R = R;
     r.density = o.density ?? 1;
+    r.sphere = !!o.sphere;
     r.smoke = o.smoke ?? [5, 7, 11][this.ctx.quality.level];
     r.faced = !!o.facing;
     if (o.facing) r.facing.copy(o.facing);
@@ -290,7 +293,7 @@ export class Core {
       r.at(r.tb, r.pos);
       r.speed(r.tb, r.vel);
       const b = burst(this, {
-        shell: r.shell, at: r.pos, R: r.R, facing: r.faced ? r.facing : undefined, vel: r.vel, late: r.late, density: r.density, smoke: r.smoke,
+        shell: r.shell, at: r.pos, R: r.R, facing: r.faced ? r.facing : undefined, vel: r.vel, late: r.late, density: r.density, smoke: r.smoke, sphere: r.sphere,
       });
       const done = r.done;
       r.done = null;

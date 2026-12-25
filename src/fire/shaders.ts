@@ -80,7 +80,7 @@ void main() {
   vCol = col * a5.x * out1 * pow(e + 1e-4, a5.w * 1.4) * (1. - .5 * a5.z * te / life) * clamp(real / px, .28, 1.);
   if (a4.z > 0.) vCol *= mix(1., .55, a4.z);
   float w = px + .7;
-  vA = vec4(position.y * w / px, te * 46., x, 0.);
+  vA = vec4(position.y * w / px, te * 80., x, 0.);
   vB = vec3(px, seed, 0.);
   c.xy += vec2(-dir.y, dir.x) * position.y * w * 2. / uRes * c.w;
   gl_Position = c;
@@ -94,15 +94,25 @@ void main() {
   float I;
   if (vA.w > .5) {
     float r2 = vA.x * vA.x + vB.z * vB.z;
-    I = exp(-r2 * 1.7) + .055 * max(0., 1. - r2 / 11.5);
+    float h = max(0., 1. - r2 / 11.5);
+    I = exp(-r2 * 1.7) + .085 * h * h * h;
   } else {
     // след — отдельные искры угля; каждая гаснет в своё время, поэтому хвост рассыпается на точки
     float n = floor(vA.y), h = hash(n + vB.y * 517.), g = hash(n * 1.7 + vB.y * 91.), x = vA.z,
       cells = fwidth(vA.y), lod = smoothstep(.35, 1., cells), wide = smoothstep(1.6, 4., vB.x),
       f = fract(vA.y) - .5,
-      s = vA.x - (g * 2. - 1.) * .75 * wide,
-      dot1 = exp(-s * s * mix(1.4, 9., wide)) * mix(1., exp(-f * f * 14.) * 1.6, wide),
-      alive = smoothstep(x * 1.06 - .06, x * 1.06 + .1, h) * (.35 + 1.5 * g * g);
+      dot1 = exp(-vA.x * vA.x * 1.4),
+      alive = smoothstep(x * 1.06 - .06, x * 1.06 + .1, h) * (.45 + 1.2 * g * g);
+    if (wide > 0.) {
+      // вблизи лента распадается на отдельные мелкие искры
+      float sum = 0.;
+      for (int i = 0; i < 3; i++) {
+        float a = hash(n * 3.1 + float(i) * 17.3 + vB.y * 77.), b = hash(n * 5.3 + float(i) * 7.7 + vB.y * 33.);
+        vec2 q = vec2(vA.x - (a * 2. - 1.) * .85, (f - (b - .5) * .7) * 1.3);
+        sum += exp(-dot(q, q) * 70.) * (.6 + a);
+      }
+      dot1 = mix(dot1, sum * 1.5, wide);
+    }
     I = mix(alive * dot1, (1. - x) * .85 * exp(-vA.x * vA.x * 1.4), lod) * (1. - x) * (1. - x * .35);
   }
   gl_FragColor = vec4(vCol * I, 1.);
@@ -131,6 +141,7 @@ void main() {
   vP = position.xy;
   vCol = col * k;
   vec4 v = viewMatrix * vec4(p, 1.);
+  vCol *= smoothstep(r * .25, r * 1.3, length(v.xyz)); // камера внутри зарева: не заливать кадр
   v.xy += position.xy * r;
   gl_Position = dot(vCol, vec3(1.)) < 1e-4 ? vec4(0., 0., 2., 1.) : projectionMatrix * v;
 }`;
@@ -160,7 +171,7 @@ void main() {
   vec3 lit = uAmb;
   for (int i = 0; i < 4; i++) {
     float d = distance(p, uGP[i]) / (uGR[i] * .8 + 9.);
-    lit += uGC[i] * .34 / (1. + d * d * 1.6);
+    lit += uGC[i] * .2 / (1. + d * d * 1.6);
   }
   vec4 v = viewMatrix * vec4(p, 1.);
   float a = s2.z * smoothstep(0., .035, x) * (1. - x) * (1. - x * .5) * smoothstep(3., 16., -v.z);

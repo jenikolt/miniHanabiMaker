@@ -16,7 +16,7 @@ export interface MineOpts {
 const star = (effect: EffectId, ...layers: ColorId[]): Star => ({ id: '', name: '', layers, effect, even: 0.95 });
 /** Шар связки: внешний круг из одних звёзд, сердцевина из других. */
 function ball(outer: Star, core?: Star | null, tail: Shell['tail'] = 'none'): Shell {
-  const slots = Array.from({ length: SLOTS }, (_, i) => (i < RINGS[0].n ? 0 : core ? (i < RINGS[0].n + RINGS[1].n ? 1 : -1) : i < 40 ? 0 : -1));
+  const slots = Array.from({ length: SLOTS }, (_, i) => (i < RINGS[0].n ? 0 : core ? (i < RINGS[0].n + 8 ? 0 : 1) : 0));
   return { id: '', name: '', stars: core ? [outer, core] : [outer], slots, tail, craft: { round: 0.96, straight: 0.97, fade: 0.95, fuse: 0.5 }, ribbon: 'gold' };
 }
 const SEC: Record<StarmineId, number> = { fan: 6, comets: 6, peonies: 7, willows: 9, silver: 7, thousand: 6, niagara: 14, crown: 12 };
@@ -35,7 +35,7 @@ export function starmine(core: Core, id: StarmineId, o: MineOpts = {}): Promise<
     core.at(t, () => {
       from.set(BARGE.x + THREE.MathUtils.clamp(x - X, -7, 7) * 0.8 + X * 0.25, -1.1, BARGE.z);
       apex.set(BARGE.x + x, y, BARGE.z + span(-12, 6));
-      core.launch({ shell, from, apex, radius: R * Math.sqrt(k), density, smoke: [2, 2, 4][lvl], quiet, rise: 1.5 + y * 0.009 });
+      core.launch({ shell, from, apex, radius: R * Math.sqrt(k), density, smoke: [2, 2, 4][lvl], quiet, sphere: true, rise: 1.5 + y * 0.009 });
     });
   switch (id) {
     case 'fan': {
@@ -86,7 +86,7 @@ export function starmine(core: Core, id: StarmineId, o: MineOpts = {}): Promise<
       const s = ball(star('kamuro', A, A, B), star('kamuro', A), 'gold');
       s.stars[0].even = s.stars[1].even = 1;
       apex.set(BARGE.x + X, 128, BARGE.z - 12);
-      core.launch({ shell: s, apex, radius: 88 * Math.sqrt(k), density: 1, rise: 3, smoke: [6, 9, 16][lvl] });
+      core.launch({ shell: s, apex, radius: 88 * Math.sqrt(k), density: 1, sphere: true, rise: 3, smoke: [6, 9, 16][lvl] });
       if (sec > 8) core.at(sec * 0.45, () => comets(core, X, 9, a => a * 0.8, 0, A, 40, 1.4));
       break;
     }
@@ -128,7 +128,7 @@ const deck = (z: number) => BRIDGE.y0 + (BRIDGE.y1 - BRIDGE.y0) * Math.sin(Math.
 /** Огненный водопад с моста по всей длине. */
 function niagara(core: Core, sec: number, a: ColorId, b2: ColorId) {
   const now = core.now, z0 = BRIDGE.z0 + 8, z1 = BRIDGE.z1 - 8, mid = (z0 + z1) / 2, x = BRIDGE.x - BRIDGE.w / 2 - 0.4,
-    at = new THREE.Vector3(x, 0, mid), b = core.mass.take(now).begin(now, at, core.floor), burn = sec - 1.4, loop = 1.5;
+    at = new THREE.Vector3(x, 0, mid), b = core.mass.take(now).begin(now, at, core.floor), burn = sec - 1.4, loop = 2.1;
   b.u.uLoop.value = loop;
   b.u.uEnd.value = burn;
   b.u.uWind.value.copy(core.wind).multiplyScalar(0.25);
@@ -140,8 +140,8 @@ function niagara(core: Core, sec: number, a: ColorId, b2: ColorId) {
     S.x = gauss() * 0.15; S.y = y; S.z = z - mid; S.ts = f * 1.6 + rnd() * loop;
     S.k = 0.9; S.dx = -span(0.2, 1.6); S.dy = span(-0.5, 0.9); S.dz = gauss() * 0.9;
     // падение до воды и короткий бег искры по поверхности
-    S.vt = 11; S.life = span(0.9, 1.42); S.trail = 0.34; S.tWidth = 0.13; S.tGain = span(1.6, 3.6);
-    S.gold = rnd() < 0.3 ? 0.7 : 0.12; S.size = 0.13; S.gain = span(1.5, 5); S.twinkle = 0; S.soft = 0;
+    S.vt = 13; S.life = span(1.1, 2.05); S.trail = 0.32; S.tWidth = 0.05; S.tGain = span(1.6, 4);
+    S.gold = rnd() < 0.3 ? 0.7 : 0.12; S.size = 0.03; S.gain = span(2, 6); S.twinkle = 0; S.soft = 0;
     S.c1 = S.c2 = rnd() < 0.8 ? A : B; S.c3 = EMBER; S.t1 = 1e3; S.t2 = S.life * 0.9; S.seed = rnd();
     b.put(S);
   }

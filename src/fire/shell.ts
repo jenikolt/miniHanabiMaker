@@ -10,7 +10,7 @@ const REF = APEX.r;
 /** Нрав каждого вида: жизнь, след, падение, яркость головы и следа, доля золота. */
 const KIND: Record<EffectId, { life: number; k: number; vt: number; trail: number; size: number; gain: number; tGain: number; width: number; gold: number; soft: number }> = {
   botan: { life: 2.9, k: 1.75, vt: 2.8, trail: 0.17, size: 0.55, gain: 3.4, tGain: 0.9, width: 0.4, gold: 0, soft: 1 },
-  kiku: { life: 3.4, k: 1.5, vt: 3.4, trail: 2.3, size: 0.4, gain: 3, tGain: 1.05, width: 0.2, gold: 0.42, soft: 0.62 },
+  kiku: { life: 3.4, k: 1.5, vt: 3.4, trail: 2.3, size: 0.4, gain: 3, tGain: 1.05, width: 0.2, gold: 0.42, soft: 0.78 },
   kamuro: { life: 7.4, k: 1.35, vt: 9.2, trail: 2.8, size: 0.28, gain: 2.2, tGain: 0.75, width: 0.24, gold: 0.82, soft: 1.25 },
   glitter: { life: 4.2, k: 1.6, vt: 3.2, trail: 0.2, size: 0.5, gain: 4, tGain: 0.35, width: 0.24, gold: 0.35, soft: 1 },
   crackle: { life: 2.4, k: 1.65, vt: 2.8, trail: 0.7, size: 0.4, gain: 2.8, tGain: 0.6, width: 0.22, gold: 0.45, soft: 1 },
@@ -48,6 +48,8 @@ export interface BurstOpts {
   /** Доля звёзд: связки легче шара игрока. */
   density: number;
   smoke: number;
+  /** Равномерная сфера вместо рисунка: шары связок. */
+  sphere?: boolean;
 }
 /** Звезда → цвета и времена смены. */
 function paint(s: Star, life: number, sync: number) {
@@ -105,9 +107,9 @@ export function burst(core: Core, o: BurstOpts) {
     for (let j = 0; j < cnt; j++) {
       if (loose > 0.05 && rnd() < loose * 0.3) continue; // выпала
       // большая часть — у плоскости рисунка, остальные дают объём
-      const deep = !sen && !heart && j % 3 === 2,
+      const deep = !sen && !heart && !o.sphere && j % 3 === 2,
         az = a0 + ((j + 0.5) / cnt - 0.5 + (rnd() - 0.5) * 0.35 / cnt) * wide * 0.94 + gauss() * 0.13 * loose,
-        el = heart ? span(-0.6, 0.6) : (deep ? span(0.4, 1.05) * (rnd() < 0.5 ? -1 : 1) : gauss() * (sen ? 0.08 : 0.25)) + gauss() * 0.12 * loose,
+        el = o.sphere ? Math.asin(span(-0.97, 0.97)) : heart ? span(-0.6, 0.6) : (deep ? span(0.4, 1.05) * (rnd() < 0.5 ? -1 : 1) : gauss() * (sen ? 0.08 : 0.25)) + gauss() * 0.12 * loose,
         rr = heart ? (sen ? 0.01 : span(0.07, 0.11)) : RINGS[ring].r / RINGS[0].r,
         wave = 1 + bad * (0.16 * Math.sin(az * 2 + f1) + 0.12 * Math.sin(az * 5 + f2)),
         len = R * rr * wave * (1 + gauss() * (0.018 + 0.085 * bad + 0.05 * loose));
