@@ -59,6 +59,73 @@ def cut_mesh(V, N, T, g):
             src.append(i)
     return np.array(V), np.array(N), np.array(out), np.array(side), np.array(src)
 
+def refine(V, T, g, snap, times=1):
+    """Поделить рёбра, которые пересекает линия g=0: граница окраса получается вдвое мельче сетки. Щелей нет."""
+    src = np.arange(len(T))
+    for _ in range(times):
+        G = np.asarray(g(V), float)
+        V, mid, out, back = list(V), {}, [], []
+        n0 = len(V)
+        for i, t in enumerate(T.tolist()):
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                q = (min(t[a], t[b]), max(t[a], t[b]))
+                if G[q[0]] * G[q[1]] < 0 and q not in mid: mid[q] = len(V); V.append((V[q[0]] + V[q[1]]) / 2)
+        for i, t in enumerate(T.tolist()):
+            m = [mid.get((min(t[a], t[b]), max(t[a], t[b]))) for a, b in ((0, 1), (1, 2), (2, 0))]
+            k = sum(q is not None for q in m)
+            if k == 0: new = [t]
+            elif k == 1:
+                r = next(j for j in range(3) if m[j] is not None)
+                a, b, c = t[r:] + t[:r]
+                new = [[a, m[r], c], [m[r], b, c]]
+            elif k == 2:
+                r = next(j for j in range(3) if m[j] is None)
+                a, b, c = t[r:] + t[:r]
+                p, q = m[(r + 1) % 3], m[(r + 2) % 3]
+                new = [[a, b, p], [a, p, q], [q, p, c]]
+            else: new = [[t[0], m[0], m[2]], [m[0], t[1], m[1]], [m[2], m[1], t[2]], m]
+            out += new
+            back += [src[i]] * len(new)
+        V = np.array(V)
+        if len(V) > n0: V[n0:] = snap(V[n0:])
+        T, src = np.array(out), np.array(back)
+    return V, T, src
+
+def wave(V, f, seed=0.0):
+    """Плавный векторный шум −1..1 (для пятен и складок): V — (…,3) или тройка сеток, f — частота на метр."""
+    X, Y, Z = (V[..., 0], V[..., 1], V[..., 2]) if isinstance(V, np.ndarray) else V
+    q = 0
+    for i, (a, b, c) in enumerate(((1, .37, -.61), (-.45, 1.1, .32), (.53, -.28, .97), (-.82, .71, .66), (.3, .9, -1.05))):
+        q = q + np.sin(f * (a * X + b * Y + c * Z) + seed * (i + 1) * 1.7 + i * 2.1
+            + 1.3 * np.sin(f * .53 * (c * X - a * Y + b * Z) + seed + i))
+    return q / 5
+
+def blob(c, r, rough=.0, f=60, seed=1.0):
+    """Пятно окраса: > 0 внутри эллипсоида с неровной границей."""
+    c, r = np.array(c, float), np.array(r if np.ndim(r) else (r,) * 3, float)
+    return lambda V: 1 - np.sqrt((((V - c) / r) ** 2).sum(1)) + rough * (wave(V, f, seed) + .6 * wave(V, f * 2.7, seed + 3))
+
+def fur(part, out, n, size, flow, seed=1, where=None):
+    """Прядки шерсти: плоские язычки с нормалью поверхности — видны на силуэте и на границах окраса."""
+    V, N, F, mats = out
+    G = np.random.default_rng(seed)
+    A = V[F]
+    ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1)
+    if where is not None: ar = ar * np.maximum(where(A.mean(1)), 0)
+    pick = G.choice(len(F), n, p=ar / ar.sum())
+    w = G.dirichlet((1.5, 1.5, 1.5), n)[..., None]
+    P, M = (A[pick] * w).sum(1), unit((N[F[pick]] * w).sum(1))
+    D = unit(flow(P) + G.normal(0, .22, (n, 3)))
+    T = unit(D - M * (D * M).sum(1)[:, None])
+    B = np.cross(M, T)
+    L = size * G.uniform(.6, 1.35, n)[:, None]
+    tip = P + T * L + M * L * G.uniform(.06, .2, n)[:, None]
+    W = np.stack([P - B * L * .17 - M * .0012, P + B * L * .17 - M * .0012, tip], 1).reshape(-1, 3)
+    f = np.arange(n * 3).reshape(-1, 3)
+    m = [mats[i] for i in pick]
+    U = grid_uv(W, f)
+    return part.add(W, f.tolist() + f[:, ::-1].tolist(), m + m, U.tolist() + U[:, ::-1].tolist(), None, np.repeat(M, 3, 0))
+
 class Clay:
     def __init__(s, lo, hi, h):
         s.lo, s.h = np.array(lo, float), h
@@ -156,14 +223,8 @@ class Clay:
         P, Q = g.convertToQuads(0.0)
         V = P.astype(float) * s.h + s.lo
         F = np.vstack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]).astype(int)
-        G = [s.grad(a) for a in range(3)]
-        def snap(V, times=2):
-            for _ in range(times):
-                n = np.stack([s.at(V, q) for q in G], 1)
-                l = np.maximum((n * n).sum(1), .09)
-                V = V - n * np.clip(s.at(V) / l, -s.h, s.h)[:, None]
-            return V
-        V = snap(V)
+        s.G = [s.grad(a) for a in range(3)]
+        V = s.snap(V)
         if len(F) > tris:
             me = bpy.data.meshes.new(PRE + 'clay')
             me.from_pydata(V.tolist(), [], F.tolist())
@@ -182,24 +243,36 @@ class Clay:
             e.to_mesh_clear()
             bpy.data.objects.remove(o)
             bpy.data.meshes.remove(me)
-            V = snap(V, 1)
-        N = unit(np.stack([s.at(V, q) for q in G], 1))
+            V = s.snap(V, 1)
+        N = s.normals(V)
         A = V[F]  # грани — наружу, вдоль градиента
         flip = np.einsum('ij,ij->i', np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), N[F].sum(1))
         if flip.sum() < 0: F = F[:, ::-1]
         return V, N, F
+    def snap(s, V, times=2):
+        """Притянуть точки к поверхности поля."""
+        for _ in range(times):
+            n = np.stack([s.at(V, q) for q in s.G], 1)
+            V = V - n * np.clip(s.at(V) / np.maximum((n * n).sum(1), .09), -s.h, s.h)[:, None]
+        return V
+    def normals(s, V): return unit(np.stack([s.at(V, q) for q in s.G], 1))
     def grad(s, a): return np.gradient(s.d, s.h, axis=a).astype(np.float32)
-    def build(s, part, mat, tris, paint=(), smooth=1, uv=None):
-        """Сетка в узел. paint — [(функция(V)→число, материал)…]: где число > 0, там материал; позднее важнее."""
+    def build(s, part, mat, tris, paint=(), smooth=1, uv=None, fine=0):
+        """Сетка в узел. paint — [(функция(V)→число, материал)…]: где число > 0, там материал; позднее важнее.
+        fine — сколько раз измельчить сетку вдоль границ."""
         if smooth: s.smooth(smooth)
         V, N, F = s.mesh(tris)
         tag = np.zeros(len(F), int)
         for i, (f, _) in enumerate(paint, 1):
+            if fine:
+                V, F, src = refine(V, F, f, s.snap, fine)
+                N, tag = s.normals(V), tag[src]
             g = np.asarray(f(V), float)
             V, N, F, side, src = cut_mesh(V, N, F, g)
             tag = tag[src]
             tag[side > 0] = i
         names = [mat, *[m for _, m in paint]]
+        s.out = V, N, F, [names[i] for i in tag]
         U = grid_uv(V, F) if uv is None else uv(V, F)
         part.add(V, F.tolist(), [names[i] for i in tag], U.tolist(), None, N)
         return s

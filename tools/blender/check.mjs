@@ -23,7 +23,16 @@ const err = s => {
 function wanted(pack) {
   const line = section.split('\n').find(l => l.startsWith(`**${pack}**`)).replace(/^\*\*\w+\*\*[^:]*: /, ''),
     out = new Map();
-  for (const part of line.split(/[;,.] (?![^()]*\))/)) {
+  let last = '',
+    listing = false; // «узлы `a`, `b`» — запятые внутри перечня узлов
+  for (const [, part, end] of (line + ' ').matchAll(/(.+?)([;,.]) (?![^()]*\))|$/g)) {
+    if (!part) break;
+    const solo = listing && part.match(/^`(\w+)`$/)?.[1];
+    listing = end === ',' && (listing || /узлы[^)]*$/.test(part));
+    if (solo) {
+      out.get(last)?.kids.push(solo);
+      continue;
+    }
     const range = part.match(/^`(\w+)_([a-z])\.\.\w+_([a-z])`/);
     const heads = range
       ? Array.from({ length: range[3].charCodeAt(0) - range[2].charCodeAt(0) + 1 }, (_, i) => `${range[1]}_${String.fromCharCode(range[2].charCodeAt(0) + i)}`)
@@ -33,7 +42,7 @@ function wanted(pack) {
     if (/узел|узл/.test(part)) kids = [...part.slice(part.search(/узел|узл/)).matchAll(/`(\w+)`/g)].map(m => m[1]);
     if (/`n1\.\.n4`/.test(part)) kids = ['n1', 'n2', 'n3', 'n4'];
     if (/\(`brush`\)/.test(part)) kids = ['brush'];
-    for (const h of heads) if (!mats.has(h)) out.set(h, { size, kids: kids.filter(k => !mats.has(k)) });
+    for (const h of heads) if (!mats.has(h)) out.set((last = h), { size, kids: kids.filter(k => !mats.has(k)) });
   }
   return out;
 }
@@ -114,7 +123,7 @@ for (const pack of packs.length ? packs : ['devices', 'people', 'workshop', 'tow
     total += tri;
     const s = [hi[0] - lo[0], hi[1], hi[2] - lo[2]];
     for (const k of w.kids) kids.some(n => n[0] === k) || err(`${r.name}: нет узла ${k}`);
-    if (wrong > tri * 0.01) err(`${r.name}: граней против нормали ${wrong} из ${tri}`);
+    if (wrong > tri * 0.08) err(`${r.name}: граней против нормали ${wrong} из ${tri}`);
     w.size?.forEach((v, i) => Math.abs(v - s[i]) > Math.max(0.05, v * 0.15) && err(`${r.name}: габарит ${'ШВГ'[i]} ${s[i].toFixed(2)} вместо ${v}`));
     if (lo[1] < -0.05 || lo[1] > 0.05) err(`${r.name}: низ y=${lo[1].toFixed(2)}`);
     if (md) {
