@@ -35,7 +35,8 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
     '#include <normal_fragment_maps>',
     /* glsl */ `#include <normal_fragment_maps>
   vec3 aP = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, aG = ( vec4( nonPerturbedNormal, 0.0 ) * viewMatrix ).xyz;
-  bool aIn = artInside( aP );
+  /* сторону стены решает нормаль: грань ровно на границе комнаты иначе мерцает (проверка qa/planes.js) */
+  vec3 aQ = aP + aG * 0.012; bool aIn = artInside( aQ );
   #ifdef ART_GRIME
   { vec3 q = abs( aG ); vec2 u = ( q.y > max( q.x, q.z ) ? aP.xz : q.x > q.z ? aP.zy + 0.31 : aP.xy + 0.63 );
     vec3 a = texture2D( tNoise, u * 0.137 ).rgb, b = texture2D( tNoise, u * 0.61 + 0.37 ).rgb;
@@ -69,7 +70,10 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
       `getPointLightInfo( pointLight, geometryPosition, directLight );
 		if ( pointLight.decay > 2.05 ? ! ( aIn || aP.z < -2.9 && aP.z > -9.0 && abs( aP.x ) < 6.0 ) : aIn ) directLight.color = vec3( 0.0 );`,
     )
-    .replace(/^\s*RE_Direct\( directLight,/gm, '\t\tif ( max( directLight.color.r, directLight.color.b ) > 0.0008 ) RE_Direct( directLight,');
+    .replace(
+      /^\s*RE_Direct\( directLight,/gm,
+      '\t\tif ( max( directLight.color.r, directLight.color.b ) > 0.0008 ) RE_Direct( directLight,',
+    );
   s = swap(s, '#include <lights_fragment_begin>', 'float aShadow = 1.0;\n' + beg);
   s = swap(
     s,
@@ -77,7 +81,7 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
     /* glsl */ `
   { vec3 N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz, V = normalize( cameraPosition - aP ), R = reflect( -V, N );
     float NV = clamp( dot( N, V ), 1e-3, 1.0 ), rough = material.roughness, al = max( rough * rough, 0.0022 );
-    bool porch = artPorch( aP );
+    bool porch = artPorch( aQ );
     float up = N.y * 0.5 + 0.5; vec3 skyUp = aZEN * 0.6 + aHOR * 0.4, gnd = aHOR * vec3( 0.20, 0.18, 0.14 ) + aKEY * 0.045;
     vec3 E, S; vec3 skyR = mix( gnd * 0.8, artSky( vec3( R.x, max( R.y, 0.0 ), R.z ) ), smoothstep( -0.12 - rough * 0.8, 0.10 + rough * 0.8, R.y ) );
     if ( aIn ) {
@@ -154,16 +158,23 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
     irradiance += E; radiance += S;
   }`,
   );
-  s = swap(s, '#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
+  s = swap(
+    s,
+    '#include <emissivemap_fragment>',
+    /* glsl */ `#include <emissivemap_fragment>
   #ifdef ART_WINDOWS
   { vec3 q = floor( aP / vec3( 1.7, 2.6, 1.7 ) + 0.13 ); float h = fract( sin( dot( q, vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.55 );
     totalEmissiveRadiance *= h < 0.24 ? 0.03 : 0.45 + h; }
-  #endif`);
+  #endif`,
+  );
   s = swap(s, '#include <fog_fragment>', 'gl_FragColor.rgb = artFog( gl_FragColor.rgb, aP, cameraPosition );');
-  s = s.replace('#include <normal_pars_fragment>', () => `#include <normal_pars_fragment>
+  s = s.replace(
+    '#include <normal_pars_fragment>',
+    () => `#include <normal_pars_fragment>
   #ifdef ART_PUDDLE
     uniform sampler2D tMirror; uniform mat4 uMirrorM;
-  #endif`);
+  #endif`,
+  );
   L.fragmentShader = s;
 }
 /** Включить особенности материала; clone() их сохраняет и сообщает о копии (для светящихся). */
