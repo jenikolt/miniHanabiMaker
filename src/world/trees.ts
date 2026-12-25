@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import type { Ctx, MatName } from '../core/types';
 import { groundY, noise, seeded } from './ground';
+import { tinted } from './kit';
 
 /** Ком листвы: тёмное помятое ядро и рой мелких граней-листьев вокруг; нормали от середины — мягкий объём. */
 function blob(r: number, x: number, y: number, z: number, lod: Lod, seed: number, flat = 1) {
   const g = new THREE.IcosahedronGeometry(1, lod === 1 || r < 1.2 ? 0 : 1),
     src = g.attributes.position,
-    shards = [0, 56, 170][lod],
+    shards = [0, 20, 62][lod],
     rnd = seeded(seed * 131 + 7),
     n = src.count + shards * 3,
     pos = new Float32Array(n * 3),
@@ -27,8 +28,10 @@ function blob(r: number, x: number, y: number, z: number, lod: Lod, seed: number
     const a = src.getX(i),
       b = src.getY(i),
       c = src.getZ(i),
-      k = core * (1 + 0.2 * noise(a * 2.1 + seed, b * 2.1 + c * 1.7) + 0.16 * noise(a * 5 + seed, c * 5 - b * 4));
-    put(i, a * k, b * k, c * k, a, b, c, lod ? 0.62 : 0.95 + 0.25 * noise(a * 7 + seed, c * 7 + b * 5));
+      k = core * (1 + (lod ? 0.2 : 0.42) * noise(a * 2.1 + seed, b * 2.1 + c * 1.7) + 0.16 * noise(a * 5 + seed, c * 5 - b * 4));
+    // шум нормалей: на гладком ядре читаются комья листвы
+    const m = (q: number) => 0.55 * noise(a * 4.3 + q + seed, b * 4.3 + c * 3.7 + q);
+    put(i, a * k, b * k, c * k, a + m(1), b + m(5), c + m(9), lod ? 0.62 : 0.95 + 0.25 * noise(a * 7 + seed, c * 7 + b * 5));
   }
   for (let i = 0; i < shards; i++) {
     const u = rnd() * 2 - 0.85,
@@ -44,7 +47,7 @@ function blob(r: number, x: number, y: number, z: number, lod: Lod, seed: number
         .cross(t)
         .addScaledVector(d, (rnd() - 0.5) * 1.5)
         .normalize(),
-      e = (lod === 2 ? 0.17 : 0.28) * (0.7 + 0.7 * rnd()),
+      e = (lod === 2 ? 0.2 : 0.33) * (0.7 + 0.7 * rnd()),
       tone = 0.75 + 0.5 * rnd();
     for (let j = 0; j < 3; j++) {
       const g3 = (j * Math.PI * 2) / 3,
@@ -205,4 +208,82 @@ export function bushes(ctx: Ctx, root: THREE.Object3D, list: [number, number, nu
   im.name = 'кусты';
   im.computeBoundingSphere();
   root.add(im);
+}
+
+/**
+ * Лес на склоне: ряды слитных крон, один за другим вверх по склону. Каждый ряд — складка с неровным верхом:
+ * острые верхушки кедров среди округлых лиственных. Дымка между рядами даёт слои.
+ */
+export function canopy(
+  ctx: Ctx,
+  g: THREE.Object3D,
+  o: {
+    x0: number;
+    x1: number;
+    /** Опушка: z в точке x; face — куда лес обращён (+1 к югу, −1 к северу). */
+    line: (x: number) => number;
+    face: 1 | -1;
+    /** Ряды: отступ от опушки, высота крон, шаг, доля кедров. */
+    rows: [off: number, h: number, step: number, cedar: number][];
+    seed: number;
+  },
+) {
+  const r = seeded(o.seed),
+    s = o.face,
+    pos: number[] = [],
+    nor: number[] = [],
+    uv: number[] = [],
+    col: number[] = [],
+    idx: number[] = [];
+  o.rows.forEach(([off, H, step, share], n) => {
+    let prev = -1;
+    /** Сечение складки в точке x: подножие, верх, тыл. nx — наклон нормали вбок. */
+    const cut = (x: number, h: number, z: number, nx: number, tone: number) => {
+      const y = groundY(x, z),
+        i = pos.length / 3,
+        lean = 0.6 * noise(x * 0.4, n * 7);
+      for (const [dy, dz, ny, nz, c] of [
+        [-1.5, 3.2, 0.25, 1, 0.34],
+        [h * 0.55, 2.2 + lean, 0.55, 0.85, 0.72],
+        [h, 0, 1, 0.35, 1.08],
+        [h * 0.4, -5, 0.8, -0.4, 0.5],
+      ]) {
+        const l = Math.hypot(nx, ny, nz);
+        pos.push(x, y + dy, z + dz * s);
+        nor.push(nx / l, ny / l, (nz * s) / l);
+        uv.push(x * 0.12, dy * 0.12);
+        const q = tone * c;
+        col.push(q * 0.9, q, q * 0.82);
+      }
+      if (prev >= 0)
+        for (let j = 0; j < 3; j++)
+          s > 0
+            ? idx.push(prev + j, i + j, i + j + 1, prev + j, i + j + 1, prev + j + 1)
+            : idx.push(prev + j, i + j + 1, i + j, prev + j, prev + j + 1, i + j + 1);
+      prev = i;
+    };
+    for (let x = -420 + r() * 5; x < 430;) {
+      const cedar = noise(x * 0.02, n * 3 + 1) * 0.5 + r() < share,
+        w = step * (cedar ? 0.55 + 0.3 * r() : 0.95 + 0.6 * r()),
+        h = H * (cedar ? 0.9 + 0.45 * r() : 0.6 + 0.3 * r()) * (0.85 + 0.25 * noise(x * 0.03, n)),
+        z = o.line(x) - s * (off + 5 * noise(x * 0.05, n * 5) + 3 * r()),
+        tone = (cedar ? 0.5 : 0.72) * (0.8 + 0.4 * r());
+      cut(x, h * (0.45 + 0.2 * r()), z - 1.2 * s, 0, tone * 0.8);
+      if (cedar) cut(x + w * 0.5, h, z, 0, tone);
+      else {
+        cut(x + w * 0.27, h * 0.9, z + 0.8 * s, -0.5, tone);
+        cut(x + w * 0.68, h * (0.86 + 0.14 * r()), z + 0.6 * s, 0.45, tone);
+      }
+      x += w;
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, tinted(ctx, 'moss'));
+  m.name = 'лес';
+  g.add(m);
 }

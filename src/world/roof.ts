@@ -96,9 +96,8 @@ function ridge(k: Kit, a: P3, b: P3, h: number, m: RoofLook, detail: number, hor
   if (!detail) return void k.bar(m.ridge, a, b, 0.3, 0.3, true);
   const up = (p: P3, y: number): P3 => [p[0], p[1] + y, p[2]];
   k.bar(m.ridge, up(a, h * 0.42), up(b, h * 0.42), 0.26, h);
-  k.rod(m.ridge, up(a, h * 0.92), up(b, h * 0.92), 0.105, 0.105, 5, { half: true });
+  k.rod(m.ridge, up(a, h * 0.92), up(b, h * 0.92), 0.105, 0.105, 4, { half: true, caps: false });
   if (detail < 2) return;
-  k.bar(m.ridge, up(a, h * 0.6), up(b, h * 0.6), 0.34, 0.035);
   const d = add(b, a, -1),
     l = Math.hypot(...d),
     u: P3 = [d[0] / l, d[1] / l, d[2] / l];
@@ -139,7 +138,7 @@ export function roof(k: Kit, q: RoofSpec, m: RoofLook): number {
           const t = i / nb,
             e = point(f, L ? r * t : f.W - r * t, t, q.sag ?? 0, q.lift ?? 0);
           k.bar(m.ridge, add(p, [0, 0.07, 0]), add(e, [0, 0.07, 0]), 0.24, 0.2, i === 1);
-          if (det === 2) k.rod(m.ridge, add(p, [0, 0.16, 0]), add(e, [0, 0.16, 0]), 0.09, 0.09, 4, { half: true });
+          if (det === 2) k.rod(m.ridge, add(p, [0, 0.16, 0]), add(e, [0, 0.16, 0]), 0.09, 0.09, 3, { half: true, caps: false });
           p = e;
         }
       }
@@ -178,7 +177,7 @@ export function roof(k: Kit, q: RoofSpec, m: RoofLook): number {
         const a = point(f, s, i / n, flat.sag ?? 0, 0),
           b = point(f, s, (i + 1) / n, flat.sag ?? 0, 0);
         k.bar(m.wood, add(a, [0, -0.14, 0]), add(b, [0, -0.14, 0]), 0.06, 0.26, i === 0);
-        k.bar(m.ridge, add(a, [0, 0.04, 0]), add(b, [0, 0.04, 0]), 0.2, 0.12, i === 0);
+        k.bar(m.ridge, add(a, [0, 0.04, 0]), add(b, [0, 0.04, 0]), 0.2, 0.12, false);
       }
     }
   }

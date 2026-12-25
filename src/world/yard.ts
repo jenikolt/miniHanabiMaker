@@ -32,7 +32,7 @@ export function createYard(ctx: Ctx) {
     at.push([-9.3 + 0.4 * noise(z * 3, 2), z, 0.85 + 0.35 * noise(z, 3)]);
     at.push([10.2 + 0.4 * noise(z * 3, 4), z, 0.85 + 0.35 * noise(z, 6)]);
   }
-  bushes(ctx, ctx.group('yard'), at, 71);
+  bushes(ctx, ctx.group('yard'), at, 71, 1);
   treeSet(ctx, ctx.group('yard'), 'pine', [[-10.6, -6.2, 1.02, 0.4]], 5);
   treeSet(
     ctx,
@@ -150,7 +150,9 @@ function lowFence(k: Kit) {
     for (let i = 1; i < m; i++) {
       const x = a + ((b - a) * i) / m,
         s = i % 2 ? 0.026 : -0.026;
-      k.rod('bamboo', [x, G - 0.05, z + s], [x + 0.008 * noise(i, 3), G + h - 0.02 + 0.03 * noise(i * 1.7, 8), z + s], 0.012, 0.011, 6);
+      k.rod('bamboo', [x, G - 0.05, z + s], [x + 0.008 * noise(i, 3), G + h - 0.02 + 0.03 * noise(i * 1.7, 8), z + s], 0.012, 0.011, 5, {
+        caps: false,
+      });
       if (i % 2) k.box('rope', x - 0.016, G + 0.35, z - 0.018, x + 0.016, G + 0.372, z + 0.04);
     }
   }
@@ -167,12 +169,13 @@ export function tallFence(k: Kit, ax: number, az: number, bx: number, bz: number
     };
   k.at(0, 0, 0);
   for (let i = 0; i <= n; i++) k.rod('cedarDark', at((L * i) / n, -0.2), at((L * i) / n, h + 0.08), 0.05, 0.047, 7);
-  const m = Math.round(L / 0.062);
+  const m = Math.round(L / 0.085);
   for (let i = 0; i < m; i++) {
     const u = (L * (i + 0.5)) / m;
-    k.rod('bamboo', at(u, 0.04), at(u, h - 0.04 + 0.02 * noise(i, 1)), 0.031, 0.03, 4, { caps: false });
+    k.rod('bamboo', at(u, 0.04), at(u, h - 0.04 + 0.02 * noise(i, 1)), 0.043, 0.041, 3, { caps: false });
   }
-  for (const y of [0.25, 0.75, 1.25, h - 0.08]) for (const o of [-0.04, 0.04]) k.rod('bamboo', at(0, y, o), at(L, y, o), 0.022, 0.021, 5);
+  for (const y of [0.25, 0.75, 1.25, h - 0.08])
+    for (const o of [-0.04, 0.04]) k.rod('bamboo', at(0, y, o), at(L, y, o), 0.022, 0.021, 4, { caps: false });
   k.rod('bamboo', at(0, h, 0), at(L, h, 0), 0.045, 0.043, 7);
 }
 /** Южная калитка напротив входа с двускатной крышечкой. */

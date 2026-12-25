@@ -267,6 +267,7 @@ export function tinted(ctx: Ctx, n: MatName) {
     m = src.clone();
     m.name = src.name || n;
     m.vertexColors = true;
+    if (n === 'roofTile') (m as THREE.MeshStandardMaterial).roughness = 0.3; // глазурованный блеск под огнями
     tints.set(src, m);
   }
   return m;

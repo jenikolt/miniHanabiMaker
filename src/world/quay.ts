@@ -96,8 +96,8 @@ function pier(k: Kit) {
 /** Камни и наброска у воды — ломают прямую линию берега. */
 function shore(k: Kit) {
   k.at(0, 0, 0);
-  for (let i = 0; i < 150; i++) {
-    const x = -112 + i * 1.75 + 1.2 * noise(i * 3.1, 2);
+  for (let i = 0; i < 74; i++) {
+    const x = -112 + i * 3.5 + 1.2 * noise(i * 3.1, 2);
     if (inGap(x - 1, x + 1) || k.rnd() < 0.25) continue;
     const r = 0.35 + k.rnd() * 0.55;
     stone(k, 'stoneWall', x, -4.45, -16.95 - k.rnd() * 1.1, r, 0.5 + k.rnd() * 0.45, r * 0.7, 3, 7, 0.3);

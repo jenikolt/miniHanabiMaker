@@ -6,8 +6,9 @@ import { buildHouse, palette } from './house';
 import { Kit, type P3 } from './kit';
 import { houses } from './lots';
 import { roof } from './roof';
+import { closeShell } from './shell';
 import { stone } from './stones';
-import { bushes, treeSet } from './trees';
+import { bushes, canopy, treeSet } from './trees';
 
 export function createTownWorld(ctx: Ctx) {
   const p = palette(ctx),
@@ -18,6 +19,7 @@ export function createTownWorld(ctx: Ctx) {
   street.done('дома улицы');
   temple(ctx, town);
   chimney(town, -5, 33);
+  closeShell(town);
   town.done('город');
   greens(ctx);
   hillPath(ctx);
@@ -86,13 +88,13 @@ function temple(ctx: Ctx, k: Kit) {
   k.box('beam', -w / 2 - 0.5, 5.2, -d / 2 - 0.5, w / 2 + 0.5, 5.6, d / 2 + 0.5);
   k.tint = [0.86, 0.9, 0.98];
   roof(k, { kind: 'irimoya', w, d, y: 5.35, over: 2.6, pitch: 0.66, detail: 2, sag: 0.62, lift: 0.75 }, look);
-  pagoda(k, TEMPLE.x - 7.5, y, TEMPLE.z - 6.5, look);
+  pagoda(k, TEMPLE.x - 3.2, y, TEMPLE.z - 8, look);
   // колокольня-сёро
-  k.at(TEMPLE.x + 8, y, TEMPLE.z - 7.5, 0.3);
+  k.at(TEMPLE.x + 8.5, y, TEMPLE.z - 6, 0.3);
   k.box('stoneWall', -2, -0.5, -2, 2, 0.7, 2, '-y');
   for (const a of [-1, 1]) for (const b of [-1, 1]) k.bar('beam', [a * 1.45, 0.7, b * 1.45], [a * 1.15, 4, b * 1.15], 0.22, 0.22);
   k.box('beam', -1.6, 3.8, -1.6, 1.6, 4.05, 1.6);
-  k.at(TEMPLE.x + 8, y + 1.9, TEMPLE.z - 7.5);
+  k.at(TEMPLE.x + 8.5, y + 1.9, TEMPLE.z - 6);
   k.lathe(
     'bronze',
     [
@@ -105,7 +107,7 @@ function temple(ctx: Ctx, k: Kit) {
     ],
     14,
   );
-  k.at(TEMPLE.x + 8, y, TEMPLE.z - 7.5, 0.3);
+  k.at(TEMPLE.x + 8.5, y, TEMPLE.z - 6, 0.3);
   k.tint = [0.8, 0.86, 0.95];
   roof(k, { kind: 'irimoya', w: 3, d: 2.7, y: 3.75, over: 1.15, pitch: 0.7, detail: 2, sag: 0.22, lift: 0.3 }, look);
   k.tint = [1, 1, 1];
@@ -192,8 +194,6 @@ function greens(ctx: Ctx) {
     round: [number, number, number, number][] = [],
     pines: typeof round = [],
     cedars: typeof round = [],
-    wood: typeof round = [],
-    wood2: typeof round = [],
     low: [number, number, number][] = [];
   for (let i = 0; i < 900 && round.length < 80; i++) {
     const x = -168 + r() * 226,
@@ -208,11 +208,16 @@ function greens(ctx: Ctx) {
     cedars.push([TEMPLE.x + Math.cos(a) * q, TEMPLE.z + Math.sin(a) * q, 0.75 + r() * 0.35, r() * 6]);
   }
   // лес на южных холмах — тёмный фон города со стороны реки
-  for (let i = 0; i < 240; i++) {
-    const x = -260 + r() * 420,
-      z = 128 + r() * 90;
-    (i % 3 ? wood : wood2).push([x, z, 1.5 + r() * 1.2, r() * 6]);
-  }
+  canopy(ctx, ctx.group('town'), {
+    ...{ x0: -330, x1: 230, line: x => 122 + 6 * noise(x * 0.02, 8), face: -1, seed: 505 },
+    rows: [
+      [0, 10, 6, 0.35],
+      [18, 12, 7, 0.55],
+      [42, 14, 8, 0.7],
+      [74, 15, 10, 0.75],
+      [115, 16, 12, 0.8],
+    ],
+  });
   // деревья в кадре позы roofs стоят близко — им подробная листва
   const close = (t: (typeof round)[0]) => t[1] > 26 && t[1] < 64 && t[0] > -62 && t[0] < 14;
   treeSet(
@@ -226,26 +231,26 @@ function greens(ctx: Ctx) {
   treeSet(ctx, ctx.group('town'), 'round', round.filter(close), 129, { det: 2 });
   treeSet(ctx, ctx.group('town'), 'pine', pines, 122, { det: 1 });
   treeSet(ctx, ctx.group('town'), 'cedar', cedars, 123, { det: 1 });
-  treeSet(ctx, ctx.group('town'), 'round', wood, 127, { det: 0 });
-  treeSet(ctx, ctx.group('town'), 'cedar', wood2, 128, { det: 0 });
   // холм: рощи по бокам, середина склона открыта для вида
+  // верхушка не должна торчать из-за бровки склона перед парой
+  const peeks = (x: number, z: number, h: number) => {
+    const view = Math.atan2(84.5 - x, 51.5 - z); // азимут от зрителя: 0 — на север, + к западу
+    return z < 51 && view > -0.55 && view < 1.45 && groundY(x, z) + h > 25.2 - 0.28 * Math.hypot(84.5 - x, 51.5 - z);
+  };
   const h1: typeof round = [],
     h2: typeof round = [];
   for (let i = 0; i < 700 && h1.length < 46; i++) {
     const x = 30 + r() * 125,
       z = -4 + r() * 118,
       d = Math.hypot(x - HILL.x, z - HILL.z),
-      view = Math.atan2(84.5 - x, 51.5 - z); // азимут от зрителя: 0 — на север, + к западу
-    if (d < 13 || Math.abs(x - 125) < 9 || !free(x, z, 1.5)) continue;
-    const s = 0.8 + r() * 0.6,
-      top = groundY(x, z) + 7 * s;
-    if (z < 51 && view > -0.55 && view < 1.45 && top > 25.5 - 0.27 * Math.hypot(84.5 - x, 51.5 - z)) continue;
+      s = 0.8 + r() * 0.6;
+    if (d < 13 || Math.abs(x - 125) < 9 || !free(x, z, 1.5) || peeks(x, z, 8.5 * s)) continue;
     r() < 0.7 ? h1.push([x, z, s, r() * 6]) : h2.push([x, z, s * 1.05, r() * 6]);
   }
   for (let i = 0; i < 60; i++) {
     const x = 34 + r() * 110,
       z = -5 + r() * 90;
-    if (Math.hypot(x - HILL.x, z - HILL.z) < 14 || Math.abs(x - 125) < 6 || !free(x, z, 0.8)) continue;
+    if (Math.hypot(x - HILL.x, z - HILL.z) < 14 || Math.abs(x - 125) < 6 || !free(x, z, 0.8) || peeks(x, z, 2)) continue;
     low.push([x, z, 0.6 + r() * 0.9]);
   }
   treeSet(ctx, ctx.group('hill'), 'round', h1, 124, { det: 1 });

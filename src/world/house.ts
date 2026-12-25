@@ -126,7 +126,7 @@ export function buildHouse(k: Kit, h: House, p: Palette) {
     z = d / 2;
   k.at(h.x, h.y, h.z, h.yaw);
   // цоколь уходит в землю: участки с уклоном
-  k.box('stoneWall', -x - 0.06, -2.4, -z - 0.06, x + 0.06, 0.06, z + 0.06, '-y');
+  k.box('stoneWall', -x - 0.06, -4, -z - 0.06, x + 0.06, 0.06, z + 0.06, '-y');
   k.tint = plaster;
   k.box(p.plaster, -x, 0, -z, x, top + 0.05, z, '-y+y');
   k.tint = boards;
@@ -142,12 +142,13 @@ export function buildHouse(k: Kit, h: House, p: Palette) {
     facade(k, r, w - 0.1, 0, z + 0.032, f1, { lit: h.lit, detail: h.street ? 3 : det, shop: h.street, door: true });
     if (h.floors === 2) facade(k, r, w - 0.1, f1 + 0.15, z, top - f1 - 0.15, { lit: h.lit, detail: h.street ? 3 : det });
     k.at(h.x, h.y, h.z, h.yaw + Math.PI);
-    facade(k, r, w - 0.1, 0, z + 0.032, f1, { lit: h.lit * 0.8, detail: Math.min(det, 1) });
-    if (h.floors === 2) facade(k, r, w - 0.1, f1 + 0.15, z, top - f1 - 0.15, { lit: h.lit * 0.8, detail: Math.min(det, 1) });
+    facade(k, r, w - 0.1, 0, z + 0.032, f1, { lit: h.lit * 0.8, detail: det > 1 ? 1 : 0 });
+    if (h.floors === 2) facade(k, r, w - 0.1, f1 + 0.15, z, top - f1 - 0.15, { lit: h.lit * 0.8, detail: det > 1 ? 1 : 0 });
     // торцы: по одному малому окну
     for (const s of [-1, 1]) {
       k.at(h.x, h.y, h.z, h.yaw + (s * Math.PI) / 2);
-      if (det && r() < 0.7) windowAt(k, -0.5, (h.floors === 2 ? f1 + 0.9 : 1.2) + 0.02, x + 0.03, 1, 0.8, r() < h.lit, 1, 'grid');
+      if (det && r() < 0.7)
+        windowAt(k, -0.5, (h.floors === 2 ? f1 + 0.9 : 1.2) + 0.02, x + 0.03, 1, 0.8, r() < h.lit, det > 1 ? 1 : 0, 'grid');
     }
     k.at(h.x, h.y, h.z, h.yaw);
   }

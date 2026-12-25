@@ -246,3 +246,38 @@ function drain(k: Kit) {
   }
   for (const [px, py, pz] of pebbles) stone(k, 'gravel', px, py - 0.02, pz, 0.05 + k.rnd() * 0.03, 0.05, 0.04 + k.rnd() * 0.03, 3, 6);
 }
+
+/** Издали начинка мастерской не рисуется: проёмы закрывают светящиеся сёдзи и ставни. Группа town из комнаты не видна. */
+export function closeShell(k: Kit) {
+  k.at(0, 0, Z0 - 0.012, Math.PI);
+  const a = -OPENING.x1,
+    w = (OPENING.x1 - OPENING.x0) / 4;
+  for (let i = 0; i < 4; i++) {
+    const u = a + i * w,
+      f = 0.05;
+    k.box('beam', u, 0, 0, u + w, 2.45, 0.02, '-z');
+    k.quad('glowWindow', [u + f, 0.42, 0.024], [u + w - f, 0.42, 0.024], [u + w - f, 2.4, 0.024], [u + f, 2.4, 0.024]);
+    for (let j = 1; j < 3; j++)
+      k.quad(
+        'beam',
+        [u + (w * j) / 3 - 0.012, 0.42, 0.028],
+        [u + (w * j) / 3 + 0.012, 0.42, 0.028],
+        [u + (w * j) / 3 + 0.012, 2.4, 0.028],
+        [u + (w * j) / 3 - 0.012, 2.4, 0.028],
+      );
+    for (let j = 1; j < 5; j++)
+      k.quad(
+        'beam',
+        [u + f, 0.42 + j * 0.396, 0.029],
+        [u + w - f, 0.42 + j * 0.396, 0.029],
+        [u + w - f, 0.442 + j * 0.396, 0.029],
+        [u + f, 0.442 + j * 0.396, 0.029],
+      );
+  }
+  k.quad('cedar', [a, 2.57, 0], [-OPENING.x0, 2.57, 0], [-OPENING.x0, 2.88, 0], [a, 2.88, 0]);
+  k.at(X0 - 0.012, 0, 0, -Math.PI / 2);
+  k.quad('glowWindow', [WINDOW.z0, WINDOW.y0, 0], [WINDOW.z1, WINDOW.y0, 0], [WINDOW.z1, WINDOW.y1, 0], [WINDOW.z0, WINDOW.y1, 0]);
+  k.at(0, 0, Z1 + 0.012);
+  k.quad('glowWindow', [DOOR.x0, DOOR.y0, 0], [DOOR.x1, DOOR.y0, 0], [DOOR.x1, DOOR.y1, 0], [DOOR.x0, DOOR.y1, 0]);
+  k.at(0, 0, 0);
+}

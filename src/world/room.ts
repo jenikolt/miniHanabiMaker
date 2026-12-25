@@ -14,6 +14,9 @@ export const WALL = 0.16;
 export const WINDOW = { z0: -1.3, z1: 0.35, y0: 0.72, y1: 1.74 } as const;
 export const DOOR = { x0: -3.15, x1: -1.95, y0: Y.doma, y1: 1.92 } as const;
 
+/** Столб-дайкоку на границе дома: стоит севернее, чтобы из позы room таз был виден целиком. */
+export const PILLAR = { x: domaX, z: -1.55, half: 0.09 } as const;
+
 type Rect = [number, number, number, number];
 /** Прямоугольник стены без проёмов: режем по сетке линий проёмов. */
 function holed(r: Rect, holes: Rect[]): Rect[] {
@@ -206,8 +209,9 @@ function roofInside(k: Kit) {
   // продольная затяжка и крюки-верёвки оставлены декоратору
   k.rod('beam', [x0, 2.93, -0.42], [x1, 2.95, -0.42], 0.055, 0.06, 9, { caps: false });
   // столб-дайкоку у края дома
-  k.box('cedarDark', domaX - 0.1, Y.doma, 1.05, domaX + 0.1, 2.72, 1.25, '-y+y');
-  k.box('stoneWall', domaX - 0.17, Y.doma, 0.98, domaX + 0.17, Y.doma + 0.07, 1.32, '-y');
+  const { x, z, half: h } = PILLAR;
+  k.box('cedarDark', x - h, Y.doma, z - h, x + h, 2.72, z + h, '-y+y');
+  k.box('stoneWall', x - h - 0.07, Y.doma, z - h - 0.07, x + h + 0.07, Y.doma + 0.07, z + h + 0.07, '-y');
 }
 
 function floors(k: Kit) {

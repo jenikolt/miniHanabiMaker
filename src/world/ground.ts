@@ -41,6 +41,11 @@ export const ISLET = { x: -72, z: -168, rx: 17, rz: 9 } as const;
 export const STAIRS = { x: -26, w: 5, z0: -14, z1: -17.4 } as const;
 export const PIER = { x: 13, w: 2.4, z0: -13.6, z1: -27, y: -3.1 } as const;
 
+/** Линия дальнего берега: мысы и заливы, у моста берег прямой. */
+export function shoreZ(x: number) {
+  const cape = Math.max(0, noise(x * 0.0095 + 5.3, 2) * 0.8 + noise(x * 0.027, 6) * 0.22 + 0.3);
+  return RIVER.z0 + 25 * cape * (1 - smooth(48, 12, Math.abs(x - BRIDGE.x)));
+}
 /** Настил моста: выпуклый, поза bridge стоит на нём. */
 export function bridgeY(z: number) {
   const t = clamp((z - BRIDGE.z1) / (BRIDGE.z0 - BRIDGE.z1));
@@ -63,6 +68,8 @@ function hill(x: number, z: number) {
 /** Суша южного берега без холма. */
 function town(x: number, z: number) {
   let y = z > 14 ? mix(-0.5, 6, clamp((z - 14) / 96)) : mix(Y.street, -0.5, smooth(-8.3, 14, z));
+  // верхний квартал поднимается амфитеатром к вышке: его крыши — передний план позы roofs
+  y += 8.6 * smooth(24, 62, z) * smooth(-54, -34, x) * smooth(46, 12, x);
   if (z > 122) y += smooth(122, 300, z) * (38 + 20 * noise(x * 0.008 + 3, z * 0.006)) + smooth(130, 180, z) * 5 * noise(x * 0.03, z * 0.03);
   // терраса храма: крутой край держит каменная стенка
   const t = Math.hypot(x - TEMPLE.x, z - TEMPLE.z);
@@ -81,13 +88,14 @@ export function groundY(x: number, z: number): number {
     return h > 0 ? Math.max(y, y * (1 - h / HILL.y) + h) : y;
   }
   if (z > RIVER.z1) return mix(Y.water - 0.25, Y.street + lift, (z - RIVER.z1) / 3);
-  if (z > -262) {
+  const shore = z < -230 ? shoreZ(x) : RIVER.z0;
+  if (z > shore + 8) {
     const e = ((x - ISLET.x) / ISLET.rx) ** 2 + ((z - ISLET.z) / ISLET.rz) ** 2,
       bed = mix(-7, Y.water - 0.25, smooth(-26, RIVER.z1, z));
     return e < 1.6 ? bed + (1 - e / 1.6) * (7.2 + noise(x * 0.35, z * 0.35) * 1.1) : bed;
   }
   // дальний берег: полоса домов, за ней лесистые холмы
-  const s = -270 - z,
+  const s = shore - z,
     y =
       s < 0
         ? mix(-4, -7, -s / 8)

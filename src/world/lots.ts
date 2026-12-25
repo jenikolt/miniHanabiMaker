@@ -34,7 +34,7 @@ export interface House {
 /** Высота холма заметна — домов нет. */
 const steep = (x: number, z: number) => {
   const [a, b] = slope(x, z, 3);
-  return Math.hypot(a, b) > 0.3 || (Math.hypot(x - HILL.x, z - HILL.z) < 46 && groundY(x, z) > 9);
+  return Math.hypot(a, b) > (x < 30 ? 0.52 : 0.3) || (Math.hypot(x - HILL.x, z - HILL.z) < 46 && groundY(x, z) > 9);
 };
 let cache: House[] | null = null;
 export function houses(): House[] {
@@ -52,7 +52,7 @@ export function houses(): House[] {
           bend = (q: number) => (o.bend ?? 0) * Math.sin(q * 0.031 + z0 * 0.4),
           z = z0 + bend(cx) + (o.street ? 0 : (r() - 0.5) * 1.6);
         x += w + (++n % 4 === 0 ? 2.6 : 0.75) + (o.street ? 0 : r() * 1.6);
-        const temple = Math.hypot(cx - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r + 13,
+        const temple = Math.hypot(cx - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r + 10,
           skip = r() < (o.skip ?? 0);
         if (temple || skip || steep(cx, z)) continue;
         const floors = (kura || r() < (o.street ? 0.6 : 0.42) ? 2 : 1) as 1 | 2,
@@ -65,7 +65,7 @@ export function houses(): House[] {
           pitch = 0.46 + r() * 0.12,
           eaveY = y + (floors === 2 ? 5.0 : 2.75) + r() * 0.35 - over * pitch,
           run = (d + over * 2) / 2,
-          near = z > 8 && z < 66 && cx > -100 && cx < 40;
+          near = z > 12 && z < 70 && cx > -80 && cx < 22;
         out.push({
           ...{
             x: cx,

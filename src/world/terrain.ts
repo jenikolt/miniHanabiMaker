@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { BRIDGE, HILL, ROOM, YARD } from '../core/layout';
-import { ISLET, TEMPLE, groundY, noise, slope } from './ground';
+import { ISLET, TEMPLE, groundY, noise, shoreZ, slope } from './ground';
 import { type P3, tinted } from './kit';
 
 /** Линии сетки: отрезки [до, шаг] от start. */
@@ -91,20 +91,24 @@ export function createTerrain(ctx: Ctx) {
     gravel = ctx.mats.get('gravel'),
     wall = ctx.mats.get('stoneWall');
   const xs = lines(-700, [
-      [-240, 46],
-      [-112, 8],
-      [-9, 3],
-      [YARD.x0, 0.5],
-      [ROOM.x0 + 0.1, 0.7],
+      [-240, 92],
+      [-112, 10],
+      [-74, 6],
+      [-36, 3.2],
+      [-9, 4.5],
+      [YARD.x0 - 0.9, 1],
+      [YARD.x0, 0.45],
+      [ROOM.x0 + 0.1, 1.1],
       [ROOM.x1 - 0.1, 0.93],
-      [YARD.x1, 0.65],
-      [10, 0.5],
-      [48, 3],
-      [110, 2.2],
-      [140, 2],
-      [180, 5],
+      [YARD.x1, 1],
+      [YARD.x1 + 0.9, 0.45],
+      [46, 4.5],
+      [108, 3.1],
+      [116, 2.7],
+      [134, 1.6],
+      [180, 8],
       [260, 16],
-      [700, 55],
+      [700, 110],
     ]),
     zs = [
       ...lines(-24, [
@@ -115,14 +119,14 @@ export function createTerrain(ctx: Ctx) {
         [YARD.z0 + 0.02, 0.04],
         [-8.4, 1.1],
         [ROOM.z0 + 0.1, 0.8],
-        [ROOM.z1 - 0.1, 1.2],
-        [YARD.z1, 0.8],
-        [10, 1],
-        [24, 2.2],
-        [62, 2],
-        [124, 4.2],
-        [200, 12],
-        [420, 27],
+        [ROOM.z1 - 0.1, 2],
+        [YARD.z1, 1.5],
+        [10, 1.4],
+        [32, 3.2],
+        [74, 3],
+        [124, 6],
+        [200, 19],
+        [420, 55],
       ]),
     ];
   const forest = (x: number, z: number) => z > 126 || Math.abs(x + 50) > 190,
@@ -153,24 +157,26 @@ export function createTerrain(ctx: Ctx) {
   sheet(
     ctx.group('far'),
     lines(-700, [
-      [-240, 30],
-      [240, 12],
-      [700, 30],
+      [-300, 50],
+      [-160, 14],
+      [230, 9],
+      [320, 15],
+      [700, 50],
     ]),
     lines(-520, [
       [-340, 18],
-      [-278, 9],
-      [-262, 4],
+      [-282, 10],
+      [-232, 3.6],
     ]),
-    () => grass,
+    (x, z) => (z > shoreZ(x) + 6 ? null : grass),
     (x, z) => {
       const n = 0.9 + 0.2 * noise(x * 0.05, z * 0.05);
-      return z < -325 ? [0.16 * n, 0.21 * n, 0.16 * n] : [0.7 * n, 0.76 * n, 0.66 * n];
+      return z < shoreZ(x) - 38 ? [0.16 * n, 0.21 * n, 0.16 * n] : [0.7 * n, 0.76 * n, 0.66 * n];
     },
     false,
   );
   // островок
-  const s = 1.7;
+  const s = 2.4;
   sheet(
     ctx.group('far'),
     lines(ISLET.x - ISLET.rx * 1.2, [[ISLET.x + ISLET.rx * 1.2, s]]),
