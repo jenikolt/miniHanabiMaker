@@ -105,9 +105,17 @@ export class Mats {
   bottle(glow = 0) {
     return this.once('bottle' + glow, () => {
       const m = this.ctx.mats.get('glass').clone() as Std;
-      m.color.set(0x7fd0bd);
-      m.opacity = 0.5;
-      return glow ? lit(m, glow, 0xd8ffe8) : m;
+      m.color.set(0x5fae9c);
+      m.opacity = 0.42;
+      return glow ? lit(m, glow * 0.4, 0xd8ffe8) : m;
+    });
+  }
+  /** Вода в кадках и вёдрах: тёмная, гладкая, ловит отблеск. */
+  water() {
+    return this.once('water', () => {
+      const m = this.plain(0.05);
+      m.color.set(0x0c1a20);
+      return m;
     });
   }
   /** Библиотечный материал, подсвеченный лотком. */

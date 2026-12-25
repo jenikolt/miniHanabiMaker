@@ -27,7 +27,8 @@ export function maskMesh(k: Kit, sign: M, i: number, p: V3, yaw = 0, s = 1, tilt
   k.in(p[0], p[1], p[2], yaw, () => {
     k.mesh(ring, sign, [0, 0, 0], [tilt, 0, 0]);
     if (i === 0 || i === 5)
-      for (const e of [-1, 1]) k.paint(new THREE.ConeGeometry(0.032 * s, 0.09 * s, 4), 0xf3ebdc, [e * 0.058 * s, 0.135 * s, 0], [tilt, 0, -e * 0.22]);
+      for (const e of [-1, 1])
+        k.paint(new THREE.ConeGeometry(0.032 * s, 0.09 * s, 4), 0xf3ebdc, [e * 0.058 * s, 0.135 * s, 0], [tilt, 0, -e * 0.22]);
     if (i === 4) k.paint(new THREE.ConeGeometry(0.018 * s, 0.13 * s, 7).rotateX(Math.PI / 2), 0xa8211a, [0, 0, 0.12 * s], [tilt, 0, 0]);
   });
 }
@@ -42,7 +43,18 @@ export function pinwheel(k: Kit, p: V3, yaw: number, r: number, a: number, b: nu
       for (let i = 0; i < 4; i++) {
         const t = turn + off + (i * Math.PI) / 2,
           at = (ang: number, d: number, z: number) => [Math.cos(ang) * d * r, Math.sin(ang) * d * r, z * r];
-        v.push(0, 0, 0.12 * r, ...at(t, 1, 0.02), ...at(t + 0.55, 0.78, 0.22), 0, 0, 0.12 * r, ...at(t + 0.55, 0.78, 0.22), ...at(t + 0.75, 0.4, 0.3));
+        v.push(
+          0,
+          0,
+          0.12 * r,
+          ...at(t, 1, 0.02),
+          ...at(t + 0.55, 0.78, 0.22),
+          0,
+          0,
+          0.12 * r,
+          ...at(t + 0.55, 0.78, 0.22),
+          ...at(t + 0.75, 0.4, 0.3),
+        );
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
@@ -99,7 +111,8 @@ export function tub(k: Kit, p: V3, r: number, h: number, water: M | null, level 
     [0, 0, 0],
     18,
   );
-  for (const q of [0.2, 0.72]) k.cyl('bamboo', r * (0.905 + 0.1 * q), r * (0.912 + 0.1 * q), h * 0.07, [p[0], p[1] + h * q, p[2]], [0, 0, 0], 18, true);
+  for (const q of [0.2, 0.72])
+    k.cyl('bamboo', r * (0.905 + 0.1 * q), r * (0.912 + 0.1 * q), h * 0.07, [p[0], p[1] + h * q, p[2]], [0, 0, 0], 18, true);
   if (water) k.mesh(new THREE.CircleGeometry(r * 0.92, 18).rotateX(-Math.PI / 2), water, [p[0], p[1] + h * level, p[2]]);
 }
 /** Пара гэта носками к −Z. */
@@ -129,8 +142,32 @@ export function geta(k: Kit, p: V3, yaw: number, strap: number, s = 1, mess = 0.
 /** Плетёная корзинка с крышкой-тканью и ручкой. */
 export function basket(k: Kit, p: V3, yaw: number, s = 1) {
   k.in(p[0], p[1], p[2], yaw, () => {
-    k.lathe('straw', [[0.001, 0], [0.13 * s, 0], [0.17 * s, 0.14 * s], [0.16 * s, 0.14 * s], [0.12 * s, 0.02]], [0, 0, 0], [0, 0, 0], 12);
-    k.tube('bamboo', [[-0.165 * s, 0.13 * s, 0], [-0.13 * s, 0.3 * s, 0], [0, 0.36 * s, 0], [0.13 * s, 0.3 * s, 0], [0.165 * s, 0.13 * s, 0]], 0.009 * s, 14, 5);
+    k.lathe(
+      'straw',
+      [
+        [0.001, 0],
+        [0.13 * s, 0],
+        [0.17 * s, 0.14 * s],
+        [0.16 * s, 0.14 * s],
+        [0.12 * s, 0.02],
+      ],
+      [0, 0, 0],
+      [0, 0, 0],
+      12,
+    );
+    k.tube(
+      'bamboo',
+      [
+        [-0.165 * s, 0.13 * s, 0],
+        [-0.13 * s, 0.3 * s, 0],
+        [0, 0.36 * s, 0],
+        [0.13 * s, 0.3 * s, 0],
+        [0.165 * s, 0.13 * s, 0],
+      ],
+      0.009 * s,
+      14,
+      5,
+    );
     k.mesh(new THREE.SphereGeometry(0.15 * s, 10, 5, 0, 7, 0, 1.3).scale(1, 0.4, 1), 'clothIndigo', [0, 0.11 * s, 0]);
   });
 }
@@ -139,7 +176,19 @@ export function teru(k: Kit, p: V3, yaw: number, s = 1) {
   k.in(p[0], p[1], p[2], yaw, () => {
     k.rod('rope', [0, 0, 0], [0, -0.07 * s, 0], 0.002, 0.002, 3);
     k.ball(0xf6f1e4, 0.036 * s, [0, -0.1 * s, 0], 1, 14);
-    k.paint(new THREE.LatheGeometry([[0.017, 0], [0.026, -0.025], [0.045, -0.075], [0.062, -0.12]].map(q => new THREE.Vector2(q[0] * s, q[1] * s)), 18), 0xf1ebdc, [0, -0.128 * s, 0]);
+    k.paint(
+      new THREE.LatheGeometry(
+        [
+          [0.017, 0],
+          [0.026, -0.025],
+          [0.045, -0.075],
+          [0.062, -0.12],
+        ].map(q => new THREE.Vector2(q[0] * s, q[1] * s)),
+        18,
+      ),
+      0xf1ebdc,
+      [0, -0.128 * s, 0],
+    );
     k.paint(new THREE.TorusGeometry(0.019 * s, 0.004 * s, 5, 12).rotateX(1.57), 0xb8281e, [0, -0.133 * s, 0]);
     for (const e of [-1, 1]) k.ball(0x1c1614, 0.0045 * s, [e * 0.013 * s, -0.097 * s, 0.0335 * s], 1, 6);
     k.pbox(0xb8281e, 0.014 * s, 0.0025 * s, 0.002, [0, -0.115 * s, 0.033 * s]);

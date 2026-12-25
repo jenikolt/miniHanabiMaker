@@ -9,10 +9,30 @@ import { crate } from './stalls';
 
 const D = BARGE.y;
 /** Мортира с деревянной рамой: r — радиус ствола, h — высота. */
-function mortar(k: Kit, x: number, z: number, r: number, h: number, lean = 0) {
+function mortar(k: Kit, near: Kit, x: number, z: number, r: number, h: number, lean = 0) {
   k.in(x, D, z, 0, g => {
     g.rotation.z = lean;
-    k.lathe('mortar', [[0.001, 0.02], [r, 0.02], [r, h - 0.05], [r * 1.09, h - 0.05], [r * 1.09, h], [r * 0.93, h], [r * 0.9, h - 0.5], [0.001, h - 0.55]], [0, 0, 0], [0, 0, 0], 28);
+    k.lathe(
+      'mortar',
+      [
+        [0.001, 0.02],
+        [r, 0.02],
+        [r, h - 0.05],
+        [r * 1.09, h - 0.05],
+        [r * 1.09, h],
+        [r * 0.93, h],
+        [r * 0.9, h - 0.5],
+        [0.001, h - 0.55],
+      ],
+      [0, 0, 0],
+      [0, 0, 0],
+      28,
+    );
+  });
+  // обвязка: канат и бамбуковые рейки, видны только с баржи
+  near.in(x, D, z, 0, g => {
+    g.rotation.z = lean;
+    const k = near;
     for (const q of [0.24, 0.55, 0.82]) {
       const y = h * q;
       k.mesh(new THREE.TorusGeometry(r * 1.03, 0.02, 5, 20).rotateX(Math.PI / 2), 'rope', [0, y, 0]);
@@ -21,7 +41,14 @@ function mortar(k: Kit, x: number, z: number, r: number, h: number, lean = 0) {
     // бамбуковые рейки вокруг ствола
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * 6.28;
-      k.rod('bamboo', [Math.cos(a) * r * 1.05, 0, Math.sin(a) * r * 1.05], [Math.cos(a) * r * 1.05, h * 0.9, Math.sin(a) * r * 1.05], 0.017, 0.015, 5);
+      k.rod(
+        'bamboo',
+        [Math.cos(a) * r * 1.05, 0, Math.sin(a) * r * 1.05],
+        [Math.cos(a) * r * 1.05, h * 0.9, Math.sin(a) * r * 1.05],
+        0.017,
+        0.015,
+        5,
+      );
     }
   });
   const f = r + 0.12;
@@ -40,7 +67,21 @@ function rack(k: Kit, x: number, z: number, n: number, r: number, h: number, yaw
     const s = r * 2.7,
       w = n * s + 0.1;
     for (let i = 0; i < n; i++)
-      k.lathe('mortar', [[r, 0.02], [r, h - 0.03], [r * 1.12, h - 0.03], [r * 1.12, h], [r * 0.88, h], [r * 0.85, h - 0.3], [0.001, h - 0.32]], [(i - (n - 1) / 2) * s, 0, 0], [0, 0, 0], 12);
+      k.lathe(
+        'mortar',
+        [
+          [r, 0.02],
+          [r, h - 0.03],
+          [r * 1.12, h - 0.03],
+          [r * 1.12, h],
+          [r * 0.88, h],
+          [r * 0.85, h - 0.3],
+          [0.001, h - 0.32],
+        ],
+        [(i - (n - 1) / 2) * s, 0, 0],
+        [0, 0, 0],
+        12,
+      );
     for (const e of [-1, 1]) {
       for (const y of [0.08, h * 0.55]) k.box('plank', w, 0.11, 0.03, [0, y, e * (r + 0.03)]);
       for (const q of [-w / 2, w / 2]) k.box('plank', 0.04, h * 0.7, 0.05, [q, 0, e * (r + 0.05)]);
@@ -85,10 +126,10 @@ export function createBarge(k: Kit, n: Kit, sign: M, lan: Lanterns) {
     [0, 0.12],
     [1.35, 0],
   ])
-    mortar(k, X + x, Z + z, 0.24, 2.08);
+    mortar(k, n, X + x, Z + z, 0.24, 2.08);
   // пара покрупнее — в нижних углах кадра позы
-  mortar(k, X - 5.75, Z + 0.55, 0.28, 2.3, 0.02);
-  mortar(k, X - 4.15, Z + 3.0, 0.26, 2.2, -0.015);
+  mortar(k, n, X - 5.75, Z + 0.55, 0.28, 2.3, 0.02);
+  mortar(k, n, X - 4.15, Z + 3.0, 0.26, 2.2, -0.015);
   for (let i = 0; i < 4; i++) rack(k, X - 5.4 + (i > 1 ? 7.2 : 0) + (i % 2) * 1.9, Z - 0.85 + (i % 2) * 0.1, 5, 0.085, 0.95);
   for (let i = 0; i < 5; i++) rack(k, X - 5.6 + i * 2.6, Z - 2.5, 7, 0.06, 0.7, (r() - 0.5) * 0.06);
   // мачта с фонарём, флагом и растяжками
@@ -120,7 +161,8 @@ export function createBarge(k: Kit, n: Kit, sign: M, lan: Lanterns) {
     [7.6, -3.35],
     [0, 3.35],
   ])
-    lan.add(k, [X + x, D + 1.62, Z + z], 'round', 1, x, 1.1), k.rod('bamboo', [X + x, D, Z + z], [X + x, D + 1.7, Z + z], 0.018, 0.014, 5);
+    (lan.add(k, [X + x, D + 1.62, Z + z], 'round', 1, x, 1.1),
+      k.rod('bamboo', [X + x, D, Z + z], [X + x, D + 1.7, Z + z], 0.018, 0.014, 5));
   deckGoods(n, sign, X, Z);
 }
 /** Всё, что видно только с самой баржи: провода, ящики, песок, вёдра, брезент. */
@@ -129,10 +171,31 @@ function deckGoods(k: Kit, sign: M, X: number, Z: number) {
   const box: V3 = [X - 6.9, D, Z + 1.1];
   k.box('cedarDark', 0.5, 0.62, 0.36, box, [0, 0.5, 0], 0.01);
   k.box('steel', 0.4, 0.012, 0.28, [box[0], D + 0.62, box[2]], [0, 0.5, 0]);
-  for (let i = 0; i < 6; i++) k.pcyl(i % 2 ? 0xb8281e : 0x1c1a18, 0.012, 0.012, 0.05, [box[0] - 0.13 + (i % 3) * 0.12, D + 0.63, box[2] - 0.05 + Math.floor(i / 3) * 0.11], [0, 0, 0], 6);
+  for (let i = 0; i < 6; i++)
+    k.pcyl(
+      i % 2 ? 0xb8281e : 0x1c1a18,
+      0.012,
+      0.012,
+      0.05,
+      [box[0] - 0.13 + (i % 3) * 0.12, D + 0.63, box[2] - 0.05 + Math.floor(i / 3) * 0.11],
+      [0, 0, 0],
+      6,
+    );
   for (let i = 0; i < 7; i++) {
     const e: V3 = [X - 5.2 + i * 1.5, D + 0.02, Z - 0.2 - (i % 3) * 0.7];
-    k.tube(i % 2 ? 'rubber' : 'clothRed', [[box[0] + 0.1, D + 0.5, box[2]], [box[0] + 0.5, D + 0.02, box[2] - 0.2 - i * 0.05], [(box[0] + e[0]) / 2, D + 0.015, e[2] + 0.5 + (i % 2) * 0.3], e, [e[0] + 0.1, D + 0.6, e[2] - 0.1]], 0.009, 26, 4);
+    k.tube(
+      i % 2 ? 'rubber' : 'clothRed',
+      [
+        [box[0] + 0.1, D + 0.5, box[2]],
+        [box[0] + 0.5, D + 0.02, box[2] - 0.2 - i * 0.05],
+        [(box[0] + e[0]) / 2, D + 0.015, e[2] + 0.5 + (i % 2) * 0.3],
+        e,
+        [e[0] + 0.1, D + 0.6, e[2] - 0.1],
+      ],
+      0.009,
+      26,
+      4,
+    );
   }
   sandBox(k, X - 7.0, Z - 1.4, 0.2);
   sandBox(k, X + 3.9, Z + 2.3, -0.3);
@@ -147,7 +210,7 @@ function deckGoods(k: Kit, sign: M, X: number, Z: number) {
     [5.6, 2.8],
     [5.2, -1.2],
   ])
-    tub(k, [X + x, D, Z + z], 0.17, 0.27, 'glass', 0.82);
+    tub(k, [X + x, D, Z + z], 0.17, 0.27, k.mats.water(), 0.82);
   // брезент горбом над запасом, прижат верёвкой
   const g = new THREE.PlaneGeometry(2.1, 1.7, 16, 12).rotateX(-Math.PI / 2),
     p = g.attributes.position;
@@ -159,12 +222,36 @@ function deckGoods(k: Kit, sign: M, X: number, Z: number) {
   }
   g.computeVertexNormals();
   k.mesh(g, 'clothGrey', [X + 5.3, D, Z + 1.0], [0, 0.15, 0]);
-  k.tube('rope', [[X + 4.2, D + 0.05, Z + 0.7], [X + 4.7, D + 0.68, Z + 0.85], [X + 5.8, D + 0.69, Z + 1.1], [X + 6.45, D + 0.05, Z + 1.3]], 0.014, 20, 5);
+  k.tube(
+    'rope',
+    [
+      [X + 4.2, D + 0.05, Z + 0.7],
+      [X + 4.7, D + 0.68, Z + 0.85],
+      [X + 5.8, D + 0.69, Z + 1.1],
+      [X + 6.45, D + 0.05, Z + 1.3],
+    ],
+    0.014,
+    20,
+    5,
+  );
   for (const [x, z] of [
     [-6.3, -2.9],
     [3.0, -1.6],
   ])
-    k.lathe('rope', [[0.1, 0], [0.26, 0.01], [0.27, 0.08], [0.24, 0.15], [0.12, 0.15], [0.09, 0.05]], [X + x, D, Z + z], [0, 0, 0], 18);
+    k.lathe(
+      'rope',
+      [
+        [0.1, 0],
+        [0.26, 0.01],
+        [0.27, 0.08],
+        [0.24, 0.15],
+        [0.12, 0.15],
+        [0.09, 0.05],
+      ],
+      [X + x, D, Z + z],
+      [0, 0, 0],
+      18,
+    );
   bottle(k, k.mats.bottle(), [X - 6.75, D + 0.63, Z + 1.24], 0.21, 0.03, 12);
   k.box('cedarDark', 0.3, 0.95, 0.03, [X - 7.55, D, Z + 0.1], [0, Math.PI / 2, 0]);
   fireSign(k, sign, [X - 7.53, D + 0.52, Z + 0.1], Math.PI / 2, 1.05);

@@ -93,7 +93,33 @@ export const matrix = (p: V3, r: V3 = [0, 0, 0], s: number | V3 = 1) =>
   );
 
 /** Что отбрасывает тень: крупное дерево, ткань, стволы. Мелочь и светящееся — нет; решает материал, чтобы не дробить склейку. */
-const SHADOW = /^(cedar|cedarDark|bark|beam|hullWood|mortar|dec2:(paint|sign|needles).*)$/;
+const SHADOW = /^(cedar|cedarDark|bark|beam|hullWood|mortar|dec2:paint.*)$/;
+/** Мелочи из этих материалов красим вершинами и кладём в общий материал набора: десятки вызовов превращаются в один. */
+const FOLD: Record<string, number> = {
+  ceramicWhite: 0xe9e4d8,
+  ceramicBrown: 0x5a3a26,
+  ceramicBlue: 0x2b4f86,
+  copper: 0x9a5a34,
+  iron: 0x2a2a2c,
+  steel: 0x8a8e92,
+  tin: 0x8e918f,
+  brass: 0xa88444,
+  leafDark: 0x25401f,
+  straw: 0xb79a5c,
+  paperKraft: 0xa8814e,
+  clothRed: 0xa63128,
+  clothIndigo: 0x33496f,
+  clothWhite: 0xece6d8,
+  clothGrey: 0x7e7b76,
+  rope: 0x9c8258,
+  rubber: 0x1b1b1c,
+  lacquerRed: 0xa82018,
+  foodA: 0xc2703a,
+  foodB: 0xe3c27a,
+  glassFrost: 0xd3e2e4,
+  skin: 0xd9a98a,
+  hair: 0x15100f,
+};
 export interface Near {
   /** Мелочи видны, только когда камера ближе r метров к точке. */
   at: V3;
@@ -104,6 +130,8 @@ export class Kit {
   root: THREE.Object3D;
   /** Корень набора: near — свой узел, его склеивает сам набор и прячет издалека. */
   readonly base: THREE.Group;
+  /** Не сворачивать материалы: крупный план, где важны блеск и фактура. */
+  fine = false;
   constructor(
     readonly ctx: Ctx,
     readonly area: AreaId,
@@ -116,6 +144,7 @@ export class Kit {
     this.base = new THREE.Group();
     this.base.name = 'dec2:' + area + (near ? ':близко' : '');
     this.base.userData.dynamic = !!near;
+    this.base.userData.noMirror = !!near; // в отражении эти мелочи не видны, художник может их пропускать
     ctx.group(area).add(this.base);
     this.root = this.base;
   }
@@ -147,8 +176,12 @@ export class Kit {
     this.root = was;
     return g;
   }
+  private fold(name: string) {
+    return this.fine ? undefined : FOLD[name.replace(/^dec2:lit-(\w+)-.*/, '$1')];
+  }
   mesh(g: THREE.BufferGeometry, m: M, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0]) {
-    const o = new THREE.Mesh(g, this.mat(m));
+    const c = this.fold(typeof m === 'string' ? m : m.name),
+      o = c === undefined ? new THREE.Mesh(g, this.mat(m)) : new THREE.Mesh(tint(g, c), this.mats.paint(this.glow));
     o.position.set(...p);
     o.rotation.set(...r);
     o.castShadow = this.shadows && SHADOW.test((o.material as THREE.Material).name);
@@ -158,9 +191,7 @@ export class Kit {
   }
   /** Брусок; p — середина основания. round > 0 — скруглённые кромки (для переднего плана). */
   box(m: M, w: number, h: number, d: number, p: V3, r: V3 = [0, 0, 0], round = 0) {
-    const g = round
-      ? new RoundedBoxGeometry(w, h, d, 1, Math.min(round, w / 2.1, h / 2.1, d / 2.1))
-      : new THREE.BoxGeometry(w, h, d);
+    const g = round ? new RoundedBoxGeometry(w, h, d, 1, Math.min(round, w / 2.1, h / 2.1, d / 2.1)) : new THREE.BoxGeometry(w, h, d);
     return this.mesh(grain(metricUV(g), m, w, h, d).translate(0, h / 2, 0), m, p, r);
   }
   cyl(m: M, r0: number, r1: number, h: number, p: V3, r: V3 = [0, 0, 0], seg = 10, open = false) {
@@ -178,10 +209,7 @@ export class Kit {
     );
   }
   tube(m: M, pts: V3[], r: number, seg = 16, sides = 5) {
-    return this.mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), seg, r, sides),
-      m,
-    );
+    return this.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), seg, r, sides), m);
   }
   /** Жердь между двумя точками. */
   rod(m: M, a: V3, b: V3, r0: number, r1 = r0, seg = 6) {
@@ -218,7 +246,13 @@ export class Kit {
     else g.scale.set(size[0] * 2, size[1] * 2, size[2] * 2);
     g.traverse(o => {
       const q = o as THREE.Mesh;
-      if (q.isMesh) q.castShadow = this.shadows && SHADOW.test((q.material as THREE.Material).name);
+      if (!q.isMesh) return;
+      const c = this.fold((q.material as THREE.Material).name);
+      if (c !== undefined) {
+        q.geometry = tint(q.geometry.clone(), c);
+        q.material = this.mats.paint(this.glow);
+      }
+      q.castShadow = this.shadows && SHADOW.test((q.material as THREE.Material).name);
     });
     this.root.add(g);
     return g;

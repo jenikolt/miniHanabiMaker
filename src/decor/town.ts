@@ -35,7 +35,7 @@ export function createTown(ctx: Ctx): Part {
     sign = mats.once('sign', () => {
       const m = mats.plain(0.8);
       m.map = map;
-      return lit(m, 0.34);
+      return lit(m, 0.24);
     }),
     guard = (name: string, f: () => void) => {
       try {
@@ -44,7 +44,7 @@ export function createTown(ctx: Ctx): Part {
         console.error('Экстерьер', name, e);
       }
     };
-  guard('улица', () => createStreet(...pair('street', 0.34), sign, lan));
+  guard('улица', () => createStreet(...pair('street', 0.22), sign, lan));
   guard('холм', () => createHill(pair('hill')[1], sign, lan));
   guard('крыши', () => createRoofs(...pair('town'), lan));
   guard('мост', () => createBridge(...pair('bridge', 0.2), sign, lan));

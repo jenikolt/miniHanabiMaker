@@ -51,7 +51,9 @@ function blade(a: number, r0: number, h: number, w: number, lean: number, seg: n
 export function tuft(seed: number, n: number, h: number, w: number, spread: number, root: number, tip: number, seg = 2) {
   const r = seeded(seed);
   return mergeGeometries(
-    Array.from({ length: n }, (_, i) => blade((i / n) * 6.28 + r(), r() * spread * 0.4, h * (0.6 + r() * 0.5), w, spread * (0.4 + r() * 0.8), seg, root, tip)),
+    Array.from({ length: n }, (_, i) =>
+      blade((i / n) * 6.28 + r(), r() * spread * 0.4, h * (0.6 + r() * 0.5), w, spread * (0.4 + r() * 0.8), seg, root, tip),
+    ),
   )!;
 }
 const strip = (g: Geo) => {
@@ -200,14 +202,38 @@ export function pine(k: Kit, base: V3, trunk: V3[], r0: number, boughs: Bough[],
       L = A.distanceTo(B);
     mid.y += 0.1 * L * (r() - 0.2);
     mid.z += (r() - 0.5) * 0.25 * L;
-    const c = new THREE.CatmullRomCurve3([A, A.clone().lerp(mid, 0.5).add(new THREE.Vector3(0, 0.05 * L, 0)), mid, B.clone().lerp(mid, 0.4).add(new THREE.Vector3(0, -0.05 * L, 0)), B]);
+    const c = new THREE.CatmullRomCurve3([
+      A,
+      A.clone()
+        .lerp(mid, 0.5)
+        .add(new THREE.Vector3(0, 0.05 * L, 0)),
+      mid,
+      B.clone()
+        .lerp(mid, 0.4)
+        .add(new THREE.Vector3(0, -0.05 * L, 0)),
+      B,
+    ]);
     taper(c, b.r, b.r * 0.25, 10, 6);
     for (let i = 0; i < b.pads; i++) {
       const t = 1 - (i / b.pads) * 0.72,
         q = c.getPointAt(t),
         side = (i % 2 ? 1 : -1) * (i ? 0.35 + r() * 0.3 : 0),
         e = q.clone().add(new THREE.Vector3(side * 0.6, 0.12 + r() * 0.12, side));
-      if (i) taper(new THREE.CatmullRomCurve3([q, q.clone().lerp(e, 0.5).add(new THREE.Vector3(0, 0.05, 0)), e]), b.r * 0.35, 0.008, 4, 4);
+      if (i)
+        taper(
+          new THREE.CatmullRomCurve3([
+            q,
+            q
+              .clone()
+              .lerp(e, 0.5)
+              .add(new THREE.Vector3(0, 0.05, 0)),
+            e,
+          ]),
+          b.r * 0.35,
+          0.008,
+          4,
+          4,
+        );
       pad(e, 0.42 + r() * 0.26 + (i === 0 ? 0.08 : 0));
     }
   }

@@ -305,7 +305,10 @@ function sheet(w: number, h: number, draw: (c: C2) => void) {
     draw(c);
     t.needsUpdate = true;
   };
-  document.fonts?.load(`40px "Yuji Syuku"`, '花火').then(l => l.length && again(), () => {});
+  document.fonts?.load(`40px "Yuji Syuku"`, '花火').then(
+    l => l.length && again(),
+    () => {},
+  );
   document.fonts?.ready.then(again, () => {});
   return t;
 }
