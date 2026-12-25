@@ -133,7 +133,7 @@ export function createTerrain(ctx: Ctx) {
         [420, 55],
       ]),
     ];
-  const forest = (x: number, z: number) => z > 126 || Math.abs(x + 50) > 190,
+  const forest = (x: number, z: number) => z > 126 || x < -170 || x > 140,
     pick: Pick = (x, z) => {
       if (x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1) return null;
       if (z < -14) return wall;

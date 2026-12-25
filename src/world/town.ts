@@ -19,7 +19,7 @@ export function createTownWorld(ctx: Ctx) {
   street.done('дома улицы');
   temple(ctx, town);
   chimney(town, -5, 33);
-  closeShell(town);
+  closeShell(ctx, town);
   town.done('город');
   greens(ctx);
   hillPath(ctx);
@@ -218,6 +218,17 @@ function greens(ctx: Ctx) {
       [115, 16, 12, 0.8],
     ],
   });
+  // западная околица: город кончается лесом, а не голым полем
+  canopy(ctx, ctx.group('town'), {
+    ...{ x0: -400, x1: -171, line: () => -3, face: -1, seed: 506 },
+    rows: [
+      [0, 7, 6, 0.2],
+      [14, 9, 7, 0.4],
+      [34, 11, 8, 0.6],
+      [58, 12, 9, 0.7],
+      [86, 13, 10, 0.75],
+    ],
+  });
   // деревья в кадре позы roofs стоят близко — им подробная листва
   const close = (t: (typeof round)[0]) => t[1] > 26 && t[1] < 64 && t[0] > -62 && t[0] < 14;
   treeSet(
@@ -250,10 +261,19 @@ function greens(ctx: Ctx) {
   for (let i = 0; i < 60; i++) {
     const x = 34 + r() * 110,
       z = -5 + r() * 90;
-    if (Math.hypot(x - HILL.x, z - HILL.z) < 14 || Math.abs(x - 125) < 6 || !free(x, z, 0.8) || peeks(x, z, 2)) continue;
+    if (Math.hypot(x - 84.5, z - 51.5) < 32 || Math.abs(x - 125) < 6 || !free(x, z, 0.8) || peeks(x, z, 2)) continue;
     low.push([x, z, 0.6 + r() * 0.9]);
   }
-  treeSet(ctx, ctx.group('hill'), 'round', h1, 124, { det: 1 });
+  const by = (t: (typeof round)[0]) => Math.hypot(t[0] - 84.5, t[1] - 51.5) < 34;
+  treeSet(
+    ctx,
+    ctx.group('hill'),
+    'round',
+    h1.filter(t => !by(t)),
+    124,
+    { det: 1 },
+  );
+  treeSet(ctx, ctx.group('hill'), 'round', h1.filter(by), 130, { det: 2 });
   treeSet(ctx, ctx.group('hill'), 'pine', h2, 125, { det: 1 });
   bushes(ctx, ctx.group('hill'), low, 126, 1);
 }

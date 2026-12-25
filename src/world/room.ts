@@ -87,6 +87,10 @@ export function createRoom(ctx: Ctx) {
       for (const [a, b, c0, d] of rects) {
         const c = c0 === floor ? c0 - 0.2 : c0; // край уходит под пол, чтобы в стык не светило
         k.quad('plasterWall', [a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0], { u0: a, v0: c });
+        // заслон в толще стены: солнце не протекает на верх обвязки у самой глины
+        const e = a <= -2.95 ? a - 0.1 : a,
+          f = b >= 2.95 ? b + 0.1 : b;
+        k.quad('beam', [e, c, -0.09], [f, c, -0.09], [f, d, -0.09], [e, d, -0.09]);
       }
     },
     post = (u: number, y0: number, y1: number, w = 0.12) => k.box('beam', u - w / 2, y0, -0.05, u + w / 2, y1, 0.035, '-z-y+y'),
@@ -220,8 +224,9 @@ function floors(k: Kit) {
   const n = 14,
     m = 26,
     y = (x: number, z: number) => Y.doma + 0.008 * noise(x * 1.7, z * 1.7) + 0.004 * noise(x * 5, z * 5),
-    px = (i: number) => x0 + ((domaX - x0) * i) / n,
-    pz = (j: number) => z0 + ((z1 - z0) * j) / m,
+    // края заходят под стены: в стыке не просвечивает улица
+    px = (i: number) => x0 - 0.06 + ((domaX - x0 + 0.06) * i) / n,
+    pz = (j: number) => z0 - 0.06 + ((z1 - z0 + 0.12) * j) / m,
     nn = (x: number, z: number): P3 => {
       const e = 0.05,
         a = -(y(x + e, z) - y(x - e, z)) / (2 * e),
@@ -246,7 +251,7 @@ function floors(k: Kit) {
   k.box('cedarDark', domaX - 0.52, -0.17, 1.45, domaX - 0.09, -0.125, 2.75);
   for (const z of [1.55, 2.6]) k.box('beam', domaX - 0.48, Y.doma, z, domaX - 0.12, -0.17, z + 0.08, '-y+y');
   // доски: вдоль реки, вдоль дома и по краям циновок
-  k.quad('beam', [domaX, -0.03, z1], [x1, -0.03, z1], [x1, -0.03, z0], [domaX, -0.03, z0]);
+  k.quad('beam', [domaX, -0.03, z1 + 0.1], [x1 + 0.1, -0.03, z1 + 0.1], [x1 + 0.1, -0.03, z0 - 0.1], [domaX, -0.03, z0 - 0.1]);
   const T = { x0: -0.35, x1: 3.25, z0: -2.0, z1: 1.6 },
     plank = (a: number, b: number, c: number, d: number) => k.box('plank', a, -0.03, c, b, 0.001 * (k.rnd() - 0.6), d, '-y'),
     alongX = (a: number, b: number, c: number, d: number, w: number) => {

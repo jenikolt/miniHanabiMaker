@@ -252,7 +252,7 @@ export function canopy(
         pos.push(x, y + dy, z + dz * s);
         nor.push(nx / l, ny / l, (nz * s) / l);
         uv.push(x * 0.12, dy * 0.12);
-        const q = tone * c;
+        const q = tone * c * (s > 0 ? 1 : 0.55); // северный лес против солнца, южный освещён в лоб
         col.push(q * 0.5, q * 0.68, q * 0.46);
       }
       if (prev >= 0)
@@ -262,7 +262,7 @@ export function canopy(
             : idx.push(prev + j, i + j + 1, i + j, prev + j, prev + j + 1, i + j + 1);
       prev = i;
     };
-    for (let x = -420 + r() * 5; x < 430;) {
+    for (let x = o.x0 + r() * 5; x < o.x1;) {
       const cedar = noise(x * 0.02, n * 3 + 1) * 0.5 + r() < share,
         w = step * (cedar ? 0.55 + 0.3 * r() : 0.95 + 0.6 * r()),
         h = H * (cedar ? 0.9 + 0.45 * r() : 0.6 + 0.3 * r()) * (0.85 + 0.25 * noise(x * 0.03, n)),
