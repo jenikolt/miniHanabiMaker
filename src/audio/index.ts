@@ -77,7 +77,7 @@ export function createAudio(ctx: Ctx): Part {
     const now = e.now;
     if (now - (last.get(n) ?? -99) < (r.gap ?? 0)) return;
     const crowd = r.group === 'crowd',
-      pos = o.pos ?? (crowd ? CROWD_AT[ctx.rig.pose as 'street'] ?? CROWD_AT.far : undefined),
+      pos = o.pos ?? (crowd ? (CROWD_AT[ctx.rig.pose as 'street'] ?? CROWD_AT.far) : undefined),
       ref = r.ref ?? 1.2,
       d = pos ? e.dist(pos) : 0,
       far = pos && !r.flat ? ref / (ref + Math.max(0, d - ref) * (crowd ? 0.14 : 0.45)) : 1,
@@ -99,7 +99,7 @@ export function createAudio(ctx: Ctx): Part {
     want[n] = k = clamp(k, 0, 1);
     if (!e) return;
     if (n === 'pan') {
-      loops.pan.set(k > 0.01 ? 0.35 + 0.65 * k : 0);
+      loops.pan.set(k > 0.01 ? 0.3 + 0.45 * k : 0);
       loops.pan.tone(0.55 + 0.75 * k);
     } else if (n === 'panStars') {
       // медленно — слышна каждая звезда, быстро — шелестящая лавина

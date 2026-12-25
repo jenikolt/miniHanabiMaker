@@ -36,7 +36,17 @@ for (let t = T; t < LEN - T; t += T) {
     while (plan.length && plan[0][0] <= at) {
       const [, code] = plan.shift();
       try {
-        await new (async () => {}).constructor('A', 'c', 'log', 'pose', 'burst', 'lift', 'crackle', 'V', 'P', code)(A, c, log, pose, burst, lift, crackle, V, P);
+        await new (async () => {}).constructor('A', 'c', 'log', 'pose', 'burst', 'lift', 'crackle', 'V', 'P', code)(
+          A,
+          c,
+          log,
+          pose,
+          burst,
+          lift,
+          crackle,
+          V,
+          P,
+        );
         await sleep(30);
       } catch (e) {
         log.push(at + ' ОШИБКА ' + e.message);
@@ -46,7 +56,10 @@ for (let t = T; t < LEN - T; t += T) {
     part.update(T);
     busy += performance.now() - a;
     const e = A.inner().e;
-    voices = Math.max(voices, [...e.live.values()].reduce((s, l) => s + l.length, 0));
+    voices = Math.max(
+      voices,
+      [...e.live.values()].reduce((s, l) => s + l.length, 0),
+    );
     await sleep(0);
     void go();
   });

@@ -24,7 +24,7 @@ const starPut = Array.from({ length: 12 }, (_, i) => {
   );
 });
 export const CRAFT = {
-  kbps: 64,
+  kbps: 56,
   cells: {
     starPut,
     starTake: [
@@ -36,7 +36,10 @@ export const CRAFT = {
     powder: [
       mix(c('saltPour', 2.08, 2.8, { af: `${hp(300)},${lp(7000)}`, k: 0.8 }), c('powderScoop', 3.5, 4.3, { g: -9, af: lp(3000) })),
       mix(c('saltPour', 3.0, 3.86, { af: `${hp(300)},${lp(7000)}`, k: 0.82 }), c('powderScoop', 4.4, 5.2, { g: -9, af: lp(3000) })),
-      mix(c('sandfall', 0.75, 1.75, { af: `${hp(300)},${lp(7500)}`, k: 0.85, fo: 0.4 }), c('powderScoop', 10.4, 11.2, { g: -9, af: lp(3000) })),
+      mix(
+        c('sandfall', 0.75, 1.75, { af: `${hp(300)},${lp(7500)}`, k: 0.85, fo: 0.4 }),
+        c('powderScoop', 10.4, 11.2, { g: -9, af: lp(3000) }),
+      ),
       mix(c('saltPour', 11.82, 12.46, { af: `${hp(300)},${lp(7000)}`, k: 0.78 }), c('sandMetal', 0.58, 0.78, { g: -10, at: 0.02 })),
       c('sandfall', 1.9, 2.9, { af: `${hp(300)},${lp(6500)}`, k: 0.8, fi: 0.05, fo: 0.45 }),
     ],
@@ -164,7 +167,11 @@ export const CRAFT = {
       c('match2', 0.05, 1.4, { fo: 0.5 }),
     ],
     fuse: [c('fuse3', 3.6, 5.8, { af: hp(300), fi: 0.03, fo: 0.8 }), c('fuse2', 1.0, 3.2, { af: hp(300), fi: 0.03, fo: 0.8 })],
-    cat: [c('meow', 0.06, 1.42, { af: `${hp(200)},${lp(7000)}` }), c('meow2', 0.06, 1.1, { af: hp(200) }), c('catWhirr', 0.1, 0.8, { af: hp(150) })],
+    cat: [
+      c('meow', 0.06, 1.42, { af: `${hp(200)},${lp(7000)}` }),
+      c('meow2', 0.06, 1.1, { af: hp(200) }),
+      c('catWhirr', 0.1, 0.8, { af: hp(150) }),
+    ],
     purr: [c('purr2', 8.0, 10.6, { af: 'afftdn=nr=14:nf=-52,lowpass=f=2200', fi: 0.2, fo: 0.5 })],
     windChime: [
       c('furin', 0.12, 3.4, { fo: 1.2, k: 0.97 }),
@@ -195,7 +202,17 @@ const out = `${hp(110)},${lp(6500)}`,
       c('clogs', a[0], a[1], { af: `${hp(200)},${lp(6000)}`, k: 1.12 * k, fo: 0.1 }),
       c('clogs', b[0], b[1], { af: `${hp(200)},${lp(6000)}`, k: 0.94 * k, fo: 0.1, at: gap, g: -2 }),
     ),
-  shout = n => ({ f: `voice/${n}.wav`, a: 0, b: 3.4, af: `${hp(220)},${lp(5000)}`, trim: true, fi: 0.01, fo: 0.3, win: 0.3, rev: [2.2, 0.5, 1800] });
+  shout = (n, a, b) => ({
+    f: `voice/${n}.wav`,
+    a,
+    b,
+    af: `${hp(220)},${lp(5000)}`,
+    trim: true,
+    fi: 0.01,
+    fo: 0.35,
+    win: 0.3,
+    rev: [2.2, 0.5, 1800],
+  });
 export const PLACE = {
   kbps: 56,
   cells: {
@@ -207,9 +224,20 @@ export const PLACE = {
       crowd('oohSmall', 0.2, 2.4),
       crowd('oohAah', 0.14, 2.3),
     ],
-    crowdCheer: [crowd('smallCrowd', 0.26, 3.9, { fo: 1 }), crowd('applFest', 10, 13.6, { fi: 0.3, fo: 1.2 }), crowd('crowdHappy', 14.3, 18.2, { fi: 0.2, fo: 1.2 })],
+    crowdCheer: [
+      crowd('smallCrowd', 0.26, 3.9, { fo: 1 }),
+      crowd('applFest', 10, 13.6, { fi: 0.3, fo: 1.2 }),
+      crowd('crowdHappy', 14.3, 18.2, { fi: 0.2, fo: 1.2 }),
+    ],
     applause: [crowd('appl25', 1, 6.4, { fi: 0.4, fo: 2 }), crowd('applOut', 3, 8, { fi: 0.4, fo: 2 })],
-    tamaya: ['tamaya_old_0', 'kagiya_old_0', 'tamaya_man_0', 'kagiya_man_0', 'tamaya_woman_0', 'tamaya_boy_0'].map(shout),
+    tamaya: [
+      shout('tamaya_old_0', 0.1, 2.45),
+      shout('kagiya_old_1', 0, 3),
+      shout('tamaya_man_0', 0.05, 2.25),
+      shout('kagiya_man_0', 0, 2.35),
+      shout('tamaya_woman_0', 0, 2.3),
+      shout('tamaya_boy_1', 0, 2.9),
+    ],
     geta: [
       geta([5.86, 6.06], [6.92, 7.12], 0.44, 1),
       geta([10.0, 10.2], [6.26, 6.46], 0.5, 0.95),
@@ -265,6 +293,9 @@ export const PLACE = {
       c('sparrow', 6.2, 7.6, { af: hp(1700), fi: 0.05, fo: 0.4 }),
     ],
     // сверчок-колокольчик судзумуси у самой тропинки
-    suzumushi: [c('kashiwa', 121, 124.2, { af: `${hp(2300)},${lp(8000)}`, fi: 0.5, fo: 1.2 }), c('kashiwa', 143, 146, { af: `${hp(2300)},${lp(8000)}`, fi: 0.5, fo: 1.2 })],
+    suzumushi: [
+      c('kashiwa', 121, 124.2, { af: `${hp(2300)},${lp(8000)}`, fi: 0.5, fo: 1.2 }),
+      c('kashiwa', 143, 146, { af: `${hp(2300)},${lp(8000)}`, fi: 0.5, fo: 1.2 }),
+    ],
   },
 };

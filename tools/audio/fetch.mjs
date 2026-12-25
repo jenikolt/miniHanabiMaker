@@ -1,6 +1,7 @@
 // Исходники звука → qa/tmp/audio. Источники и лицензии — sources.json, описание — docs/ASSETS.md.
 // node tools/audio/fetch.mjs            — скачать всё, чего нет на диске
-// node tools/audio/fetch.mjs 12345:имя … — подобрать новую запись Freesound: лицензия проверяется на её странице, CC0 записывается в sources.json
+// node tools/audio/fetch.mjs 12345:имя … — подобрать новую запись Freesound: лицензия проверяется на
+// её странице, CC0 записывается в sources.json
 // Freesound отдаёт предпросмотр (mp3 128 кбит/с) без входа и ключей.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -49,7 +50,7 @@ async function pool(list, fn, n = 4) {
   const q = [...list];
   await Promise.all(
     Array.from({ length: n }, async () => {
-      for (let j; (j = q.shift()); )
+      for (let j; (j = q.shift());)
         await fn(j).catch(e => {
           console.log('НЕ СКАЧАНО', String(j), e.message);
           process.exitCode = 1;

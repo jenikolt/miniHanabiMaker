@@ -101,13 +101,13 @@ export class Engine {
     clip.connect(this.volAll);
     const half = G(0.5, clip),
       comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -9;
-    comp.knee.value = 6;
+    comp.threshold.value = -5;
+    comp.knee.value = 5;
     comp.ratio.value = 14;
     comp.attack.value = 0.003;
     comp.release.value = 0.28;
-    // встроенная прибавка DynamicsCompressor при таких числах — около 4.6 дБ, снимаем её
-    comp.connect(G(0.59, half));
+    // встроенная прибавка DynamicsCompressor при таких числах — около 2.6 дБ, снимаем её
+    comp.connect(G(0.74, half));
     this.duckNode = G(1, comp);
     this.duckMusic = G(1, comp);
     this.inside = G(1, this.duckNode);
@@ -129,7 +129,7 @@ export class Engine {
     glue.ratio.value = 4;
     glue.attack.value = 0.012;
     glue.release.value = 0.35;
-    glue.connect(G(0.72, comp));
+    glue.connect(G(1.2, comp));
     this.volFire = G(vol.fire, glue);
     this.fire = G(1, this.volFire);
   }
@@ -167,7 +167,7 @@ export class Engine {
   filter(hz: number, to: AudioNode, type: BiquadFilterType = 'lowpass') {
     const f = this.ac.createBiquadFilter();
     f.type = type;
-    f.frequency.value = hz;
+    f.frequency.value = Math.min(hz, this.ac.sampleRate * 0.49);
     f.Q.value = 0.4;
     f.connect(to);
     return f;
@@ -294,7 +294,13 @@ export class Engine {
 
 /** Длящийся источник из буфера: узлы живут, только пока он слышен. */
 export class Loop {
-  private n: { src: AudioBufferSourceNode[]; g: GainNode; p: StereoPannerNode | null; f: BiquadFilterNode | null; all: AudioNode[] } | null = null;
+  private n: {
+    src: AudioBufferSourceNode[];
+    g: GainNode;
+    p: StereoPannerNode | null;
+    f: BiquadFilterNode | null;
+    all: AudioNode[];
+  } | null = null;
   private want = 0;
   private busy = false;
   private pan = 0;

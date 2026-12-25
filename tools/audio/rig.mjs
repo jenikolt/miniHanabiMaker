@@ -1,4 +1,4 @@
-// Проверка сведения без колонок: node tools/audio/rig.mjs views|craft|beds|volley|show|music
+// Проверка сведения без колонок: node tools/audio/rig.mjs views|craft|beds|volley|show|music [качество 0..2: 0 — тракт телефона]
 // Прогоняет сценарий через tools/shot.mjs, пишет qa/tmp/audio/rig-<имя>.wav и спектрограмму, печатает громкость по отрезкам (LUFS, пик).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,7 +45,10 @@ const name = process.argv[2] ?? 'views',
       PLAN: [
         [0.1, `await pose('bench',0)`],
         ...CRAFT.map((n, i) => [1 + i * 2.5, `A.play('${n}')`]),
-        ...Array.from({ length: 24 }, (_, i) => [1 + CRAFT.length * 2.5 + i * 0.25, `A.loop('pan',${i / 23});A.loop('panStars',${i / 23})`]),
+        ...Array.from({ length: 24 }, (_, i) => [
+          1 + CRAFT.length * 2.5 + i * 0.25,
+          `A.loop('pan',${i / 23});A.loop('panStars',${i / 23})`,
+        ]),
         [7.5 + CRAFT.length * 2.5, `A.loop('pan',0);A.loop('panStars',0)`],
       ],
     },
@@ -74,7 +77,10 @@ const name = process.argv[2] ?? 'views',
         ...Array.from({ length: 58 }, (_, i) => {
           const t = i < 14 ? 1 + i * 0.55 : 9 + (i - 14) * 0.14,
             x = ((i * 37) % 120) - 60;
-          return [o + t, `lift(0.4);burst(${[0.3, 0.7, 1, 0.35, 0.5][i % 5]},'${['botan', 'kamuro', 'kiku', 'crackle'][i % 4]}',[${x},${50 + ((i * 13) % 50)},-210])`];
+          return [
+            o + t,
+            `lift(0.4);burst(${[0.3, 0.7, 1, 0.35, 0.5][i % 5]},'${['botan', 'kamuro', 'kiku', 'crackle'][i % 4]}',[${x},${50 + ((i * 13) % 50)},-210])`,
+          ];
         }),
       ]),
     },
@@ -92,8 +98,11 @@ const name = process.argv[2] ?? 'views',
       PRE: [['show', 32000]],
       PLAN: [
         [0.1, `await pose('street',1);A.music('show')`],
-        ...[10, 12.5, 15, 20, 25, 30, 35, 40, 47.5, 50, 52.5, 55].map(t => [t, `burst(0.8,'kiku',[${(t * 7) % 80 - 40},70,-210])`]),
-        ...Array.from({ length: 40 }, (_, i) => [57.5 + i * 0.3125, `burst(${i % 4 ? 0.45 : 1.1},'${i % 3 ? 'botan' : 'kamuro'}',[${((i * 37) % 120) - 60},70,-210])`]),
+        ...[10, 12.5, 15, 20, 25, 30, 35, 40, 47.5, 50, 52.5, 55].map(t => [t, `burst(0.8,'kiku',[${((t * 7) % 80) - 40},70,-210])`]),
+        ...Array.from({ length: 40 }, (_, i) => [
+          57.5 + i * 0.3125,
+          `burst(${i % 4 ? 0.45 : 1.1},'${i % 3 ? 'botan' : 'kamuro'}',[${((i * 37) % 120) - 60},70,-210])`,
+        ]),
         [70, `burst(1.4,'kamuro')`],
       ],
     },
@@ -117,7 +126,16 @@ const name = process.argv[2] ?? 'views',
   }[name],
   page = readFileSync(path.join(ROOT, 'tools/audio/rig.js'), 'utf8').replace(/^\/\/.*$/gm, ''),
   js = `const PLAN=${JSON.stringify([...CASE.PLAN].sort((a, b) => a[0] - b[0]))},LEN=${CASE.LEN},PRE=${JSON.stringify([...SETS, ...LOOPS, ...(CASE.PRE ?? []), ...(name === 'craft' ? [['pan'], ['panSlow'], ['panFast']] : [])])};\n${page}`,
-  args = ['tools/shot.mjs', '--only=audio', '--name=audio-rig', '--size=320x180', '--t=0.1', '--quality=2', `--js=${js}`, '--eval=window.__rig'],
+  args = [
+    'tools/shot.mjs',
+    '--only=audio',
+    '--name=audio-rig',
+    '--size=320x180',
+    '--t=0.1',
+    `--quality=${process.argv[3] ?? 2}`,
+    `--js=${js}`,
+    '--eval=window.__rig',
+  ],
   out = execFileSync(process.execPath, args, { cwd: ROOT, maxBuffer: 1 << 29 })
     .toString()
     .split('\n'),
@@ -135,17 +153,31 @@ const { log, ms, pcm, voices, update } = JSON.parse(hit.slice(7)),
 mkdirSync(TMP, { recursive: true });
 writeFileSync(raw, Buffer.from(pcm, 'base64'));
 execFileSync('ffmpeg', ['-nostdin', '-y', '-v', 'error', '-f', 's16le', '-ar', '32000', '-ac', '2', '-i', raw, wav]);
-execFileSync('ffmpeg', [
-  ...['-nostdin', '-y', '-v', 'error', '-i', wav, '-ac', '1', '-lavfi'],
-  'showspectrumpic=s=1400x420:legend=0:scale=log:fscale=log:start=30:stop=14000:drange=95',
-  ...['-frames:v', '1', path.join(TMP, `rig-${name}.png`)],
-]);
+execFileSync('python', [path.join(ROOT, 'tools/audio/spec.py'), path.join(TMP, `rig-${name}.png`), wav]);
 console.log(`рендер ${ms} мс на ${CASE.LEN} с; голосов разом ${voices}; update ${update} мс`, log.join(' | '));
 /** Громкость отрезка по EBU R128. */
 export function loud(file, from, len) {
-  const t = spawnSync('ffmpeg', ['-nostdin', '-ss', String(from), '-t', String(len), '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr.toString(),
+  const t = spawnSync('ffmpeg', [
+      '-nostdin',
+      '-ss',
+      String(from),
+      '-t',
+      String(len),
+      '-i',
+      file,
+      '-af',
+      'ebur128=peak=true',
+      '-f',
+      'null',
+      '-',
+    ]).stderr.toString(),
     g = r => [...t.matchAll(r)].at(-1)?.[1];
-  return { I: g(/I:\s+(-?[\d.]+) LUFS/g), S: Math.max(...[...t.matchAll(/ S:\s*(-?[\d.]+)/g)].map(m => +m[1])), M: Math.max(...[...t.matchAll(/ M:\s*(-?[\d.]+)/g)].map(m => +m[1])), P: g(/Peak:\s+(-?[\d.]+|-inf) dBFS/g) };
+  return {
+    I: g(/I:\s+(-?[\d.]+) LUFS/g),
+    S: Math.max(...[...t.matchAll(/ S:\s*(-?[\d.]+)/g)].map(m => +m[1])),
+    M: Math.max(...[...t.matchAll(/ M:\s*(-?[\d.]+)/g)].map(m => +m[1])),
+    P: g(/Peak:\s+(-?[\d.]+|-inf) dBFS/g),
+  };
 }
 for (const [n, a, d] of CASE.marks) {
   const q = loud(wav, a, d);

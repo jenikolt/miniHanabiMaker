@@ -23,7 +23,12 @@ function piece(o, sr) {
   return o.rev ? edges(reverb(x, sr, ...o.rev), sr, 0.001, 0.3) : x;
 }
 const build = (o, sr) =>
-  o.layers ? mix(o.layers.map(l => ({ x: level(piece(l, sr), sr, -20 + (l.g ?? 0), l.win ?? 0.06), at: l.at })), sr) : piece(o, sr);
+  o.layers
+    ? mix(
+        o.layers.map(l => ({ x: level(piece(l, sr), sr, -20 + (l.g ?? 0), l.win ?? 0.06), at: l.at })),
+        sr,
+      )
+    : piece(o, sr);
 const mapFile = path.join(ROOT, 'src/audio/cells.ts');
 let map = { cells: {}, loops: {} };
 if (existsSync(mapFile)) {

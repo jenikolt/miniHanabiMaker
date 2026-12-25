@@ -159,7 +159,10 @@ export const LOOPS = {
       const T = 0.72,
         layers = [0, 1, 2, 3, 4, 5].map(i => {
           const x = load('clock', 1.6 + i, 1.95 + i, sr, `${hp(300)},${lp(4200)}`);
-          return { x: level(edges(x.slice(Math.round(onset(x, sr) * sr)), sr, 0.001, 0.15), sr, i % 2 ? -23 : -20, 0.03), at: i * T + 0.02 };
+          return {
+            x: level(edges(x.slice(Math.round(onset(x, sr) * sr)), sr, 0.001, 0.15), sr, i % 2 ? -23 : -20, 0.03),
+            at: i * T + 0.02,
+          };
         });
       return ringMix(layers, sr, T * 6);
     },

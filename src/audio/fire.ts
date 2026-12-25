@@ -22,16 +22,120 @@ interface Ear {
 }
 const EARS = {
   // за бумажными стенами, проём открыт: удар есть, верха нет, дрожат рамы
-  room: { boom: 0.62, crack: 0.16, roll: 0.42, fizz: 0.12, mortar: 0.22, rise: 0.08, whistle: 0.3, lp: 2300, bass: 2, rattle: 1, duck: 0.5, ring: 0 },
-  engawa: { boom: 0.78, crack: 0.4, roll: 0.5, fizz: 0.3, mortar: 0.32, rise: 0.14, whistle: 0.42, lp: 6000, bass: 1, rattle: 0.5, duck: 0.45, ring: 0 },
-  street: { boom: 0.8, crack: 0.5, roll: 0.42, fizz: 0.34, mortar: 0.36, rise: 0.16, whistle: 0.48, lp: 7000, bass: 1, rattle: 0, duck: 0.42, ring: 0 },
+  room: {
+    boom: 0.62,
+    crack: 0.16,
+    roll: 0.42,
+    fizz: 0.12,
+    mortar: 0.22,
+    rise: 0.08,
+    whistle: 0.3,
+    lp: 2300,
+    bass: 2,
+    rattle: 1,
+    duck: 0.5,
+    ring: 0,
+  },
+  engawa: {
+    boom: 0.78,
+    crack: 0.4,
+    roll: 0.5,
+    fizz: 0.3,
+    mortar: 0.32,
+    rise: 0.14,
+    whistle: 0.42,
+    lp: 6000,
+    bass: 1,
+    rattle: 0.5,
+    duck: 0.45,
+    ring: 0,
+  },
+  street: {
+    boom: 0.8,
+    crack: 0.5,
+    roll: 0.42,
+    fizz: 0.34,
+    mortar: 0.36,
+    rise: 0.16,
+    whistle: 0.48,
+    lp: 7000,
+    bass: 1,
+    rattle: 0,
+    duck: 0.42,
+    ring: 0,
+  },
   // далёкий мягкий раскат по долине
-  hill: { boom: 0.52, crack: 0.11, roll: 0.9, fizz: 0.12, mortar: 0.16, rise: 0.04, whistle: 0.28, lp: 1500, bass: 2, rattle: 0, duck: 0.68, ring: 0 },
-  roofs: { boom: 0.56, crack: 0.16, roll: 0.82, fizz: 0.14, mortar: 0.18, rise: 0.05, whistle: 0.3, lp: 2100, bass: 2, rattle: 0.12, duck: 0.62, ring: 0 },
-  bridge: { boom: 0.84, crack: 0.52, roll: 0.62, fizz: 0.4, mortar: 0.42, rise: 0.2, whistle: 0.5, lp: 7000, bass: 1, rattle: 0, duck: 0.42, ring: 0 },
-  boat: { boom: 0.88, crack: 0.6, roll: 0.7, fizz: 0.48, mortar: 0.46, rise: 0.24, whistle: 0.52, lp: 8500, bass: 2, rattle: 0.16, duck: 0.38, ring: 0 },
+  hill: {
+    boom: 0.52,
+    crack: 0.11,
+    roll: 0.9,
+    fizz: 0.12,
+    mortar: 0.16,
+    rise: 0.04,
+    whistle: 0.28,
+    lp: 1500,
+    bass: 2,
+    rattle: 0,
+    duck: 0.68,
+    ring: 0,
+  },
+  roofs: {
+    boom: 0.56,
+    crack: 0.16,
+    roll: 0.82,
+    fizz: 0.14,
+    mortar: 0.18,
+    rise: 0.05,
+    whistle: 0.3,
+    lp: 2100,
+    bass: 2,
+    rattle: 0.12,
+    duck: 0.62,
+    ring: 0,
+  },
+  bridge: {
+    boom: 0.84,
+    crack: 0.52,
+    roll: 0.62,
+    fizz: 0.4,
+    mortar: 0.42,
+    rise: 0.2,
+    whistle: 0.5,
+    lp: 7000,
+    bass: 1,
+    rattle: 0,
+    duck: 0.42,
+    ring: 0,
+  },
+  boat: {
+    boom: 0.88,
+    crack: 0.6,
+    roll: 0.7,
+    fizz: 0.48,
+    mortar: 0.46,
+    rise: 0.24,
+    whistle: 0.52,
+    lp: 8500,
+    bass: 2,
+    rattle: 0.16,
+    duck: 0.38,
+    ring: 0,
+  },
   // под самыми мортирами: резко, в грудь, потом звон тишины
-  barge: { boom: 1, crack: 1, roll: 0.5, fizz: 0.75, mortar: 1, rise: 0.6, whistle: 0.7, lp: 17000, bass: 5, rattle: 0, duck: 0.16, ring: 1 },
+  barge: {
+    boom: 1,
+    crack: 1,
+    roll: 0.5,
+    fizz: 0.75,
+    mortar: 1,
+    rise: 0.6,
+    whistle: 0.7,
+    lp: 17000,
+    bass: 5,
+    rattle: 0,
+    duck: 0.16,
+    ring: 1,
+  },
 } satisfies Record<string, Ear>;
 export const earOf = (p: PoseId): keyof typeof EARS => (p === 'engawa' ? 'engawa' : p in EARS ? (p as keyof typeof EARS) : 'room');
 const SOUND = 340,
@@ -58,6 +162,13 @@ export class FireSound {
     this.shelf = e.filter(110, e.fire, 'lowshelf');
     this.lp = e.filter(this.ear.lp, this.shelf);
     this.body = this.lp;
+    if (e.phone) {
+      // динамик телефона не играет ниже 200 Гц: басу незачем занимать запас, а «грудь» удара поднимаем там, где её слышно
+      const mid = e.filter(330, this.lp, 'peaking');
+      mid.Q.value = 0.7;
+      mid.gain.value = 6;
+      this.body = e.filter(60, mid, 'highpass');
+    }
     this.shelf.gain.value = this.ear.bass;
   }
   place(p: PoseId) {
@@ -96,11 +207,29 @@ export class FireSound {
       pan = e.side(o.pos, 0.6),
       thump = ear.mortar * near * (0.35 + 0.65 * p);
     if (!this.merged('lift', at, thump, 0.06)) {
-      e.shot({ set: 'fire', cell: 'mortar', group: 'lift', bus: this.body, level: thump, at, pan, rate: rnd(0.9, 1.12) * (1.12 - 0.16 * p) });
+      e.shot({
+        set: 'fire',
+        cell: 'mortar',
+        group: 'lift',
+        bus: this.body,
+        level: thump,
+        at,
+        pan,
+        rate: rnd(0.9, 1.12) * (1.12 - 0.16 * p),
+      });
       if (thump > 0.75) this.push(at, 0.45);
     }
     if (o.whistle)
-      e.shot({ set: 'fire', cell: 'whistle', group: 'lift', bus: this.body, level: ear.whistle * near * 0.8, at: at + 0.12, pan, rate: rnd(0.92, 1.08) });
+      e.shot({
+        set: 'fire',
+        cell: 'whistle',
+        group: 'lift',
+        bus: this.body,
+        level: ear.whistle * near * 0.8,
+        at: at + 0.12,
+        pan,
+        rate: rnd(0.92, 1.08),
+      });
     const air = ear.rise * near * (0.4 + 0.6 * p);
     if (air > 0.05 && e.busy('lift') < 4)
       e.shot({ set: 'fire', cell: 'rise', group: 'lift', bus: this.body, level: air, at: at + 0.04, pan: pan * 0.7, rate: rnd(0.85, 1.1) });
@@ -137,9 +266,19 @@ export class FireSound {
       if (roll > 0.05 && at - this.lastRoll > (this.load > 3 ? 1.3 : 0.45)) {
         this.lastRoll = at;
         // эхо отвечает с другой стороны долины
-        e.shot({ set: 'fire', cell: 'roll', group: 'roll', bus: this.body, level: roll, at: at + 0.1, pan: -Math.sign(side || rnd(-1, 1)) * rnd(0.15, 0.5), rate: rnd(0.86, 1.12) });
+        e.shot({
+          set: 'fire',
+          cell: 'roll',
+          group: 'roll',
+          bus: this.body,
+          level: roll,
+          at: at + 0.1,
+          pan: -Math.sign(side || rnd(-1, 1)) * rnd(0.15, 0.5),
+          rate: rnd(0.86, 1.12),
+        });
       }
-      const long = o.effect === 'kamuro' ? 4.2 : o.effect === 'kiku' ? 2.4 : o.effect === 'glitter' ? 2.8 : o.effect === 'crackle' ? 1.2 : 0;
+      const long =
+        o.effect === 'kamuro' ? 4.2 : o.effect === 'kiku' ? 2.4 : o.effect === 'glitter' ? 2.8 : o.effect === 'crackle' ? 1.2 : 0;
       if (long && ear.fizz * near > 0.05)
         e.shot({
           set: 'fire',
@@ -154,16 +293,32 @@ export class FireSound {
           fadeIn: 0.5,
           fadeOut: long * 0.75,
         });
-      if (o.effect === 'glitter')
-        this.crackle({ pos: o.pos, power: p * 0.35, sec: 1.8 }, 0.7);
+      if (o.effect === 'glitter') this.crackle({ pos: o.pos, power: p * 0.35, sec: 1.8 }, 0.7);
       this.push(at, 1 - (1 - ear.duck) * clamp(near * p, 0, 1));
       if (ear.rattle && p * near > 0.35 && at - this.lastRattle > 0.9) {
         this.lastRattle = at;
-        e.shot({ set: 'fire', cell: 'rattle', group: 'place', bus: e.inside, level: ear.rattle * clamp(p * near, 0, 1.2) * 0.5, at: at + 0.035, pan: rnd(-0.7, 0.7), rate: rnd(0.9, 1.1) });
+        e.shot({
+          set: 'fire',
+          cell: 'rattle',
+          group: 'place',
+          bus: e.inside,
+          level: ear.rattle * clamp(p * near, 0, 1.2) * 0.5,
+          at: at + 0.035,
+          pan: rnd(-0.7, 0.7),
+          rate: rnd(0.9, 1.1),
+        });
       }
       if (ear.ring && p > 0.7 && at - this.lastRing > 9) {
         this.lastRing = at;
-        e.shot({ set: 'fire', cell: 'ring', group: 'place', bus: e.flat, level: 0.55 * clamp(p, 0, 1), at: at + 0.12, rate: rnd(0.97, 1.03) });
+        e.shot({
+          set: 'fire',
+          cell: 'ring',
+          group: 'place',
+          bus: e.flat,
+          level: 0.55 * clamp(p, 0, 1),
+          at: at + 0.12,
+          rate: rnd(0.97, 1.03),
+        });
       }
     }
   }

@@ -269,7 +269,7 @@ export function encodeLoop(name, x, sr, kbps) {
   return { at: 0.15, len: x.length / sr };
 }
 /** Случайные числа с зерном: сборка повторяется точь-в-точь. */
-export const seeded = q => () => ((q = (q * 16807) % 2147483647) / 2147483647);
+export const seeded = q => () => (q = (q * 16807) % 2147483647) / 2147483647;
 /** Прочитать запись с другой скоростью: k(t) — во сколько раз быстрее в секунду t итога. Высота меняется вместе с длиной. */
 export function speed(x, sr, k, dur = 1e9) {
   const out = [];

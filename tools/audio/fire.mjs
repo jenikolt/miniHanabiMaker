@@ -161,7 +161,9 @@ export const crackle = sr => {
       ['fwTower', 24.42],
       ['maroon', 0.05],
       ['fwEcho', 26.8],
-    ].map(([f, a]) => level(edges(hit(f, a, a + 0.12, sr, `${hp(1300)},${lp(13500)}`).slice(0, Math.round(0.05 * sr)), sr, 0.0003, 0.035), sr, -17, 0.01)),
+    ].map(([f, a]) =>
+      level(edges(hit(f, a, a + 0.12, sr, `${hp(1300)},${lp(13500)}`).slice(0, Math.round(0.05 * sr)), sr, 0.0003, 0.035), sr, -17, 0.01),
+    ),
     layers = [];
   for (let t = 0; t < 8.9; t += -Math.log(1 - r()) / 34) {
     const g = grains[Math.floor(r() * grains.length)];
@@ -195,7 +197,10 @@ export const ring = sr => {
   const y = new Float32Array(Math.round(3.4 * sr));
   for (let i = 0; i < y.length; i++) {
     const t = i / sr;
-    y[i] = (Math.sin(2 * Math.PI * 4180 * t) + 0.55 * Math.sin(2 * Math.PI * 4212 * t + 1) + 0.3 * Math.sin(2 * Math.PI * 6240 * t)) * Math.min(1, t / 0.25) * Math.exp(-t / 0.95);
+    y[i] =
+      (Math.sin(2 * Math.PI * 4180 * t) + 0.55 * Math.sin(2 * Math.PI * 4212 * t + 1) + 0.3 * Math.sin(2 * Math.PI * 6240 * t)) *
+      Math.min(1, t / 0.25) *
+      Math.exp(-t / 0.95);
   }
   return [level(scale(y, 0.3), sr, -32, 0.3)];
 };

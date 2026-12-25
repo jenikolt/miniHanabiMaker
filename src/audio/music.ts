@@ -2,6 +2,7 @@
 import type { Ctx } from '../core/types';
 import { MAP } from './cells';
 import { glide, rnd, type Engine } from './engine';
+import { earOf } from './fire';
 import { SHOW_LEN } from './show-map';
 export type Tune = 'day' | 'evening' | 'show';
 /** Как хранить: день и финал — полная полоса сэмплов, вечер звучит издалека. */
@@ -64,7 +65,7 @@ export class Music {
       // оркестр стоит на улице у святилища: ближе — ярче и громче
       const d = e.dist(SHRINE),
         k = Math.min(1, 26 / (18 + d * 0.62)),
-        inside = !['street', 'hill', 'roofs', 'bridge', 'boat', 'barge', 'engawa', 'window'].includes(this.ctx.rig.pose);
+        inside = earOf(this.ctx.rig.pose) === 'room';
       l.g.gain.setTargetAtTime(LEVEL.evening * (0.3 + 0.9 * k), e.now, 0.5);
       l.f.frequency.setTargetAtTime(Math.min(9000, (700 + 7500 * k * k) * (inside ? 0.6 : 1)), e.now, 0.5);
       l.p?.pan.setTargetAtTime(e.side(SHRINE, 0.6), e.now, 0.2);
