@@ -103,7 +103,7 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
         float pw = uArt[ 4 + i ].w; if ( pw < 0.004 ) continue;
         vec3 l = uArt[ i ].xyz - aP; float d = length( l ); l /= d; float a = clamp( uArt[ i ].w / d, 0.02, 0.9 );
         vec3 e = uArt[ 4 + i ].rgb * artAtten( d );
-        vec3 ed = mix( e, vec3( dot( e, vec3( 0.34 ) ) ), 0.30 );
+        vec3 ed = mix( e, vec3( dot( e, vec3( 0.34 ) ) ), 0.16 );
         float vis = mix( 1.0, sh, smoothstep( 0.6, 0.95, dot( l, g0 ) ) );
         if ( aIn || porch ) { vis = min( vis, artPortal( aP, l, a ) ); }
         #ifdef ART_THIN
@@ -124,7 +124,7 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
         float nh = clamp( dot( N, h ), 0.0, 1.0 ), nlp = clamp( dot( N, lp ), 0.0, 1.0 ), a2 = al * al, an = al / min( 1.0, al + a * 0.5 );
         float D = a2 / ( 3.1416 * pow( nh * nh * ( a2 - 1.0 ) + 1.0, 2.0 ) ) * an * an, k = al * 0.5, G = 0.25 / ( ( NV * ( 1.0 - k ) + k ) * ( nlp * ( 1.0 - k ) + k ) );
         vec3 F = material.specularColorBlended + ( material.specularF90 - material.specularColorBlended ) * pow( 1.0 - clamp( dot( V, h ), 0.0, 1.0 ), 5.0 );
-        float sp = D * G * nlp; sp = sp / ( 1.0 + sp * 0.08 ) * 0.7 * vis * ( 1.0 - 0.75 * aPud * aMIRROR );
+        float sp = D * G * nlp; sp = sp / ( 1.0 + sp * 0.10 ) * 0.5 * vis * ( 1.0 - 0.75 * aPud * aMIRROR );
         reflectedLight.directSpecular += e * sp * F;
       }
       /* луна не гаснет во время залпа: тени уже чужие, поэтому слабо и без них */

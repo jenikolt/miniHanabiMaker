@@ -42,15 +42,14 @@ def wood(n=1024, tile=1.):
     """Кедровая доска без стыков: годовые линии вдоль u, «пламя» посередине. Мягкие слои светлее и чуть выбраны."""
     x, y = grid(n)
     v = y / n
-    warp = field(n, .55, .10, 2.4) * .020 + field(n, .20, .03, 2.0) * .0035
+    warp = field(n, 2.2, .22, 2.6) * .016 + field(n, 1.1, .05, 2.2) * .0022
     p = v + warp
-    dens = 34 + 0 * p
-    ph = p * dens + .55 * np.sin(p * 2 * np.pi * 3) + .35 * np.sin(p * 2 * np.pi * 7 + 1)
+    ph = p * 38 + .9 * np.sin(p * 2 * np.pi * 2) + .4 * np.sin(p * 2 * np.pi * 5 + 1)
     fr = ph - np.floor(ph)
     late = smooth(.45, .95, fr) * smooth(1., .955, fr)          # поздняя древесина: плавно темнеет, резко обрывается
     fib = field(n, .06, .0016); pores = u01(field(n, .02, .0011))
-    tone = u01(field(n, .5, .035, 1.8))
-    c = mix(np.ones((n, n, 1)) * rgb(0xc9a47a), rgb(0x8e5f3c), late * (.55 + .45 * tone))
+    tone = u01(field(n, 1.4, .05, 1.8))
+    c = mix(np.ones((n, n, 1)) * rgb(0xc9a47a), rgb(0x8e5f3c), late * (.40 + .45 * tone))
     c = c * (1 + .045 * fib - .05 * (pores > .9))[..., None] * (.90 + .2 * tone)[..., None]
     q = np.random.default_rng(4)
     for _ in range(3):                                           # сучки

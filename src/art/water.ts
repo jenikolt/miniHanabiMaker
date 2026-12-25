@@ -80,7 +80,7 @@ void main() {
   }
   /* солнце и луна */
   { vec3 h = normalize( aSUN + V ); vec2 df = -h.xz / h.y - s; float sg = sig * sig * 1.3 + 0.0004, pdf = exp( -dot( df, df ) / ( 2.0 * sg ) ) / ( 6.283 * sg );
-    c += aKEY * ( 1.0 - aGSHADOW ) * min( pdf * ( 0.02 + 0.98 * pow( 1.0 - max( dot( h, V ), 0.0 ), 5.0 ) ) / ( 4.0 * max( V.y, 0.06 ) ), 5.0 ) * 0.5; }
+    c += aKEY * ( 1.0 - aGSHADOW ) * min( pdf * ( 0.02 + 0.98 * pow( 1.0 - max( dot( h, V ), 0.0 ), 5.0 ) ) / ( 4.0 * max( V.y, 0.06 ) ), 5.0 ) * mix( 0.5, 0.16, aNIGHT ); }
   c += body * ( 1.0 - F );
   gl_FragColor = vec4( artFog( c, vP, cameraPosition ), 1.0 );
 }`

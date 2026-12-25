@@ -27,7 +27,7 @@ vec3 artSky( vec3 d ) {
   float h = max( d.y, 0.0 );
   vec3 c = mix( aZEN, aHOR, exp( -h * 4.2 ) );
   float s = 0.5 + 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( aSUN.xz + 1e-5 ) );
-  return c + aSIDE * s * s * s * exp( -h * 3.4 );
+  return c + aSIDE * s * s * s * s * exp( -h * 4.6 );
 }
 /* Освещённость от залпа i в точке p (сила уже учтена) */
 float artAtten( float d ) { return 17.0 / ( 1.0 + d * d / 8100.0 ); }

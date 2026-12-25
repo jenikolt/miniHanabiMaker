@@ -18,9 +18,9 @@ interface Key {
   expo: number;
 }
 const DAY: Key[] = [
-  { t: 0, zen: [0.17, 0.35, 0.78], hor: [0.66, 0.78, 0.88], side: [0.4, 0.27, 0.13], key: [15, 11.6, 7.4], el: 27, az: 30, fog: 0.0006, room: [0.72, 0.62, 0.5], expo: 1.0 },
+  { t: 0, zen: [0.17, 0.35, 0.78], hor: [0.72, 0.765, 0.88], side: [0.4, 0.27, 0.13], key: [15, 11.6, 7.4], el: 27, az: 30, fog: 0.0006, room: [0.72, 0.62, 0.5], expo: 1.0 },
   { t: 0.28, zen: [0.17, 0.29, 0.62], hor: [0.95, 0.82, 0.66], side: [0.8, 0.46, 0.2], key: [12.5, 8.6, 4.6], el: 20, az: 46, fog: 0.0008, room: [0.52, 0.4, 0.28], expo: 1.0 },
-  { t: 0.5, zen: [0.06, 0.085, 0.235], hor: [0.36, 0.2, 0.2], side: [1.15, 0.37, 0.09], key: [7, 2.9, 1.0], el: 5.5, az: 60, fog: 0.0008, room: [0.24, 0.16, 0.13], expo: 1.35 },
+  { t: 0.5, zen: [0.06, 0.085, 0.235], hor: [0.25, 0.155, 0.2], side: [1.25, 0.4, 0.075], key: [7, 2.9, 1.0], el: 5.5, az: 60, fog: 0.0008, room: [0.27, 0.18, 0.15], expo: 1.2 },
   { t: 0.64, zen: [0.035, 0.05, 0.15], hor: [0.2, 0.13, 0.19], side: [0.55, 0.15, 0.09], key: [0, 0, 0], el: -1, az: 66, fog: 0.0009, room: [0.09, 0.06, 0.06], expo: 1.7 },
   { t: 0.8, zen: [0.006, 0.01, 0.034], hor: [0.034, 0.038, 0.072], side: [0.05, 0.02, 0.03], key: [0, 0, 0], el: -6, az: 68, fog: 0.001, room: [0.022, 0.02, 0.026], expo: 2 },
   { t: 1, zen: [0.0021, 0.0034, 0.0098], hor: [0.0105, 0.0135, 0.0255], side: [0, 0, 0], key: [0, 0, 0], el: -10, az: 70, fog: 0.0009, room: [0.0075, 0.0085, 0.013], expo: 2.1 },
@@ -46,6 +46,7 @@ const FOCUS: Partial<Record<PoseId, V3>> = {
   boat: [BOAT.x - 1, -1.6, BOAT.z - 1],
   barge: [-3, 0, -209],
 };
+const LIGHT: Partial<Record<PoseId, number>> = { engawa: 0.74, window: 0.86 };
 export interface LightRig {
   update(dt: number, t: number): void;
   expo: number;
@@ -74,9 +75,11 @@ export function createLights(ctx: Ctx): LightRig {
     last = new THREE.Vector3(),
     col = new THREE.Color(),
     lerp = (a: V3, b: V3, k: number, out: THREE.Vector4) => out.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, out.w);
-  const room = new THREE.Vector4(),
+  const probe = new THREE.Matrix4(),
+    room = new THREE.Vector4(),
     key = new THREE.Vector4();
-  let box = '',
+  let eyeAt = 1,
+    box = '',
     onGlow = 0,
     frame = 0,
     sites: { p: THREE.Vector3; n: number; red: boolean }[] | null = null,
@@ -114,6 +117,15 @@ export function createLights(ctx: Ctx): LightRig {
     });
     return [...cells.values()].filter(c => c.n > 2).map(c => ({ p: new THREE.Vector3(c.x / c.n, c.y / c.n, c.z / c.n), n: c.n, red: c.red }));
   };
+  /** Крупинки (звёзды, заряд) мельче точки карты тени: сотни тысяч треугольников впустую. */
+  const trim = () =>
+    scene.traverse(o => {
+      const m = o as THREE.InstancedMesh;
+      if (!m.isInstancedMesh || !m.castShadow) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      m.getMatrixAt(0, probe);
+      if (m.geometry.boundingSphere!.radius * probe.getMaxScaleOnAxis() < 0.02) m.castShadow = false;
+    });
   const place = (pose: PoseId) => {
     placed = pose;
     const f = FOCUS[pose];
@@ -140,7 +152,7 @@ export function createLights(ctx: Ctx): LightRig {
     expo: 1,
     flash: 0,
     update(dt, t) {
-      frame++;
+      if (!frame++) trim();
       const n = env.night,
         glows = ctx.fire.glows,
         level = q.level;
@@ -158,7 +170,11 @@ export function createLights(ctx: Ctx): LightRig {
       const el = ((a.el + (b.el - a.el) * k) * Math.PI) / 180,
         az = ((a.az + (b.az - a.az) * k) * Math.PI) / 180,
         sunUp = 1 - THREE.MathUtils.smoothstep(n, 0.56, 0.63);
-      rig.expo = a.expo + (b.expo - a.expo) * k;
+      // днём глаз привыкает: в комнате светлее, у веранды темнее
+      const open = LIGHT[ctx.rig.pose] ?? (ctx.rig.pose in BOX ? 0.9 : 1.08);
+      eyeAt += (open - eyeAt) * Math.min(1, dt * 1.6);
+      if (frame < 3 || !ctx.rig.moving && Math.abs(open - eyeAt) < 0.01) eyeAt = open;
+      rig.expo = (a.expo + (b.expo - a.expo) * k) * THREE.MathUtils.lerp(eyeAt, 1, n);
       // залпы
       let sum = 0;
       col.setRGB(0, 0, 0);
