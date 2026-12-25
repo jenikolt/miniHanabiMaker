@@ -122,8 +122,9 @@ export function herbs(k: Kit) {
     tall: (l: THREE.Matrix4[]) => k.many(tuft(9, 8, 0.62, 0.012, 0.34, 0x26331a, 0x9a9c58, 2), mat(0.4, 0.05), l),
     susuki: (l: THREE.Matrix4[]) => k.many(susuki(21), mat(1.8, 0.16), l),
     lily: (l: THREE.Matrix4[]) => k.many(lily(), mat(0.4, 0.05), l),
-    bell: (l: THREE.Matrix4[]) => k.many(daisy(4, 0x6a62c4, 0xe8e0ff), mat(0.4, 0.05), l),
-    daisy: (l: THREE.Matrix4[]) => k.many(daisy(8, 0xf4efe2, 0xe2b13a), mat(0.4, 0.05), l),
+    /** Колокольчики и ромашки вперемешку — одним вызовом. */
+    wild: (l: THREE.Matrix4[]) =>
+      k.many(mergeGeometries([daisy(4, 0x6a62c4, 0xe8e0ff), daisy(8, 0xf4efe2, 0xe2b13a).translate(0.16, 0, 0.1)])!, mat(0.4, 0.05), l),
   };
 }
 /** Пучок хвои: иглы полусферой. */

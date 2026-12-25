@@ -2,7 +2,7 @@
 // лаковая полка борта с угощением, над ней чистое небо. Система координат: начало BOAT, поворот BOAT.yaw, взгляд почти вдоль −Z, x — вдоль лодки.
 import * as THREE from 'three';
 import { BOAT, Y } from '../../core/layout';
-import { cloth, bottle, geta, uchiwa } from './shapes';
+import { cloth, bottle, geta, uchiwa, teru } from './shapes';
 import { seeded, type Kit, type M, type V3 } from './kit';
 import type { Lanterns } from './lanterns';
 
@@ -144,6 +144,8 @@ function canopy(k: Kit, lan: Lanterns) {
     k.mats.once('gable', () => Object.assign(k.ctx.mats.get('cedar').clone(), { side: THREE.DoubleSide })),
     [roofX + 0.16, 0, 0],
   );
+  // тэру-тэру-бодзу: дети просили ясной погоды
+  for (const [i, z] of [0.34, 0.47].entries()) teru(k, [roofX + 0.2, EAVE + 0.04, e0 + z], 0.9 - i * 0.7, 1.15);
   // красные фонари по краям навеса
   const spots: V3[] = [];
   for (let i = 0; i < 13; i++) spots.push([roofX + 0.06 - i * 0.66, EAVE + 0.05, e0]);
