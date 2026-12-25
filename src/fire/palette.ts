@@ -22,7 +22,7 @@ export const palette: THREE.Vector3[] = [
     return new THREE.Vector3(...p).multiplyScalar(GAIN[id]);
   }),
   new THREE.Vector3(1, 0.22, 0.03),
-  new THREE.Vector3(1, 0.5, 0.13),
+  new THREE.Vector3(1, 0.41, 0.085),
   new THREE.Vector3(1, 0.9, 0.72),
 ];
 export const ci = (c: ColorId) => COLOR_IDS.indexOf(c);

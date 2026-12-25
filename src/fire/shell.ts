@@ -9,13 +9,15 @@ import type { Core } from './core';
 const REF = APEX.r;
 /** Нрав каждого вида: жизнь, след, падение, яркость головы и следа, доля золота. */
 const KIND: Record<EffectId, { life: number; k: number; vt: number; trail: number; size: number; gain: number; tGain: number; width: number; gold: number; soft: number }> = {
-  botan: { life: 2.9, k: 1.75, vt: 2.8, trail: 0.17, size: 0.55, gain: 3.4, tGain: 0.9, width: 0.4, gold: 0, soft: 1 },
-  kiku: { life: 3.4, k: 1.5, vt: 3.4, trail: 2.3, size: 0.4, gain: 3, tGain: 1.05, width: 0.2, gold: 0.42, soft: 0.78 },
-  kamuro: { life: 7.4, k: 1.35, vt: 9.2, trail: 2.8, size: 0.28, gain: 2.2, tGain: 0.75, width: 0.24, gold: 0.82, soft: 1.25 },
-  glitter: { life: 4.2, k: 1.6, vt: 3.2, trail: 0.2, size: 0.5, gain: 4, tGain: 0.35, width: 0.24, gold: 0.35, soft: 1 },
-  crackle: { life: 2.4, k: 1.65, vt: 2.8, trail: 0.7, size: 0.4, gain: 2.8, tGain: 0.6, width: 0.22, gold: 0.45, soft: 1 },
+  botan: { life: 2.9, k: 1.75, vt: 2.8, trail: 0.17, size: 0.42, gain: 12, tGain: 1.8, width: 0.4, gold: 0, soft: 1 },
+  kiku: { life: 3.4, k: 1.5, vt: 3.4, trail: 2.3, size: 0.27, gain: 12, tGain: 1.15, width: 0.16, gold: 0.42, soft: 0.78 },
+  kamuro: { life: 7.4, k: 1.35, vt: 9.2, trail: 2.8, size: 0.2, gain: 9, tGain: 1.1, width: 0.2, gold: 0.82, soft: 1.25 },
+  glitter: { life: 4.2, k: 1.6, vt: 3.2, trail: 0.2, size: 0.4, gain: 12, tGain: 0.5, width: 0.24, gold: 0.35, soft: 1 },
+  crackle: { life: 2.4, k: 1.65, vt: 2.8, trail: 0.7, size: 0.28, gain: 10, tGain: 0.9, width: 0.22, gold: 0.45, soft: 1 },
   senrin: { life: 1.2, k: 1.85, vt: 2.4, trail: 0.3, size: 0.25, gain: 0.35, tGain: 0.2, width: 0.2, gold: 1, soft: 1 },
 };
+/** Вес колец в цвете света. */
+const LEAD = [1.7, 1, 0.7, 0.7];
 const COUNT = [
   [5, 4, 3, 5],
   [6, 5, 4, 7],
@@ -77,7 +79,7 @@ export function burst(core: Core, o: BurstOpts) {
   // свет: веса звёзд от полного шара
   const full = RINGS.reduce((s, r, i) => s + r.n * COUNT[lvl][i], 0) * o.density,
     size = Math.pow(R / REF, 1.15),
-    src = core.glows.take().begin(now, at, R, 10, 1.05 * size, 1.15 * size);
+    src = core.glows.take().begin(now, at, R, 10, 0.7 * size, 1.1 * size);
   // неровность круга: общие волны и сплюснутость
   const f1 = span(0, 6.28), f2 = span(0, 6.28), tilt = span(0, 3.14), ct = Math.cos(tilt), st = Math.sin(tilt),
     tally: Partial<Record<EffectId, number>> = {};
@@ -146,7 +148,7 @@ export function burst(core: Core, o: BurstOpts) {
       }
       if (b.full) more();
       b.put(S);
-      src.add(S, (sen ? 0.05 : 1) / full);
+      src.add(S, (sen ? 0.05 : 1) / full, LEAD[ring]);
       if (!sen && star.effect !== 'crackle') continue;
       // второй такт: место звезды в миг t известно по той же формуле
       const t = S.life, e = 1 - Math.exp(-k * t), f = t - e / k,
@@ -157,7 +159,7 @@ export function burst(core: Core, o: BurstOpts) {
         S.k = 3.4;
         S.vt = 2.2;
         S.gold = 0;
-        S.size = 0.34;
+        S.size = 0.27;
         S.soft = 0.8;
         S.tWidth = 0.22;
         for (let h = 0; h < m; h++) {
@@ -171,12 +173,12 @@ export function burst(core: Core, o: BurstOpts) {
           S.c1 = c1; S.c2 = c2; S.c3 = c3;
           S.t1 = c2 !== c1 ? 0.55 + gauss() * 0.1 * desync : 1e3;
           S.t2 = c3 !== c2 ? 1 + gauss() * 0.1 * desync : 1e3;
-          S.gain = 3;
-          S.tGain = 0.8;
+          S.gain = 7.5;
+          S.tGain = 1.1;
           S.seed = rnd();
           if (b.full) more();
           b.put(S);
-          src.add(S, 0.45 / full);
+          src.add(S, 0.45 / full, LEAD[ring]);
         }
       } else if (!deep) {
         S.k = 4;
@@ -196,7 +198,7 @@ export function burst(core: Core, o: BurstOpts) {
           S.life = span(0.06, 0.16);
           S.c1 = S.c2 = S.c3 = rnd() < 0.75 ? WHITE : CHAR;
           S.size = span(0.16, 0.34);
-          S.gain = span(4, 10);
+          S.gain = span(9, 22);
           S.tGain = 3;
           S.seed = rnd();
           if (b.full) more();
@@ -212,6 +214,7 @@ export function burst(core: Core, o: BurstOpts) {
   let main: EffectId = 'botan', top = 0;
   for (const e in tally) if (tally[e as EffectId]! > top) top = tally[(main = e as EffectId)]!;
   const lit = Math.min(1, Object.values(tally).reduce((a, c) => a + c, 0) / SLOTS + 0.25);
+  src.settle();
   src.k = KIND[main].k;
   src.vt = KIND[main].vt;
   src.floor = core.floor + 4;

@@ -45,14 +45,14 @@ void main() {
     vec4 c = pv * vec4(p, 1.);
     if (c.w < .3) return;
     float fresh = mix(.72 + .95 * exp(-t * 1.35), 1., min(1., a5.z * 2.5)), // чистая звезда вначале крупнее, потом сжимается
-      real = a2.w * fresh * toPx / c.w, px = max(real, 1.), q = px * 3.4,
+      real = a2.w * fresh * toPx / c.w, px = clamp(real, 1., uRes.y * .011), q = px * 3.4,
       out1 = 1. - smoothstep(life - min(.22, life * .3), life, t),
       on = mix(1., smoothstep(.08, .55, 1. - exp(-a1.w * t)), min(1., a5.w * 2.)) * out1,
       ph = fract(t * (5. + 5. * fract(seed * 7.3)) + seed * 13.),
       strobe = smoothstep(0., .06, ph) * (1. - smoothstep(.16, .34, ph)) * 3.4 + .05;
     on *= mix(1., strobe, a4.z * smoothstep(.35, .8, t));
     on *= 1. + .22 * sin(t * (31. + 23. * seed) + seed * 40.);
-    vCol = mix(uPal[10] * .5, tint(t), smoothstep(0., .35, out1)) * a4.w * fresh * on * clamp(real / px, .3, 1.);
+    vCol = mix(uPal[10] * .5, tint(t), smoothstep(0., .35, out1)) * a4.w * fresh * on * clamp(real / px, .3, 1.3);
     vA = vec4(position.x * 3.4, 0., 0., 1.);
     vB = vec3(px, seed, position.y * 3.4);
     c.xy += position.xy * q * 2. / uRes * c.w;
@@ -131,8 +131,8 @@ void main() {
   float r = h0.w, k = 1.;
   if (h2.y > .5) {
     int i = int(h2.x + .5);
-    p = uGP[i]; col = uGC[i]; r = uGR[i] * 2.1 + 7.;
-    k = .02;
+    p = uGP[i]; col = uGC[i]; r = uGR[i] * 2. + 7.;
+    k = .014;
   } else {
     float x = (uNow - h1.w) / h2.x;
     if (x < 0. || x > 1.) k = 0.;

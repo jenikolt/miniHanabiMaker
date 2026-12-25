@@ -140,8 +140,8 @@ function niagara(core: Core, sec: number, a: ColorId, b2: ColorId) {
     S.x = gauss() * 0.15; S.y = y; S.z = z - mid; S.ts = f * 1.6 + rnd() * loop;
     S.k = 0.9; S.dx = -span(0.2, 1.6); S.dy = span(-0.5, 0.9); S.dz = gauss() * 0.9;
     // падение до воды и короткий бег искры по поверхности
-    S.vt = 13; S.life = span(1.1, 2.05); S.trail = 0.32; S.tWidth = 0.05; S.tGain = span(1.6, 4);
-    S.gold = rnd() < 0.3 ? 0.7 : 0.12; S.size = 0.03; S.gain = span(2, 6); S.twinkle = 0; S.soft = 0;
+    S.vt = 13; S.life = span(1.1, 2.05); S.trail = 0.55; S.tWidth = 0.07; S.tGain = span(2, 5);
+    S.gold = rnd() < 0.3 ? 0.7 : 0.12; S.size = 0.03; S.gain = span(0.8, 3); S.twinkle = 0; S.soft = 0;
     S.c1 = S.c2 = rnd() < 0.8 ? A : B; S.c3 = EMBER; S.t1 = 1e3; S.t2 = S.life * 0.9; S.seed = rnd();
     b.put(S);
   }
@@ -149,7 +149,7 @@ function niagara(core: Core, sec: number, a: ColorId, b2: ColorId) {
   b.commit(150);
   // свет: три отрезка моста; туман у воды
   for (let i = 0; i < 3; i++) {
-    const s = core.glows.take().begin(now + i * 0.5, new THREE.Vector3(x, 1.5, z0 + ((z1 - z0) * (i + 0.5)) / 3), 16, burn - i * 0.3, 0.42, 0).steady(1, 0.86, 0.66);
+    const s = core.glows.take().begin(now + i * 0.5, new THREE.Vector3(x, 1.5, z0 + ((z1 - z0) * (i + 0.5)) / 3), 16, burn - i * 0.3, 0.2, 0).steady(1, 0.86, 0.66);
     s.vt = 0;
     s.k = 3;
     s.flick = 0.2;

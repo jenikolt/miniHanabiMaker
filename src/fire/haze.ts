@@ -111,7 +111,7 @@ export class Haze {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.28 * 2.4 + rnd(), d = r * (i < n * 0.3 ? span(0, 0.2) : span(0.3, 0.75)), u = span(-0.8, 0.8), q = Math.sqrt(1 - u * u);
       this.puff(now + 0.05, c.x + Math.cos(a) * q * d, c.y + u * d - r * 0.06, c.z + Math.sin(a) * q * d,
-        r * 0.14, r * span(0.34, 0.58), span(13, 21), span(0.16, 0.27), span(-0.35, 0.1));
+        r * 0.14, r * span(0.34, 0.58), span(13, 21), i < n * 0.3 ? span(0.07, 0.13) : span(0.13, 0.22), span(-0.35, 0.1));
     }
   }
   update(now: number, night: number, wind: THREE.Vector3, dt: number) {
@@ -119,7 +119,7 @@ export class Haze {
     u.uNow.value = now;
     u.uAir.value.addScaledVector(wind, dt);
     const d = 1 - night;
-    u.uAmb.value.set(0.011 + d * 0.5, 0.013 + d * 0.5, 0.02 + d * 0.52);
+    u.uAmb.value.set(0.026 + d * 0.5, 0.027 + d * 0.5, 0.036 + d * 0.52);
     let lit = 0;
     for (let i = 0; i < GLOWS; i++) {
       const g = this.glows[i];

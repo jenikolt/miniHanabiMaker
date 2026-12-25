@@ -181,8 +181,8 @@ export class Core {
         S.tWidth = 0.12;
         S.tGain = 0.9;
         S.gold = gold ? 0.8 : 0.1;
-        S.size = 0.2;
-        S.gain = span(0.8, 2.4);
+        S.size = 0.13;
+        S.gain = span(1, 3);
         S.twinkle = rnd() < 0.5 ? 0.8 : 0;
         S.c1 = S.c2 = S.c3 = gold ? CHAR : ci('silver');
         S.seed = rnd();
@@ -251,8 +251,8 @@ export class Core {
       const a = rnd() * 6.28, d = 1.6 + 11 * rnd();
       S.x = Math.cos(a) * d; S.z = Math.sin(a) * d; S.y = span(3, 14); S.ts = span(0.7, 4.5);
       S.k = 1; S.dx = gauss() * 0.9; S.dz = gauss() * 0.9; S.dy = 0;
-      S.vt = span(1.3, 2.8); S.life = span(2, 5); S.trail = 0.1; S.tWidth = 0.012; S.tGain = 0.8; S.gold = 0.6; S.size = span(0.008, 0.02);
-      S.gain = span(1, 3.4); S.twinkle = rnd() < 0.35 ? 0.7 : 0; S.soft = 0; S.t1 = S.t2 = 1e3; S.c1 = S.c2 = S.c3 = rnd() < 0.7 ? EMBER : CHAR; S.seed = rnd();
+      S.vt = span(1.3, 2.8); S.life = span(2, 5); S.trail = 0.1; S.tWidth = 0.012; S.tGain = 0.8; S.gold = 0.6; S.size = span(0.01, 0.026);
+      S.gain = span(3, 9); S.twinkle = rnd() < 0.35 ? 0.7 : 0; S.soft = 0; S.t1 = S.t2 = 1e3; S.c1 = S.c2 = S.c3 = rnd() < 0.7 ? EMBER : CHAR; S.seed = rnd();
       b.put(S);
     }
     b.commit(40);
