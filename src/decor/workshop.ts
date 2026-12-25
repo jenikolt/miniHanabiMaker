@@ -24,7 +24,7 @@ export function createWorkshop(ctx: Ctx): Part {
     sunny = new StarField(outer, day);
   room(inner, shells, rack);
   doma(inner, loose);
-  const tail = engawa(inner, shells);
+  engawa(inner, shells);
   traces(inner, loose);
   yard(outer);
   // то, что к вечеру уносят со двора, склеено отдельно
@@ -43,12 +43,8 @@ export function createWorkshop(ctx: Ctx): Part {
   // прячем и возвращаем при смене позы: на глазах ничего не исчезает
   ctx.events.on('pose', () => (day.visible = Math.max(ctx.env.night, ctx.env.nightTo) < 0.5));
   return {
-    update(_dt, t) {
-      const w = ctx.env.wind;
+    update() {
       if (ctx.env.night > 0.9) day.visible = false;
-      if (!tail) return;
-      tail.rotation.y = 0.4 + Math.sin(t * 0.7) * 0.9 * w;
-      tail.rotation.z = (Math.sin(t * 2.3) * 0.12 + Math.sin(t * 5.1) * 0.05) * (0.3 + w);
     },
   };
 }

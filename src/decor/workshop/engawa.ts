@@ -1,26 +1,13 @@
 // Веранда и двор: сушка на солнце, чай и арбуз, ипомея у столба, бельё, гэта на камне, полотнище мастерской.
 import * as THREE from 'three';
-import { bake } from '../../core/bake';
 import { ENGAWA, Y } from '../../core/layout';
-import { cloth, thrift, twoSided, type Kit, type P2, type V3 } from './kit';
+import { cloth, twoSided, type Kit, type P2, type V3 } from './kit';
 import { SHEETS } from './papers';
 import { trestle, tray } from './racks';
 import type { Shells, StarField } from './shells';
 
 /** Веранда. Середина (x 0…1.95) — поддоны аниматора и кот, наши вещи только по краям. */
 export function engawa(k: Kit, sh: Shells) {
-  // фурин под навесом, правее раскрытия в небе; язычок качает ветер
-  const chime = k.model('wind_chime', [2.62, 2.2, -4.2], 0.4),
-    tail = chime.getObjectByName('tail');
-  if (tail) {
-    thrift(k, [tail], true);
-    const sway = k.at(...(tail.getWorldPosition(new THREE.Vector3()).toArray() as V3), 0.4);
-    tail.position.set(0, 0, 0);
-    sway.add(tail);
-    bake(sway);
-    sway.userData.dynamic = true;
-    chime.userData.tail = sway;
-  }
   k.model('zabuton', [2.62, 0, -3.55], 0.12);
   k.model('tray_tea', [3.2, 0, -3.72], -0.3);
   k.model('watermelon', [2.72, 0, -4.02], 0.25);
@@ -30,7 +17,6 @@ export function engawa(k: Kit, sh: Shells) {
   k.model('kago_shells', [-0.98, 0, -3.36], 0.6, undefined, undefined, 0.9);
   sh.ball(0.085, [-0.62, 0, -3.28], undefined, { lie: 1.1, mark: 0.3 });
   k.model('paper_bundle', [-1.0, 0, -3.95], 1.3, undefined, undefined, 0.8);
-  return chime.userData.tail as THREE.Group | undefined;
 }
 export function yard(k: Kit) {
   const y = Y.yard;

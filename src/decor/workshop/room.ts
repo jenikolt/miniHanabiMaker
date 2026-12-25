@@ -1,6 +1,7 @@
 // Комната: столы укладки, оклейки и писем, полка шаров, стеллаж поддонов, стены с чертежами.
 import * as THREE from 'three';
 import { ANCHORS } from '../../core/layout';
+import { PILLAR } from '../../world/room';
 import { cloth, twoSided, type Kit, type P2, type V3 } from './kit';
 import { SHEETS, SLIPS } from './papers';
 import { gaugeBox, shellStand, starRack } from './racks';
@@ -17,7 +18,7 @@ export function room(k: Kit, sh: Shells, stars: StarField) {
   starRack(k, stars, 3.53, 0, -1.62, E);
   k.model('drawer_chest', [3.56, 0, -0.32], E);
   k.model('radio_old', [3.6, 0.94, -0.5], E + 0.12);
-  k.model('teapot', [3.52, 0.94, -0.08], E + 0.5);
+  k.model('teapot', [3.52, 0.85, -0.08], E + 0.5);
   k.model('clock_wall', [3.79, 1.42, -0.32], E);
   // северный простенок справа от проёма: большой шар, на восточной стене рядом — свиток
   k.model('big_shell', [3.42, 0, -2.5], -0.5);
@@ -25,14 +26,14 @@ export function room(k: Kit, sh: Shells, stars: StarField) {
   for (const y of [1.145, 2.175]) k.cyl(0.011, 0.011, 0.34, 'cedarDark', [3.768, y, -2.79], undefined, [Math.PI / 2, 0, 0], 8);
   // у левого края проёма: сетка с оклеенными шарами против света
   shellStand(k, sh, -1.02, 0, -2.42, Math.PI / 2 - 0.05, 0.92, 0.42, 0.34, [[0.088, 4], [0.072, 4]]);
-  // стена над тазом: большой чертёж сечения
-  k.sheet(SHEETS.section, 0.78, 0.78, [-1.93, 1.42, -2.965], [0, 0, -0.008]);
-  k.sheet(SHEETS.calendar, 0.33, 0.44, [-2.74, 1.52, -2.965], [0, 0, 0.01]);
-  k.sheet(SHEETS.ofuda, 0.07, 0.28, [-1.93, 2.1, -2.965], [0, 0, 0]);
-  // столб-дайкоку у края пола: табличка «огонь запрещён» и отрывной календарь
-  k.sheet(SHEETS.sign, 0.145, 0.58, [-1.197, 1.5, 1.15], [0, Math.PI / 2, 0]);
-  k.model('calendar_pad', [-1.3, 1.32, 1.252], 0);
-  k.sheet(SHEETS.moon, 0.36, 0.5, [-3.28, 1.5, -2.965], [0, 0, 0.012]);
+  // северная стена дома: большой чертёж слева от столба, календарь и эскиз — справа (столб их не закрывает из room)
+  k.sheet(SHEETS.section, 0.78, 0.78, [-3.12, 1.66, -2.965], [0, 0, -0.008]);
+  k.sheet(SHEETS.moon, 0.29, 0.405, [-2.18, 1.5, -2.965], [0, 0, 0.012]);
+  k.sheet(SHEETS.calendar, 0.32, 0.427, [-1.68, 1.52, -2.965], [0, 0, 0.01]);
+  k.sheet(SHEETS.ofuda, 0.07, 0.28, [-1.68, 1.98, -2.965], [0, 0, 0]);
+  // столб-дайкоку: табличка «огонь запрещён» лицом в комнату и отрывной календарь
+  k.sheet(SHEETS.sign, 0.145, 0.58, [PILLAR.x, 1.5, PILLAR.z + PILLAR.half + 0.003], [0, 0, 0]);
+  k.model('calendar_pad', [PILLAR.x + PILLAR.half + 0.001, 1.38, PILLAR.z], Math.PI / 2);
   // лампа над столом укладки
   const [lx, ly, lz] = ANCHORS.lamp;
   k.model('lamp_shade', [lx, ly - 0.1, lz], 0.2);
@@ -58,10 +59,10 @@ function bench(k: Kit, sh: Shells) {
   chopsticks(k, [x + 0.4, top, c + 0.26], 0.25);
   k.model('zabuton', [x, 0, 0.8], 0.06);
   // пол за столом: стопки половинок, раскрытый альбом образцов, корзина
-  k.model('half_stack', [x - 0.8, 0, c - 0.5], 0.3);
-  k.model('half_stack', [x - 0.42, 0, c - 0.7], 1.4, undefined, undefined, 0.76);
-  sh.half(0.165, [x - 0.06, 0, c - 0.74], undefined, true);
-  k.block(SHEETS.page, 0.36, 0.012, 0.25, [x + 0.44, 0, c - 0.66], 0.2);
+  k.model('half_stack', [x - 0.37, 0, c - 0.68], 0.3);
+  k.model('half_stack', [x - 0.66, 0, c - 0.5], 1.4, undefined, undefined, 0.76);
+  sh.half(0.165, [x + 0.03, 0, c - 0.76], undefined, true);
+  k.block(SHEETS.page, 0.36, 0.012, 0.25, [x + 0.46, 0, c - 0.66], 0.2);
   k.model('basket_bamboo', [x + 0.86, 0, c - 0.7], 0.8, undefined, undefined, 0.8);
   gaugeBox(k, x - 0.74, 0, c + 0.2, 1.45);
 }

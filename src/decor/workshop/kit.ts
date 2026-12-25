@@ -178,7 +178,7 @@ function mix(k: Kit, gloss: boolean) {
   }
   return m;
 }
-export function thrift(k: Kit, nodes: THREE.Object3D[], all = false) {
+export function thrift(k: Kit, nodes: THREE.Object3D[]) {
   for (const n of nodes)
     n.traverse(o => {
       const m = o as THREE.Mesh;
@@ -187,7 +187,7 @@ export function thrift(k: Kit, nodes: THREE.Object3D[], all = false) {
       if (to) m.material = k.mat(to);
       const src = m.material as THREE.MeshStandardMaterial,
         gloss = GLOSS.test(src.name);
-      if (!src.transparent && !/^(papers|decor)/.test(src.name) && (all || gloss || MATT.test(src.name))) {
+      if (!src.transparent && !/^(papers|decor)/.test(src.name) && (gloss || MATT.test(src.name))) {
         const g = m.geometry.clone(),
           c = average(src),
           a = new Float32Array(g.attributes.position.count * 3);
