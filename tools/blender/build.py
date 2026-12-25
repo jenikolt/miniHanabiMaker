@@ -3,7 +3,9 @@
 #   sh tools/blender/run.sh people --only=cat_sit --sheet=cat --yaw=180   собрать и снять лист qa/tmp/model/cat.png (GLB не пишется)
 # Модели набора ищутся во всех файлах своего модельера: a_*.py — devices и people, b_*.py — workshop и town.
 #   --cols=3 --px=420 --pitch=20 --per=12 — вид листа; --yaw=0,120,240 — несколько листов; --stat — расход вершин; --dir=папка в qa/tmp
+# skip.json — модели, которых игра не использует: в GLB не пишутся, но через --only собираются и снимаются
 import glob
+import json
 import os
 import sys
 import time
@@ -29,9 +31,10 @@ def main(argv):
     for who in sorted({FILES[p] for p in packs}):
         for f in sorted(glob.glob(f'{HERE}/{who}_*.py')):
             run(f)
+    skip = json.load(open(HERE + '/skip.json', encoding='utf-8'))
     for pack in packs:
         only = opt['only'].split(',') if 'only' in opt else None
-        names = [n for n in g['PACK'].get(pack, []) if not only or n in only]
+        names = [n for n in g['PACK'].get(pack, []) if (n in only if only else n not in skip.get(pack, []))]
         for n in names:
             g['build'](n)
         if 'sheet' in opt and names:

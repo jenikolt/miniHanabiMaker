@@ -1,6 +1,6 @@
 // Проверка GLB-наборов: node tools/blender/check.mjs [devices people workshop town] [--md]
 // Состав, узлы и размеры — из docs/CONTRACT.md, имена материалов — из src/core/types.ts. --md печатает таблицу для docs/MODELS.md.
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,8 @@ const read = f => readFileSync(path.join(ROOT, f), 'utf8');
 const args = process.argv.slice(2),
   md = args.includes('--md'),
   packs = args.filter(a => !a.startsWith('--'));
+const skip = JSON.parse(read('tools/blender/skip.json')); // не входят в набор: игра их не использует
+const code = readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter(f => f.endsWith('.ts')).map(f => read('src/' + f)).join('\n');
 const names = s => [...s.matchAll(/'(\w+)'/g)].map(m => m[1]);
 const mats = new Set(names(read('src/core/types.ts').split('export type MatName')[1].split(';')[0]));
 const section = read('docs/CONTRACT.md').split('## Модели Blender')[1];
@@ -75,7 +77,12 @@ for (const pack of packs.length ? packs : ['devices', 'people', 'workshop', 'tow
   if (statSync(f).size > 3e6) err('больше 3 МБ');
   if (J.cameras || J.animations || J.images || J.extensions) err('лишнее: камеры/анимации/картинки/расширения');
   J.materials.forEach(m => mats.has(m.name) || err('чужой материал ' + m.name));
-  want.forEach((_, n) => roots.some(r => r.name === n) || err('нет модели ' + n));
+  const off = new Set(skip[pack] ?? []);
+  want.forEach((_, n) => off.has(n) || roots.some(r => r.name === n) || err('нет модели ' + n));
+  for (const n of off) {
+    if (roots.some(r => r.name === n)) err('исключена, но лежит в наборе: ' + n);
+    if (new RegExp(`['"\`]${n}['"\`]`).test(code)) err('исключена, но нужна коду: ' + n);
+  }
   const at = (i, k) => {
     const a = J.accessors[i],
       v = J.bufferViews[a.bufferView],
@@ -84,7 +91,7 @@ for (const pack of packs.length ? packs : ['devices', 'people', 'workshop', 'tow
     return [0, 4, 8].map(d => bin.readFloatLE(o + k * 12 + d));
   };
   for (const r of roots) {
-    const w = want.get(r.name) ?? (err('нет в контракте: ' + r.name), { size: null, kids: [] });
+    const w = want.get(r.name) ?? (section.includes('`' + r.name + '`') || err('нет в контракте: ' + r.name), { size: null, kids: [] });
     if (r.translation || r.rotation || r.scale) err(r.name + ': корень смещён');
     const lo = [9e9, 9e9, 9e9],
       hi = [-9e9, -9e9, -9e9],

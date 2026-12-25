@@ -89,7 +89,7 @@ def zabuton(p):
     for k in range(4):
         a = k * PI / 2 + .6; p.rod('clothWhite', (0, .066, 0), (.026 * math.cos(a), .071, .026 * math.sin(a)), .0022, .0014, 3)
 
-SHELF_Y, SHELF_N, SHELF_STEP = 1.2, 7, .255
+SHELF_Y, SHELF_N, SHELF_STEP = 1.2, 7, .25
 @model('workshop', .35, 1.7, 1.8)
 def shelf_shells(p):
     # вдоль z; стена с +X, смотрим со стороны −X. Верхняя полка с гнёздами для семи шаров (низ шара 1.2), ниже — бумага и коробки
@@ -104,12 +104,12 @@ def shelf_shells(p):
     board(p, 'cedarDark', 1.74, .07, .022, .158, 1.28, 0, 'z', seg=6, seed=5, rz=90)
     board(p, 'cedarDark', 1.8, .035, .018, -.166, 1.184, 0, 'z', seg=6, seed=6, wav=.002)   # бортик, чтобы шары не скатились
     for i in range(SHELF_N):
-        z = (i - 3) * SHELF_STEP
-        p.tube('straw', [(.076 * math.cos(a), 1.2045 + .003 * math.sin(a * 5 + i), z + .076 * math.sin(a))
+        z = (i - 3) * SHELF_STEP; q = -.05   # q — ось шаров игры (shelfAt), кольцо под шар r=0.11
+        p.tube('straw', [(q + .068 * math.cos(a), 1.2045 + .003 * math.sin(a * 5 + i), z + .068 * math.sin(a))
             for a in np.arange(14) * 2 * PI / 14], .0155, 6, wrap=True)
         for k in range(3):
             a = k * 2 * PI / 3 + i
-            rings(p, 'rope', (.076 * math.cos(a), 1.2045, z + .076 * math.sin(a)), .0155, 1, .003, (-math.sin(a), 0, math.cos(a)), 5, 3)
+            rings(p, 'rope', (q + .068 * math.cos(a), 1.2045, z + .068 * math.sin(a)), .0155, 1, .003, (-math.sin(a), 0, math.cos(a)), 5, 3)
         p.box('paperWashi', .0015, .05, .034, -.1765, 1.147, z, r=0, rz=2 * (-1) ** i)
     # нижние полки: коробки, стопки бумаги, половинки, верёвка
     for i, (z, w, h, m) in enumerate(((-.68, .26, .19, 'paperKraft'), (-.37, .3, .14, 'cypress'), (-.37, .22, .1, 'paperKraft'))):

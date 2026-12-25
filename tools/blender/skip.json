@@ -1,0 +1,11 @@
+{
+  "workshop": ["kettle_iron", "rope_coil"],
+  "town": [
+    "bathhouse_chimney", "water_tower", "pagoda", "torii", "chimney_pipe", "tv_antenna", "laundry", "cat_roof",
+    "house_a", "house_b", "house_c", "house_d", "house_far", "storehouse",
+    "tree_pine", "tree_sakura", "tree_maple", "bush", "susuki_clump", "grass_clump",
+    "skiff", "yakatabune", "barge_hull", "mortar_tube", "mortar_rack",
+    "lantern_paper", "lantern_long", "lantern_red", "mask_rack", "railing_post", "railing_seg", "fence_bamboo", "sand_box", "komainu",
+    "yatai_a", "yatai_b", "yatai_c", "yatai_d"
+  ]
+}
