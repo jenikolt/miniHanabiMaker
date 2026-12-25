@@ -11,6 +11,7 @@ mkdirSync(site, { recursive: true });
 const { js, css } = await bundle({ minify: true }),
   put = (f, d) => writeFileSync(path.join(site, f), d);
 cpSync(path.join(A, 'icons'), path.join(site, 'icons'), { recursive: true });
+cpSync(path.join(A, 'fonts/brush.woff2'), path.join(site, 'fonts/brush.woff2'));
 mkdirSync(path.join(site, 'models'));
 for (const f of existsSync(path.join(A, 'models')) ? readdirSync(path.join(A, 'models')).filter(f => f.endsWith('.glb')) : [])
   put('models/' + f, gzipSync(readFileSync(path.join(A, 'models', f)), { level: 9 })); // Pages не сжимает .glb
@@ -71,10 +72,10 @@ put(
     .replace('__V__', hash.digest('hex').slice(0, 10))
     .replace('__FILES__', JSON.stringify(['./', ...files])),
 );
-const mime = { glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', mp3: 'audio/mpeg' },
+const mime = { glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', mp3: 'audio/mpeg', woff2: 'font/woff2' },
   inline = Object.fromEntries(
     files
-      .filter(f => /^(models|textures|audio)\//.test(f))
+      .filter(f => /^(models|textures|audio|fonts)\//.test(f))
       .map(f => [f, `data:${mime[f.split('.').pop()]};base64,${readFileSync(path.join(site, f)).toString('base64')}`]),
   );
 const safe = s => s.replace(/<\/script/gi, '<\\/script');

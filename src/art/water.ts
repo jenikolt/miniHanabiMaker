@@ -102,7 +102,12 @@ void main() {
 
   const cam = new THREE.PerspectiveCamera(),
     rt = q.level
-      ? new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+      ? new THREE.WebGLRenderTarget(8, 8, {
+          type: THREE.HalfFloatType,
+          samples: 0,
+          generateMipmaps: true,
+          minFilter: THREE.LinearMipmapLinearFilter,
+        })
       : null;
   mirror.tex.value = rt?.texture ?? null;
   const plane = new THREE.Plane(),
@@ -113,7 +118,9 @@ void main() {
     bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1),
     was: boolean[] = [];
   let groups: { g: THREE.Object3D; id: string }[] | null = null,
-    small: THREE.Object3D[] = [];
+    small: THREE.Object3D[] = [],
+    skip = false,
+    seen: PoseId | null = null;
   const hid: THREE.Object3D[] = [];
   return {
     mesh,
@@ -135,6 +142,11 @@ void main() {
       if (!on || !rt) return;
       const y = ctx.rig.pose === 'street' ? Y.street : Y.water;
       ART[A.FLAG].w = y;
+      // на телефоне в спокойной сцене отражение обновляем через кадр
+      const calm = q.level < 2 && !ctx.rig.moving && !ctx.fire.active && seen === ctx.rig.pose;
+      if (calm && (skip = !skip)) return;
+      skip = false;
+      seen = ctx.rig.pose;
       if (!groups) {
         groups = ctx.scene.children.filter(o => o.name.startsWith('area:')).map(g => ({ g, id: g.name.slice(5) }));
         for (const { g, id } of groups)

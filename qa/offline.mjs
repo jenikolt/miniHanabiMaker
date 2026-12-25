@@ -6,7 +6,11 @@ import { serve } from '../tools/serve.mjs';
 import { ROOT } from '../tools/bundle.mjs';
 const s = await serve(),
   url = `http://127.0.0.1:${s.address().port}/`,
-  b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+  b = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'],
+  });
 let bad = 0;
 const check = (n, ok, x = '') => (console.log(ok ? '✓' : '✗', n, x), ok || bad++),
   ready = p => p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 45000 });
@@ -15,8 +19,29 @@ try {
     p = await c.newPage();
   await p.goto(url);
   await ready(p);
-  await p.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, { timeout: 30000 });
+  await p.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, {
+    timeout: 30000,
+  });
   await p.close();
+  // первый вход с телефона: подсказка по жестам открывается поверх заставки, закрывается касанием, игра начинается
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    const t = await (await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
+    await t.goto(url);
+    await ready(t);
+    await t.locator('#go').tap({ timeout: 5000 });
+    const tap = await t
+      .locator('.help .btn')
+      .tap({ timeout: 5000 })
+      .then(
+        () => '',
+        () => 'кнопка подсказки не нажимается',
+      );
+    check(`первый вход с телефона ${width}×${height}`, !tap && (await t.evaluate(() => document.body.classList.contains('play'))), tap);
+    await t.context().close();
+  }
   s.close();
   s.closeAllConnections();
   const q = await c.newPage(),

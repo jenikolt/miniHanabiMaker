@@ -187,7 +187,11 @@ export async function boot(canvas: HTMLCanvasElement) {
       ctx.scene.userData.shadowsDirty = true; // забирает художник (src/art/lights.ts) и сбрасывает
     }
   }
+  // мировые матрицы считаем один раз за кадр и только для видимых областей: иначе three обходит всю сцену в каждом проходе
+  ctx.scene.updateMatrixWorld();
+  ctx.scene.matrixWorldAutoUpdate = false;
   const draw = (dt: number) => {
+    for (const o of ctx.scene.children) if (o.visible) o.updateMatrixWorld();
     stage.renderer.info.reset();
     post.render(dt);
   };

@@ -154,7 +154,7 @@ export function homeStep(g: Game): Step {
     );
     ctx.hotspots.add({
       id: 'home:cat',
-      pos: ctx.entities.cat.at().clone().setY(0.38),
+      pos: ctx.entities.cat.at().add({ x: 0, y: 0.16, z: 0 }),
       label: 'Кот',
       from: [...from],
       onUse: () => {

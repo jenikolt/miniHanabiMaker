@@ -29,6 +29,7 @@ try {
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: !!a.touch, isMobile: !!a.touch });
   p.on('pageerror', e => errors.push(e.stack?.slice(0, 500)));
   p.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 400)));
+  p.on('response', r => r.status() >= 400 && errors.push(r.status() + ' ' + r.url()));
   await attach(p, built);
   await p.goto(`http://qa.local/?qa&quality=${a.quality ?? 2}`);
   await p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 60000 });
