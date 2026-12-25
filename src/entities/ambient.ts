@@ -12,8 +12,10 @@ const MOVE: Record<Mode, string> = {
   // мотылёк: рваные круги у плафона
   moth: `float w = t*(2.2+a*2.4)+b*20.; float r = .1+.1*a+.05*sin(t*3.1+b*9.);
     p += vec3(cos(w)*r + sin(w*2.7)*.03, sin(w*1.3+a*5.)*.1 + sin(t*9.+b*30.)*.012, sin(w)*r); glow = .55+.45*abs(sin(t*31.+b*9.));`,
-  dust: `p += vec3(sin(t*.11+a*20.)*.25, mod(b*2.1 - t*.012*(1.+a), 2.1) , cos(t*.09+b*17.)*.25); glow = .35+.65*pow(.5+.5*sin(t*(.6+a)+b*30.), 3.);`,
-  steam: `float f = fract(t*.23+a); p += vec3(sin(t*1.3+f*5.+b*6.)*.05*f, f*.42, cos(t*1.1+f*4.+b*3.)*.04*f); glow = smoothstep(0.,.15,f)*smoothstep(1.,.35,f); grow = .35+f*1.9;`,
+  dust: `p += vec3(sin(t*.11+a*20.)*.25, mod(b*2.1 - t*.012*(1.+a), 2.1) , cos(t*.09+b*17.)*.25);
+    glow = .35+.65*pow(.5+.5*sin(t*(.6+a)+b*30.), 3.);`,
+  steam: `float f = fract(t*.23+a); p += vec3(sin(t*1.3+f*5.+b*6.)*.05*f, f*.42, cos(t*1.1+f*4.+b*3.)*.04*f);
+    glow = smoothstep(0.,.15,f)*smoothstep(1.,.35,f); grow = .35+f*1.9;`,
 };
 class Motes {
   points: THREE.Points;
@@ -22,7 +24,13 @@ class Motes {
     const g = new THREE.BufferGeometry(),
       r = rng(seed);
     g.setAttribute('position', new THREE.Float32BufferAttribute(at.flat(), 3));
-    g.setAttribute('aR', new THREE.Float32BufferAttribute(Float32Array.from({ length: at.length * 2 }, () => r()), 2));
+    g.setAttribute(
+      'aR',
+      new THREE.Float32BufferAttribute(
+        Float32Array.from({ length: at.length * 2 }, () => r()),
+        2,
+      ),
+    );
     this.u.uC.value.copy(color);
     this.u.uS.value = size;
     this.points = new THREE.Points(
@@ -37,7 +45,8 @@ class Motes {
             vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; vA = glow * uK;
             gl_PointSize = max(1.4, uS * grow * uH * projectionMatrix[1][1] / -q.z); }`,
         fragmentShader: `varying float vA; uniform vec3 uC; void main(){ float d = length(gl_PointCoord - .5) * 2.;
-          float k = ${mode === 'fly' ? 'smoothstep(1., .0, d) * .25 + smoothstep(.3, .12, d)' : 'smoothstep(1., .1, d)'}; if (k * vA < .004) discard;
+          float k = ${mode === 'fly' ? 'smoothstep(1., .0, d) * .25 + smoothstep(.3, .12, d)' : 'smoothstep(1., .1, d)'};
+          if (k * vA < .004) discard;
           gl_FragColor = vec4(uC, 1.) * ${additive ? 'k * vA' : 'vec4(vec3(1.), k * vA)'}; }`,
       }),
     );
@@ -94,13 +103,34 @@ export class Ambient {
     ctx.group('hill').add(this.hill.points);
     const L = ANCHORS.lamp,
       shop = ctx.group('workshop');
-    this.moths = new Motes('moth', list(6, () => [L[0], L[1] - 0.02, L[2]]), new THREE.Color(0.85, 0.68, 0.45), 0.02, 5, false);
-    this.dust = new Motes('dust', list(110, () => [-0.6 + r() * 3.4, 0.05, -3.1 + r() * 2.6]), new THREE.Color(1, 0.9, 0.7), 0.0055, 6, true);
+    this.moths = new Motes(
+      'moth',
+      list(6, () => [L[0], L[1] - 0.02, L[2]]),
+      new THREE.Color(0.85, 0.68, 0.45),
+      0.02,
+      5,
+      false,
+    );
+    this.dust = new Motes(
+      'dust',
+      list(110, () => [-0.6 + r() * 3.4, 0.05, -3.1 + r() * 2.6]),
+      new THREE.Color(1, 0.9, 0.7),
+      0.0055,
+      6,
+      true,
+    );
     shop.add(this.moths.points, this.dust.points);
   }
   /** Пар над носиком чайника. */
   steam(at: THREE.Vector3) {
-    this.steam_ = new Motes('steam', Array.from({ length: 12 }, () => [at.x, at.y, at.z] as [number, number, number]), new THREE.Color(0.8, 0.82, 0.86), 0.06, 7, false);
+    this.steam_ = new Motes(
+      'steam',
+      Array.from({ length: 22 }, () => [at.x, at.y, at.z] as [number, number, number]),
+      new THREE.Color(0.8, 0.82, 0.86),
+      0.06,
+      7,
+      false,
+    );
     this.ctx.group('workshop').add(this.steam_.points);
   }
   update(t: number) {
@@ -110,7 +140,7 @@ export class Ambient {
     if (this.ctx.group('workshop').visible) {
       this.moths.set(env.lamp > 0.2 ? env.lamp * dark : 0, t, h);
       this.dust.set((1 - smooth(0.3, 0.6, env.night)) * 0.4, t, h);
-      this.steam_?.set(0.13 * (1 - 0.6 * dark), t, h);
+      this.steam_?.set(0.05 * (1 - 0.6 * dark), t, h);
     }
     if (this.ctx.group('yard').visible) this.yard.set(dark, t, h);
     if (this.ctx.group('hill').visible) this.hill.set(dark, t, h);

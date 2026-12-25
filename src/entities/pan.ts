@@ -7,6 +7,7 @@ import { Clock, TAU, clamp, easeInOut, easeOut, follow, lathe, lerp, merge, mesh
 import { PanSim, type Profile } from './pansim';
 import { Powders } from './powders';
 import { Puffs } from './puffs';
+import { slim } from './slim';
 import { Section } from './section';
 import { StarBatch, wholeStar } from './starmesh';
 const TILT = 0.64,
@@ -55,8 +56,10 @@ export class Pan implements PanApi {
     if (ctx.assets.has('pan')) {
       const m = ctx.assets.model('pan');
       m.position.set(P.x, Y.doma, P.z);
+      slim(ctx, m, 'cedar', { joints: ['drum', 'wheel'], bases: { drum: 'copper' } });
       this.root.add(m);
       const d = m.getObjectByName('drum') ?? m;
+      d.traverse(o => (o.castShadow = true));
       this.drum = d;
       m.updateWorldMatrix(true, true);
       const wq = d.getWorldQuaternion(new THREE.Quaternion()),
@@ -90,10 +93,10 @@ export class Pan implements PanApi {
     this.sec = new Section(ctx, clock);
     this.sec.group.position.set(P.x - 0.15, 0.5, P.z + 0.06);
     area.add(this.sec.group);
-    this.scoop = this.makeScoop();
+    this.scoop = slim(ctx, this.makeScoop(), 'cypress');
     this.scoop.visible = false;
     this.root.add(this.scoop);
-    this.tray = this.makeTray();
+    this.tray = slim(ctx, this.makeTray(), 'cypress') as THREE.Group;
     this.tray.visible = false;
     this.root.add(this.tray);
     this.stars([], 1, 0);
@@ -136,7 +139,10 @@ export class Pan implements PanApi {
       s = new THREE.SphereGeometry(0.04, 18, 8, 0, TAU, Math.PI / 2, Math.PI / 2).scale(1, 0.6, 1.25),
       m = (this.ctx.mats.get('brass') as THREE.MeshStandardMaterial).clone();
     m.side = THREE.DoubleSide;
-    g.add(mesh(s, m), mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.16, 8).rotateX(1.35).translate(0, 0.012, 0.125), this.ctx.mats.get('cedar')));
+    g.add(
+      mesh(s, m),
+      mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.16, 8).rotateX(1.35).translate(0, 0.012, 0.125), this.ctx.mats.get('cedar')),
+    );
     return g;
   }
   private makeTray() {
@@ -206,7 +212,6 @@ export class Pan implements PanApi {
     const from = this.powderAt(c),
       P = this.frame.position,
       to = new THREE.Vector3(P.x + (from.x - P.x) * 0.18, P.y + 0.46, P.z + 0.2),
-      heap = this.powders.heaps.get(c)!,
       col = new THREE.Color(COLORS[c].powder).multiplyScalar(1.15),
       s = this.scoop.clone(),
       dir = Math.atan2(from.x - to.x, from.z - to.z),
@@ -228,7 +233,7 @@ export class Pan implements PanApi {
         s.rotation.set(-0.25 + tip * 0.15, dir, Math.sin(tip * 2.4) * 1.2 + Math.sin(k * 95) * 0.1 * tip, 'YXZ');
         s.scale.setScalar(1 - smooth(0.9, 1, k) * 0.98);
         load.scale.setScalar(Math.max(0.01, smooth(0.08, 0.14, k) * (1 - smooth(0.44, 0.74, k))));
-        heap.node.position.y = heap.y - Math.sin(part(k, 0.05, 1) * Math.PI) * 0.006;
+        this.powders.dip(c, Math.sin(part(k, 0.05, 1) * Math.PI) * 0.006);
         const want = Math.floor(part(k, 0.43, 0.76) * 130);
         for (; shed < want; shed++) {
           const a = R() * TAU,
@@ -288,7 +293,9 @@ export class Pan implements PanApi {
         for (let i = 0; i < N; i++) {
           const q = part(k, 0.16 + rank[i] * 0.42, 0.16 + rank[i] * 0.42 + 0.17),
             j = i * 3;
-          w.set(to[j], to[j + 1], to[j + 2]).applyMatrix4(T.matrix).applyMatrix4(inv);
+          w.set(to[j], to[j + 1], to[j + 2])
+            .applyMatrix4(T.matrix)
+            .applyMatrix4(inv);
           const e = q * q * (3 - 2 * q);
           p[j] = lerp(from[j], w.x, e);
           p[j + 1] = lerp(from[j + 1], w.y, q * q) + Math.sin(q * Math.PI) * 0.15;

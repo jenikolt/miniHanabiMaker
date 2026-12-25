@@ -55,7 +55,11 @@ export function pack(ctx: Ctx, name: string, n: number, uT: { value: number }): 
     const src = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry,
       c = src.attributes.position.count,
       out = new THREE.BufferGeometry();
-    for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]] as [string, number][]) {
+    for (const [k, s] of [
+      ['position', 3],
+      ['normal', 3],
+      ['uv', 2],
+    ] as [string, number][]) {
       const a = src.attributes[k],
         f = new Float32Array(c * s);
       if (a) for (let i = 0; i < c; i++) for (let j = 0; j < s; j++) f[i * s + j] = a.getComponent(i, j);

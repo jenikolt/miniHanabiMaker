@@ -39,7 +39,8 @@ export class Section {
         head(
           s,
           'fragmentShader',
-          `uniform vec3 uPow[10]; uniform vec3 uHex[10]; uniform vec4 uR; uniform vec3 uId; uniform float uOn, uWet; varying vec3 vO; vec3 eF; float eW; ${GLSL_NOISE}`,
+          `uniform vec3 uPow[10]; uniform vec3 uHex[10]; uniform vec4 uR; uniform vec3 uId; uniform float uOn, uWet;
+          varying vec3 vO; vec3 eF; float eW; ${GLSL_NOISE}`,
         );
         // uR: радиус ядра, затем внешние радиусы слоёв изнутри наружу; uId — цвета в том же порядке
         after(
@@ -54,7 +55,8 @@ export class Section {
                 int id = int((i == 0 ? uId.x : i == 1 ? uId.y : uId.z) + .5);
                 float k = smoothstep(lo - w, lo + w, r); c = mix(c, uPow[id] * (.78 + .5 * n2), k);
                 float edge = exp(-pow((r - lo - .0019) / .0011, 2.)), rim = smoothstep(hi, hi - .004, r) * k;
-                c *= 1. - .55 * exp(-pow((r - lo) / .0009, 2.)); eF = mix(eF, uHex[id] * (.9 * edge + .035 + .1 * step(.85, n2)) * rim, k); lo = hi; }
+                c *= 1. - .55 * exp(-pow((r - lo) / .0009, 2.));
+                eF = mix(eF, uHex[id] * (.9 * edge + .035 + .1 * step(.85, n2)) * rim, k); lo = hi; }
               diffuseColor.rgb = c; eF *= uOn; }`
             : `{ int id = int((uR.w > uR.z + 1e-5 ? uId.z : uR.z > uR.y + 1e-5 ? uId.y : uId.x) + .5); bool bare = uR.y <= uR.x + 1e-5;
               float n = eNoise(normalize(vO) * 9.), n2 = eNoise(vO * 420.); vec3 c = bare ? vec3(.05, .043, .037) : uPow[id];

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Ctx, Shell } from '../core/types';
 import { ANCHORS } from '../core/layout';
 import { Clock, GLSL_NOISE, after, clamp, easeInOut, easeOut, head, lerp, mesh, own, part, patch, rng, sign, v3 } from './kit';
+import { slim } from './slim';
 import { RBALL, dress, halfGeo, strawRing, wrapMaterial, type Dress } from './shellgeo';
 const N = 500,
   MAX = 170,
@@ -50,7 +51,7 @@ export class Ball {
     this.root.visible = false;
     area.add(this.root);
     this.root.add(this.spin);
-    const ring = strawRing(ctx, 0.108, 0.024);
+    const ring = slim(ctx, strawRing(ctx, 0.108, 0.024), 'straw');
     ring.position.set(C.x, 0.36, C.z);
     area.add(ring);
     // голый шар: две половины со швом
@@ -66,6 +67,7 @@ export class Ball {
     c.rotation.set(0.5, 0, -Math.PI / 2);
     const seam = mesh(new THREE.TorusGeometry(0.1662, 0.0012, 5, 90).rotateX(Math.PI / 2), ctx.mats.get('paperKraft'), false);
     c.add(seam);
+    slim(ctx, c, 'paperShell', { cast: true });
     this.core = c;
     this.spin.add(c);
     this.wrap = mesh(new THREE.SphereGeometry(RBALL * 1.006, 56, 36), wrapMaterial(ctx));
@@ -148,11 +150,13 @@ export class Ball {
         'color_fragment',
         `{ vec3 q = vec3(vSu * vec2(34., 13.), vSt.z * 50.); float n = eNoise(q), n2 = eNoise(q * 3.1);
           float ex = min(vSu.x, 1. - vSu.x) * 2.5, ey = min(vSu.y, 1. - vSu.y), e = min(ex, ey) - (n * .05 + n2 * .035);
-          diffuseColor.a = smoothstep(-.012, .012, e) ; float dry = smoothstep(.1, 1., vSt.x + (n - .5) * .35 + .15 * smoothstep(.12, 0., e));
+          diffuseColor.a = smoothstep(-.012, .012, e) ;
+          float dry = smoothstep(.1, 1., vSt.x + (n - .5) * .35 + .15 * smoothstep(.12, 0., e));
           eWet = 1. - dry; diffuseColor.rgb *= (.92 + .16 * fract(vSt.z * 7.3)) * mix(vec3(1.), vec3(.84, .79, .7), eWet);
           diffuseColor.rgb += vec3(.1, .09, .07) * smoothstep(.06, .02, e) * dry;
           diffuseColor.rgb *= .4 + .6 * smoothstep(-.004, .026, e);
-          float fold = abs(sin(vSu.x * 23. + n * 5. + vSt.z * 30.)) ; diffuseColor.rgb *= 1. - .3 * smoothstep(.16, 0., fold) * (1. - vSt.y); }`,
+          float fold = abs(sin(vSu.x * 23. + n * 5. + vSt.z * 30.)) ;
+          diffuseColor.rgb *= 1. - .3 * smoothstep(.16, 0., fold) * (1. - vSt.y); }`,
       );
       after(s, 'fragmentShader', 'roughnessmap_fragment', 'roughnessFactor = mix(.85, .3, eWet);');
     });
@@ -181,7 +185,9 @@ export class Ball {
       x = V8;
     for (let q = 0; q < free.length; q += skip) {
       z.fromArray(d, free[q] * 3);
-      x0.set(Math.abs(z.y) < 0.9 ? 0 : 1, Math.abs(z.y) < 0.9 ? 1 : 0, 0).cross(z).normalize();
+      x0.set(Math.abs(z.y) < 0.9 ? 0 : 1, Math.abs(z.y) < 0.9 ? 1 : 0, 0)
+        .cross(z)
+        .normalize();
       y0.crossVectors(z, x0);
       for (let o = 0; o < 8; o++) {
         const c = Math.cos((o * Math.PI) / 8),

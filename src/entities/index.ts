@@ -36,6 +36,8 @@ export function createEntities(ctx: Ctx): Part {
     river = new River(ctx),
     wind = new Wind(ctx),
     ambient = new Ambient(ctx);
+  // чайник декоратора стоит у восточной стены
+  ambient.steam(new THREE.Vector3(3.44, 1.02, -0.14));
   // неподвижное внутри группы склеиваем сами: ядро её пропускает
   bake(desk);
   let window = false;

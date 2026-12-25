@@ -39,7 +39,8 @@ export class Puffs {
         void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p;
           gl_PointSize = max(1.5, aData.x * uH * projectionMatrix[1][1] / -p.z); vC = vec4(color, aData.y); }`,
         fragmentShader: `varying vec4 vC; uniform float uLight;
-        void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d) * vC.a; if (a < .01) discard; gl_FragColor = vec4(vC.rgb * uLight, a); }`,
+        void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d) * vC.a;
+          if (a < .01) discard; gl_FragColor = vec4(vC.rgb * uLight, a); }`,
       }),
     );
     this.points.frustumCulled = false;

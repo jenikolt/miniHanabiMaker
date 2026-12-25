@@ -6,6 +6,7 @@ import { SLOTS, TRAYS, slotPos } from '../game/schema';
 import { Clock, TAU, easeInOut, easeOut, follow, head, after, lerp, mesh, own, part, patch, rng, sign, smooth, v3 } from './kit';
 import { Puffs } from './puffs';
 import { RIN, ROUT, halfGeo, strawRing } from './shellgeo';
+import { slim, solid, tinted } from './slim';
 import { StarBatch, cutStar } from './starmesh';
 const R = RIN - 0.003,
   SR = 0.0152,
@@ -24,7 +25,8 @@ export class Bowl {
   private lid: THREE.Object3D;
   private batch: StarBatch;
   private trayBatch: StarBatch;
-  private trayG: THREE.Object3D[] = [];
+  private trayG: THREE.InstancedMesh;
+  private edge: THREE.Mesh;
   private trayY = new Float32Array(TRAYS);
   private trayFill: (Star | null)[] = Array(TRAYS).fill(null);
   private regrow = new Float32Array(TRAYS * PER).fill(1);
@@ -74,7 +76,7 @@ export class Bowl {
     this.lid.rotation.x = Math.PI;
     this.lid.visible = false;
     this.body.add(this.lid);
-    const ring = strawRing(ctx, 0.118, 0.026);
+    const ring = slim(ctx, strawRing(ctx, 0.118, 0.026), 'straw');
     ring.position.set(C.x, 0.36, C.z);
     area.add(ring);
     this.body.add(this.sheet());
@@ -91,25 +93,20 @@ export class Bowl {
     this.trayBatch = new StarBatch(ctx, g, TRAYS * PER, 0.34);
     this.trayBatch.mesh.userData.dynamic = true;
     area.add(this.trayBatch.mesh);
-    ANCHORS.trays.forEach((p, i) => {
-      const t = new THREE.Group();
-      t.userData.dynamic = true;
-      t.position.set(p[0], p[1], p[2]);
-      t.add(assets.has('star_tray') ? assets.model('star_tray') : this.tray());
-      area.add(t);
-      this.trayG.push(t);
-      const edge = mesh(new THREE.TorusGeometry(0.5, 0.0085, 4, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4), this.glowMat(), false, false);
-      edge.scale.set(0.355, 0.4, 0.262);
-      edge.position.y = 0.049;
-      edge.visible = false;
-      t.add(edge);
-      t.userData.edge = edge;
-    });
-    this.mallet = assets.has('mallet') ? assets.model('mallet') : this.makeMallet();
+    const tg = solid(ctx, assets.has('star_tray') ? assets.model('star_tray') : this.tray(), 'cypress');
+    this.trayG = new THREE.InstancedMesh(tg, tinted(ctx, 'cypress'), TRAYS);
+    this.trayG.receiveShadow = true;
+    this.trayG.frustumCulled = false;
+    this.edge = mesh(new THREE.TorusGeometry(0.5, 0.0085, 4, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4), this.glowMat(), false, false);
+    this.edge.scale.set(0.355, 0.4, 0.262);
+    this.edge.visible = false;
+    this.edge.userData.dynamic = true;
+    area.add(this.trayG, this.edge);
+    this.mallet = slim(ctx, assets.has('mallet') ? assets.model('mallet') : this.makeMallet(), 'cypress');
     this.mallet.visible = false;
     this.mallet.userData.dynamic = true;
     area.add(this.mallet);
-    this.scoop = assets.has('scoop_charge') ? assets.model('scoop_charge') : this.makeScoop();
+    this.scoop = slim(ctx, assets.has('scoop_charge') ? assets.model('scoop_charge') : this.makeScoop(), 'cedar');
     this.scoop.visible = false;
     this.scoop.userData.dynamic = true;
     area.add(this.scoop);
@@ -118,7 +115,12 @@ export class Bowl {
   }
   private glow: THREE.MeshBasicMaterial | null = null;
   private glowMat() {
-    return (this.glow ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.05, 0.55), transparent: true, opacity: 0.8, depthWrite: false }));
+    return (this.glow ??= new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.5, 1.05, 0.55),
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    }));
   }
   private tray() {
     const g = new THREE.Group(),
@@ -228,12 +230,7 @@ export class Bowl {
     patch(m, 'grain', s => {
       Object.assign(s.uniforms, this.gu);
       head(s, 'vertexShader', 'attribute float aTh; uniform float uK;');
-      after(
-        s,
-        'vertexShader',
-        'begin_vertex',
-        'float gq = clamp((uK * 1.12 - aTh) / .1, 0., 1.); transformed *= step(.001, gq);',
-      );
+      after(s, 'vertexShader', 'begin_vertex', 'float gq = clamp((uK * 1.12 - aTh) / .1, 0., 1.); transformed *= step(.001, gq);');
       after(
         s,
         'vertexShader',
@@ -299,8 +296,6 @@ export class Bowl {
     this.body.visible = true;
     this.hint([]);
     this.moved = true;
-    this.trayG.forEach(t => (t.visible = true));
-    this.trayBatch.mesh.visible = true;
   }
   trays(stars: Star[]) {
     for (let i = 0; i < TRAYS; i++) {
@@ -312,7 +307,7 @@ export class Bowl {
   }
   select(i: number) {
     this.sel = i;
-    this.trayG.forEach((t, k) => (t.userData.edge.visible = k === i));
+    this.edge.visible = i >= 0;
     this.trayDirty = true;
   }
   /** Звезда k в лотке t, мировые координаты. */
@@ -322,7 +317,11 @@ export class Bowl {
       c = up ? ((k - 24) % 3) * 1.6 - 1.6 : (k % 6) - 2.5,
       q = up ? Math.floor((k - 24) / 3) - 0.5 : Math.floor(k / 6) - 1.5,
       j = (k * 0.618 + t * 0.37) % 1;
-    return o.set(p[0] + c * 0.0355 + (j - 0.5) * 0.004, p[1] + this.trayY[t] + (up ? 0.043 : 0.022), p[2] + q * 0.0365 + (((j * 7) % 1) - 0.5) * 0.004);
+    return o.set(
+      p[0] + c * 0.0355 + (j - 0.5) * 0.004,
+      p[1] + this.trayY[t] + (up ? 0.043 : 0.022),
+      p[2] + q * 0.0365 + (((j * 7) % 1) - 0.5) * 0.004,
+    );
   }
   private home(slot: number, o: THREE.Vector3) {
     const s = SLOT_XZ[slot],
@@ -420,11 +419,26 @@ export class Bowl {
         const e = smooth(0, 0.16, q) * (1 - smooth(0.86, 1, q)),
           w = this.clock.t * 5.2;
         u.value = lerp(a, k, smooth(0.14, 0.95, q));
-        s.position.set(C.x + Math.cos(w) * 0.075 * e + (1 - e) * 0.26, C.y + 0.1 + (1 - e) * 0.16, C.z + Math.sin(w) * 0.06 * e + (1 - e) * 0.18 + 0.02);
+        s.position.set(
+          C.x + Math.cos(w) * 0.075 * e + (1 - e) * 0.26,
+          C.y + 0.1 + (1 - e) * 0.16,
+          C.z + Math.sin(w) * 0.06 * e + (1 - e) * 0.18 + 0.02,
+        );
         s.rotation.set(0.5 * e, 0.5, Math.sin(w * 6) * 0.13 * e);
         if (e > 0.8 && q > next) {
           next = q + 0.035 / sec;
-          this.puffs.emit(s.position.x, C.y + 0.06, s.position.z, Math.sin(w * 3) * 0.12, -0.15, Math.cos(w * 5) * 0.12, husk, 0.012, 0.45, 3);
+          this.puffs.emit(
+            s.position.x,
+            C.y + 0.06,
+            s.position.z,
+            Math.sin(w * 3) * 0.12,
+            -0.15,
+            Math.cos(w * 5) * 0.12,
+            husk,
+            0.012,
+            0.45,
+            3,
+          );
         }
       })
       .then(() => void (s.visible = false));
@@ -451,7 +465,18 @@ export class Bowl {
         if (this.quake.t > 0.38) m.visible = false;
       });
     for (let i = 0; i < 7; i++)
-      this.puffs.emit(C.x + x * 0.14, C.y + 0.01, C.z + z * 0.14, (this.jig[i] || 0) * 0.3 - x * 0.06, 0.18, (this.jig[i + 9] || 0) * 0.3 - z * 0.06, DUST, 0.014, 0.5, 3);
+      this.puffs.emit(
+        C.x + x * 0.14,
+        C.y + 0.01,
+        C.z + z * 0.14,
+        (this.jig[i] || 0) * 0.3 - x * 0.06,
+        0.18,
+        (this.jig[i + 9] || 0) * 0.3 - z * 0.06,
+        DUST,
+        0.014,
+        0.5,
+        3,
+      );
   }
   close() {
     this.hint([]);
@@ -536,8 +561,27 @@ export class Bowl {
       if (k < 1) {
         const e = k * (2 - k),
           f = this.from[i];
-        this.batch.put(i, lerp(f.x, o.x, e), lerp(f.y, o.y, e) + Math.sin(k * Math.PI) * 0.075, lerp(f.z, o.z, e), SR * ev, k * 6 - 6, 0, 0);
-      } else this.batch.put(i, o.x, o.y + (1 - (lv || 1)) * 0.05, o.z, SR * ev * (lv || 1), this.jig[j] * 0.24 * ks, this.jig[j + 1] * 6, this.jig[j + 2] * 0.24 * ks);
+        this.batch.put(
+          i,
+          lerp(f.x, o.x, e),
+          lerp(f.y, o.y, e) + Math.sin(k * Math.PI) * 0.075,
+          lerp(f.z, o.z, e),
+          SR * ev,
+          k * 6 - 6,
+          0,
+          0,
+        );
+      } else
+        this.batch.put(
+          i,
+          o.x,
+          o.y + (1 - (lv || 1)) * 0.05,
+          o.z,
+          SR * ev * (lv || 1),
+          this.jig[j] * 0.24 * ks,
+          this.jig[j + 1] * 6,
+          this.jig[j + 2] * 0.24 * ks,
+        );
     }
   }
   private updateTrays(dt: number) {
@@ -545,7 +589,6 @@ export class Bowl {
       const y = t === this.sel ? 0.014 : 0;
       if (Math.abs(this.trayY[t] - y) > 2e-4) {
         this.trayY[t] = follow(this.trayY[t], y, 14, dt);
-        this.trayG[t].position.y = ANCHORS.trays[t][1] + this.trayY[t];
         this.trayDirty = true;
       }
     }
@@ -557,6 +600,11 @@ export class Bowl {
       }
     if (!live) return;
     this.trayDirty = false;
+    ANCHORS.trays.forEach((p, t) => {
+      this.trayG.setMatrixAt(t, M4.makeTranslation(p[0], p[1] + this.trayY[t], p[2]));
+      if (t === this.sel) this.edge.position.set(p[0], p[1] + this.trayY[t] + 0.049, p[2]);
+    });
+    this.trayG.instanceMatrix.needsUpdate = true;
     const o = this.to[1];
     for (let t = 0; t < TRAYS; t++)
       for (let k = 0; k < PER; k++) {

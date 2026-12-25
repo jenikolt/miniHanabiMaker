@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { ANCHORS } from '../core/layout';
 import { Clock, clamp, follow, merge, mesh, smooth, v3 } from './kit';
+import { slim } from './slim';
 import { aimAt, type Watch } from './sky-watch';
 interface Body {
   root: THREE.Group;
@@ -57,6 +58,7 @@ export class Cat {
     g.userData.dynamic = true;
     if (this.ctx.assets.has(name)) g.add(this.ctx.assets.model(name));
     else g.add(this.stub(name === 'cat_loaf'));
+    slim(this.ctx, g, 'catWhite', { joints: ['head', 'earL', 'earR', 'tail', 'tail2'], keep: /^catEye/, cast: true });
     const find = (k: string) => {
         const o = g.getObjectByName(k);
         return o ? { o, q: o.quaternion.clone() } : null;
@@ -66,13 +68,19 @@ export class Cat {
       const m = o as THREE.Mesh;
       if (m.isMesh && (m.material as THREE.Material).name.startsWith('catEye')) eyes.push(m);
     });
-    return { root: g, body: g.children[0], n: { head: find('head'), earL: find('earL'), earR: find('earR'), tail: find('tail'), tail2: find('tail2') }, eyes };
+    return {
+      root: g,
+      body: g,
+      n: { head: find('head'), earL: find('earL'), earR: find('earR'), tail: find('tail'), tail2: find('tail2') },
+      eyes,
+    };
   }
   /** Запасной кот из шаров, пока нет модели. */
   private stub(low: boolean) {
     const g = new THREE.Group(),
       m = this.ctx.mats,
-      s = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z);
+      s = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) =>
+        new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z);
     g.add(mesh(merge([low ? s(0.12, 0, 0.09, 0, 0.9, 0.75, 1.4) : s(0.1, 0, 0.12, 0, 0.95, 1.35, 1)]), m.get('catWhite')));
     const h = new THREE.Group();
     h.name = 'head';
@@ -124,6 +132,7 @@ export class Cat {
     const q = ANCHORS.catWindow;
     g.position.set(q[0], q[1], q[2]);
     g.rotation.y = 0.12;
+    g.traverse(o => (o.castShadow = false));
     return g;
   }
   go = (w: 'day' | 'window') => {
@@ -261,7 +270,7 @@ export class Cat {
     this.turn(B.n.tail2, 0, Math.sin(w - 1.1) * lz * 2.4, 0);
     const br = Math.sin(t * (asleep ? 1.7 : 2.6)) * 0.011,
       j = Math.sin(this.jump * Math.PI) * 0.09 * this.jump;
-    B.body.scale.set(1 + br * 0.8 + j * 0.5 + hum, 1 + br * 0.4 - j + k * 0.03, 1 + br + hum);
+    B.body.scale.set(BIG, BIG, BIG).multiply(V.set(1 + br * 0.8 + j * 0.5 + hum, 1 + br * 0.4 - j + k * 0.03, 1 + br + hum));
     // моргает; спит с закрытыми глазами
     this.blink -= dt;
     if (this.blink < 0) this.blink = 2.4 + ((t * 7.3) % 3.4);
@@ -269,3 +278,4 @@ export class Cat {
     for (const q of B.eyes) q.visible = open;
   }
 }
+const V = new THREE.Vector3();

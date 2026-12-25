@@ -157,7 +157,7 @@ export function dress(ctx: Ctx, shell: Pick<Shell, 'name' | 'ribbon' | 'tail'>, 
   const bm = own(ctx, 'clothRed', { side: THREE.DoubleSide, roughness: 0.55 });
   bm.map = null;
   bm.color.set(COLORS[shell.ribbon].hex).lerp(new THREE.Color(COLORS[shell.ribbon].powder), shell.ribbon === 'silver' ? 0.2 : 0.42);
-  const band = mesh(bg, bm);
+  const band = mesh(bg, bm, false);
   root.add(band);
   made.push(bg, bm);
   // шнур: обвязка и петля (за неё шар опускают в мортиру)
@@ -168,7 +168,7 @@ export function dress(ctx: Ctx, shell: Pick<Shell, 'name' | 'ribbon' | 'tail'>, 
       new THREE.TorusGeometry(0.027, 0.0042, 8, 26, Math.PI * 1.15).rotateZ(-0.24).translate(0, r + 0.012, 0),
       new THREE.SphereGeometry(0.0125, 12, 8).scale(1.3, 0.75, 1).translate(0, r + 0.004, 0),
     ]);
-  cord.add(mesh(cg, ctx.mats.get('rope')));
+  cord.add(mesh(cg, ctx.mats.get('rope'), false));
   root.add(cord);
   made.push(cg);
   const t = tailGeo(shell.tail, R),
@@ -183,10 +183,10 @@ export function dress(ctx: Ctx, shell: Pick<Shell, 'name' | 'ribbon' | 'tail'>, 
       ].map(p => new THREE.Vector3(...p)),
     ),
     fg = new THREE.TubeGeometry(curve, 26, 0.0036, 7);
-  tail.add(mesh(fg, ctx.mats.get('paperWashi')));
+  tail.add(mesh(fg, ctx.mats.get('paperWashi'), false));
   made.push(fg);
   if (t) {
-    tail.add(mesh(t, ctx.mats.get(shell.tail === 'whistle' ? 'bamboo' : 'paperKraft')));
+    tail.add(mesh(t, ctx.mats.get(shell.tail === 'whistle' ? 'bamboo' : 'paperKraft'), false));
     made.push(t);
   }
   root.add(tail);
@@ -194,13 +194,14 @@ export function dress(ctx: Ctx, shell: Pick<Shell, 'name' | 'ribbon' | 'tail'>, 
     tex = tagTexture(shell.name, shell.ribbon),
     tm = own(ctx, 'paperWashi', { side: THREE.DoubleSide, roughness: 0.85 });
   tm.map = tex;
+  tm.name = 'tag';
   tm.color.set(0xffffff);
   const tg = new THREE.PlaneGeometry(0.074, 0.111, 1, 6),
     p = tg.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow((p.getY(i) + 0.055) / 0.11, 2) * 0.009);
   tg.computeVertexNormals();
   tg.translate(0, -0.07, 0);
-  tag.add(mesh(tg, tm));
+  tag.add(mesh(tg, tm, false));
   const sg = new THREE.CylinderGeometry(0.0013, 0.0013, 0.022, 5).translate(0, -0.007, 0);
   tag.add(mesh(sg, ctx.mats.get('rope'), false));
   tag.position.set(0.012, R * 0.02, R * 1.045);

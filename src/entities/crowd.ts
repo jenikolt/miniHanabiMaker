@@ -116,7 +116,8 @@ export class Crowd {
     const W = -Math.PI / 2 - 0.45, // к барже: на запад и чуть к северу
       x = BRIDGE.x - BRIDGE.w / 2 + 0.55,
       m = (k: PersonId, z: number, d = 0) => this.man(k, x, z, W + d),
-      w = (k: PersonId, dx: number, z: number, v: number) => this.man(k, BRIDGE.x + dx, z, v > 0 ? 0 : Math.PI, { axis: 'z', v, a: -190, b: -40 });
+      w = (k: PersonId, dx: number, z: number, v: number) =>
+        this.man(k, BRIDGE.x + dx, z, v > 0 ? 0 : Math.PI, { axis: 'z', v, a: -190, b: -40 });
     this.add(
       'bridge',
       [
@@ -147,7 +148,12 @@ export class Crowd {
     this.add(
       'boat',
       SEATS.map(([x, , z], i) =>
-        this.man(i % 2 ? 'sit_b' : 'sit_a', BOAT.x + x * c + z * s, BOAT.z - x * s + z * c, BOAT.yaw + (z < 3 ? Math.PI : 0.5) + (turn[i] ?? 0)),
+        this.man(
+          i % 2 ? 'sit_b' : 'sit_a',
+          BOAT.x + x * c + z * s,
+          BOAT.z - x * s + z * c,
+          BOAT.yaw + (z < 3 ? Math.PI : 0.5) + (turn[i] ?? 0),
+        ),
       ),
       () => BOAT.y + SEATS[0][1] + 0.05,
     );

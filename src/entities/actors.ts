@@ -5,6 +5,7 @@ import { ANCHORS, BARGE } from '../core/layout';
 import { groundY } from '../world/ground';
 import { Clock, clamp, easeInOut, follow, mesh, part, smooth, v3 } from './kit';
 import { figure } from './figure';
+import { slim } from './slim';
 import { aimAt, type Watch } from './sky-watch';
 interface Joint {
   o: THREE.Object3D;
@@ -46,6 +47,8 @@ export class Couple {
     ctx.group('hill').add(g);
     this.he = figure(ctx, 'couple_he');
     this.she = figure(ctx, 'couple_she');
+    slim(ctx, this.he, 'clothGrey', { joints: ['head'], keep: /^yukata/ });
+    slim(ctx, this.she, 'clothGrey', { joints: ['head', 'body'], keep: /^yukata/ });
     this.he.position.x = -0.26;
     this.he.rotation.y = 0.07;
     this.she.position.x = 0.3;
@@ -97,6 +100,7 @@ export class Master {
   ) {
     const m = figure(ctx, 'master');
     this.g.userData.dynamic = true;
+    slim(ctx, m, 'clothGrey', { joints: ['body', 'armR', 'head'] });
     this.g.add(m);
     this.g.position.set(BARGE.x - 2.25, BARGE.y + 0.01, BARGE.z + 0.55);
     this.g.rotation.y = Math.atan2(0.9, -0.55);
@@ -111,6 +115,7 @@ export class Master {
     const hand = m.getObjectByName('hand') ?? this.arm?.o ?? this.g,
       hold = new THREE.Group();
     hold.rotation.set(0.7, 0, -0.12);
+    slim(ctx, torch, 'bamboo', { keep: /^ember/ });
     torch.position.y = -0.34;
     hold.add(torch);
     hand.add(hold);

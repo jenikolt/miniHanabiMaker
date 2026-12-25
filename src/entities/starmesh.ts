@@ -72,7 +72,11 @@ export function starMaterial(ctx: Ctx, u: StarUniforms) {
   m.name = 'stars:ent';
   return patch(m, 'stars', s => {
     Object.assign(s.uniforms, u, { uPow: { value: POWDER }, uHex: { value: FLAME } });
-    head(s, 'vertexShader', 'attribute vec4 aLay; attribute float aLit; varying vec4 vLay; varying vec3 vObj; varying vec2 vCut; varying float vLit;');
+    head(
+      s,
+      'vertexShader',
+      'attribute vec4 aLay; attribute float aLit;\nvarying vec4 vLay; varying vec3 vObj; varying vec2 vCut; varying float vLit;',
+    );
     after(s, 'vertexShader', 'begin_vertex', 'vLay = aLay; vObj = position; vCut = uv; vLit = aLit;');
     head(
       s,
@@ -87,7 +91,8 @@ export function starMaterial(ctx: Ctx, u: StarUniforms) {
       `{
         float n = eNoise(vObj * 5. + vLay.x * 7.), g = eNoise(vObj * 22.);
         int a = int(vLay.x + .5), b = int(vLay.y + .5), c = int(vLay.z + .5); float cnt = floor(vLay.w + .5);
-        vec3 core = vec3(.052, .045, .04), under = cnt > 1.5 ? uPow[b] : core, col = cnt < .5 ? core : mix(under, uPow[a], smoothstep(n - .12, n + .14, uGrow * 1.7 - .14));
+        vec3 core = vec3(.052, .045, .04), under = cnt > 1.5 ? uPow[b] : core,
+          col = cnt < .5 ? core : mix(under, uPow[a], smoothstep(n - .12, n + .14, uGrow * 1.7 - .14));
         eFlame = uHex[a] * vLit * .5; eWet = uWet * (.72 + .5 * n);
         if (vCut.y > .5) {
           float r = vCut.x, d = (1. - r) / .72 * cnt, fw = fwidth(d) * 1.2; int i = int(floor(d));

@@ -5,7 +5,8 @@ import type { ColorId, Ctx } from '../core/types';
 import { ANCHORS, Y } from '../core/layout';
 import { COLORS, COLOR_IDS } from '../game/schema';
 import { BRUSH, lathe, merge, mesh, noise3, sign, v3 } from './kit';
-const RX = 0.62,
+const D = new THREE.Matrix4(),
+  RX = 0.62,
   RZ = 0.58,
   SPAN = 1.46;
 /** Точка дуги: a — угол от игрока, k — множитель радиуса. */
@@ -14,7 +15,8 @@ function arc(a: number, k = 1): [number, number, number] {
   return [px + Math.sin(a) * RX * k, ANCHORS.powders[1] + 0.05 * (1 - Math.cos(a)), pz + Math.cos(a) * RZ * k];
 }
 export class Powders {
-  heaps = new Map<ColorId, { node: THREE.Object3D; y: number }>();
+  private heaps: THREE.InstancedMesh;
+  private rest: THREE.Matrix4[] = [];
   at = new Map<ColorId, THREE.Vector3>();
   constructor(ctx: Ctx, root: THREE.Object3D) {
     const bowlGeo = lathe(
@@ -37,6 +39,7 @@ export class Powders {
       heapGeo = this.heap(),
       tags: THREE.BufferGeometry[] = [],
       sticks: THREE.BufferGeometry[] = [];
+    let geo = heapGeo as THREE.BufferGeometry;
     const board = this.board();
     root.add(mesh(board, ctx.mats.get('cedar')));
     COLOR_IDS.forEach((c, i) => {
@@ -51,15 +54,15 @@ export class Powders {
         m.scale.setScalar(0.9);
         g.add(m);
         node = m.getObjectByName('heap') ?? new THREE.Group();
-        node.traverse(o => {
-          if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = ctx.mats.powder(c);
-        });
       } else {
         g.add(mesh(bowlGeo, ctx.mats.get(i % 3 ? 'ceramicBrown' : 'ceramicBlue')));
-        g.add((node = mesh(heapGeo, ctx.mats.powder(c), false)));
+        g.add((node = new THREE.Mesh(heapGeo)));
       }
-      node.userData.dynamic = true;
-      this.heaps.set(c, { node, y: node.position.y });
+      // горки всех цветов — одна InstancedMesh
+      g.updateMatrixWorld(true);
+      if ((node as THREE.Mesh).isMesh) geo = (node as THREE.Mesh).geometry;
+      this.rest.push(node.matrixWorld.clone());
+      node.removeFromParent();
       this.at.set(c, v3([x, y + 0.06, z]));
       root.add(g);
       // табличка воткнута в горку, лицом к игроку
@@ -67,11 +70,24 @@ export class Powders {
         uv = q.attributes.uv,
         yaw = Math.atan2(-2.55 - x, 0.75 - z) * 0.8;
       for (let k = 0; k < 4; k++) uv.setXY(k, ((i % 5) + uv.getX(k)) / 5, (uv.getY(k) + (i < 5 ? 1 : 0)) / 2);
-      const place = (g: THREE.BufferGeometry) => g.rotateX(-0.62).rotateY(yaw).translate(x - Math.sin(yaw) * 0.03, y + 0.092, z - Math.cos(yaw) * 0.034);
+      const place = (g: THREE.BufferGeometry) =>
+        g
+          .rotateX(-0.62)
+          .rotateY(yaw)
+          .translate(x - Math.sin(yaw) * 0.03, y + 0.092, z - Math.cos(yaw) * 0.034);
       place(q);
       sticks.push(place(new THREE.BoxGeometry(0.0055, 0.075, 0.002).translate(0, -0.03, -0.0022)));
       tags.push(q);
     });
+    const hm = (ctx.mats.powder('silver') as THREE.MeshStandardMaterial).clone();
+    hm.color.set(0xffffff);
+    this.heaps = new THREE.InstancedMesh(geo, hm, COLOR_IDS.length);
+    this.heaps.receiveShadow = true;
+    COLOR_IDS.forEach((c, i) => {
+      this.heaps.setMatrixAt(i, this.rest[i]);
+      this.heaps.setColorAt(i, (ctx.mats.powder(c) as THREE.MeshStandardMaterial).color);
+    });
+    root.add(this.heaps);
     const tex = sign(640, 256, c => {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
@@ -104,6 +120,12 @@ export class Powders {
     t.userData.dynamic = true;
     root.add(t, mesh(merge(sticks), ctx.mats.get('bamboo'), false));
   }
+  /** Горка оседает, пока совок черпает. */
+  dip(c: ColorId, d: number) {
+    const i = COLOR_IDS.indexOf(c);
+    this.heaps.setMatrixAt(i, D.makeTranslation(0, -d, 0).multiply(this.rest[i]));
+    this.heaps.instanceMatrix.needsUpdate = true;
+  }
   private heap() {
     const g = new THREE.CircleGeometry(0.069, 30).rotateX(-Math.PI / 2),
       ring = new THREE.RingGeometry(0.0001, 0.069, 30, 8).rotateX(-Math.PI / 2);
@@ -113,7 +135,12 @@ export class Powders {
       const x = p.getX(i),
         z = p.getZ(i),
         r = Math.hypot(x, z) / 0.069;
-      p.setY(i, 0.043 + 0.04 * Math.pow(1 - r, 1.15) * (1 - 0.3 * Math.exp(-r * 9)) + (noise3(x * 130 + 40, 1, z * 130 + 40) - 0.5) * 0.007 * (1 - r));
+      p.setY(
+        i,
+        0.043 +
+          0.04 * Math.pow(1 - r, 1.15) * (1 - 0.3 * Math.exp(-r * 9)) +
+          (noise3(x * 130 + 40, 1, z * 130 + 40) - 0.5) * 0.007 * (1 - r),
+      );
     }
     ring.computeVertexNormals();
     return ring;
@@ -132,7 +159,13 @@ export class Powders {
       const [x, , z] = arc(-e + (2 * e * i) / n, 0.84);
       s.lineTo(x - px, z - pz);
     }
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.026, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1 }).rotateX(Math.PI / 2),
+    const g = new THREE.ExtrudeGeometry(s, {
+        depth: 0.026,
+        bevelEnabled: true,
+        bevelSize: 0.003,
+        bevelThickness: 0.003,
+        bevelSegments: 1,
+      }).rotateX(Math.PI / 2),
       p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getX(i) / RX, p.getZ(i) / RZ);
