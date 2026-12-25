@@ -48,9 +48,6 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.woff2'))):
     parts.append(b)
 print(len(parts), 'кусков; нет в шрифте:', ''.join(map(chr, sorted(left))) or '—')
 font = Merger().merge(parts)
-for t in font['cmap'].tables:  # волна U+301C есть в шрифте только под двойником U+FF5E
-    if t.isUnicode() and 0xFF5E in t.cmap:
-        t.cmap[0x301C] = t.cmap[0xFF5E]
 font.flavor = 'woff2'
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 font.save(OUT)
