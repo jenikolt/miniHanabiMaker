@@ -4,9 +4,10 @@
 // --t — сколько секунд прожить до снимка; --frames="0.4;1.2;2" — серия снимков через столько секунд (накопительно, удобно для залпа)
 // --env="lamp=1,lanterns=1,wet=1"; --js=код до съёмки (async; P=__hanabi, c=ctx); --touch — телефон; --hud — игра начата, виден интерфейс
 import { chromium } from 'playwright-core';
-import { mkdirSync, openSync, closeSync, rmSync, statSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { bundle, html, ROOT } from './bundle.mjs';
+import { bundle, ROOT } from './bundle.mjs';
+import { attach, slot } from './page.mjs';
 const a = Object.fromEntries(
     process.argv.slice(2).map(s => {
       const m = s.match(/^--([^=]+)=?([\s\S]*)$/);
@@ -16,27 +17,7 @@ const a = Object.fromEntries(
   [w, h] = (a.size ?? '1280x720').split('x').map(Number),
   name = a.name ?? 'shot';
 const { js, css } = await bundle({ only: a.only?.split(',') });
-let lock;
-for (let i = 0; !lock; i++) {
-  for (const n of [0, 1]) {
-    const f = path.join(ROOT, '.slot' + n);
-    try {
-      closeSync(openSync(f, 'wx'));
-      lock = f;
-      break;
-    } catch {
-      try {
-        if (Date.now() - statSync(f).mtimeMs > 100e3) rmSync(f, { force: true });
-      } catch {
-        /* уже свободен */
-      }
-    }
-  }
-  if (!lock) {
-    if (i > 400) throw new Error('очередь снимков не двигается');
-    await new Promise(r => setTimeout(r, 300));
-  }
-}
+const free = await slot();
 let b;
 try {
   b = await chromium.launch({
@@ -47,20 +28,17 @@ try {
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: !!a.touch, isMobile: !!a.touch });
   p.on('pageerror', e => console.log('ОШИБКА', e.stack?.slice(0, 900)));
   p.on('console', m => ['error', 'warning'].includes(m.type()) && console.log(m.type(), m.text().slice(0, 700)));
-  await p.route('http://qa.local/**', r => {
-    const u = new URL(r.request().url()).pathname;
-    if (u === '/')
-      return r.fulfill({
-        contentType: 'text/html; charset=utf-8',
-        body: html({ head: `<style>${css}</style>`, script: '<script src="/app.js"></script>' }),
-      });
-    if (u === '/app.js') return r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: js });
-    const f = path.join(ROOT, 'assets', u);
-    return existsSync(f) && statSync(f).isFile() ? r.fulfill({ body: readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
-  });
+  await attach(p, { js, css });
   await p.goto(`http://qa.local/?qa&quality=${a.quality ?? 2}`);
   await p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 60000 });
-  const pairs = v => Object.fromEntries((v ?? '').split(',').filter(Boolean).map(q => q.split('=')).map(([k, n]) => [k, +n]));
+  const pairs = v =>
+    Object.fromEntries(
+      (v ?? '')
+        .split(',')
+        .filter(Boolean)
+        .map(q => q.split('='))
+        .map(([k, n]) => [k, +n]),
+    );
   await p.evaluate(
     ({ env, hud, night }) => {
       const P = window.__hanabi;
@@ -124,5 +102,5 @@ try {
   process.exitCode = 1;
 } finally {
   await b?.close();
-  rmSync(lock, { force: true });
+  free();
 }

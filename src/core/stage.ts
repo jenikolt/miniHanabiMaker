@@ -27,6 +27,9 @@ export class Stage {
   zoom = 1;
   /** Для видов неба на вертикальном экране берём больше высоты, а не ширины. */
   tall = false;
+  /** Сколько пикселей снизу/справа занято панелью шага: середина кадра сдвигается в свободную часть. */
+  pad = { x: 0, y: 0 };
+  private padNow = { x: 0, y: 0 };
   private slow = 0;
   private fast = 0;
   constructor(
@@ -77,7 +80,26 @@ export class Stage {
       half = aspect >= want ? base : Math.min((base * want) / aspect, Math.tan((46 * Math.PI) / 180));
     this.camera.aspect = aspect;
     this.camera.fov = (Math.atan(Math.max(base, half) / this.zoom) * 360) / Math.PI;
+    const { x, y } = this.padNow,
+      w = innerWidth,
+      h = innerHeight;
+    if (x || y) {
+      // свободная часть меньше экрана: чуть расширяем обзор, чтобы предмет не вырос из неё
+      this.camera.fov = (Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * (1 + (0.55 * y) / h)) * 360) / Math.PI;
+      this.camera.setViewOffset(w, h, x / 2, y / 2, w, h);
+      this.camera.aspect = aspect;
+    } else if (this.camera.view?.enabled) this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
+  }
+  /** Плавно ведёт сдвиг кадра к pad. */
+  slide(dt: number) {
+    const n = this.padNow,
+      k = 1 - Math.exp(-dt * 7);
+    if (n.x === this.pad.x && n.y === this.pad.y) return;
+    n.x += (this.pad.x - n.x) * k;
+    n.y += (this.pad.y - n.y) * k;
+    if (Math.abs(this.pad.x - n.x) + Math.abs(this.pad.y - n.y) < 0.6) Object.assign(n, this.pad);
+    this.applyFov();
   }
   /** Подстройка разрешения под видеокарту; ms — среднее время кадра при цели 60 к/с. */
   adapt(ms: number, dt: number) {

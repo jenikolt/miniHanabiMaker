@@ -57,7 +57,16 @@ function stubs() {
   const entities: Entities = {
     pan: { reset() {}, spin() {}, wet() {}, pour: nop, stars() {}, empty: nop, powderAt: () => v(ANCHORS.powders), section() {} },
     bowl: { reset() {}, trays() {}, select() {}, set() {}, hint() {}, pick: () => null, charge: nop, tap() {}, close: nop },
-    ball: { show() {}, turn() {}, strip: () => 0, press: () => 0, state: () => ({ cover: 1, even: 1 }), finish: nop, toShelf: nop, reset() {} },
+    ball: {
+      show() {},
+      turn() {},
+      strip: () => 0,
+      press: () => 0,
+      state: () => ({ cover: 1, even: 1 }),
+      finish: nop,
+      toShelf: nop,
+      reset() {},
+    },
     drying() {},
     shelf() {},
     shelfAt: () => v(ANCHORS.shelf),
@@ -147,11 +156,18 @@ export async function boot(canvas: HTMLCanvasElement) {
   let time = 0,
     nightSpeed = 0.12;
   const input = bindInput(ctx, rig, ui);
+  ui.hooks.pad = (x, y) => Object.assign(stage.pad, { x, y });
+  ui.hooks.photo = () =>
+    new Promise(ok => {
+      draw(0);
+      canvas.toBlob(ok, 'image/jpeg', 0.92);
+    });
   function step(dt: number) {
     time += dt;
     const d = env.nightTo - env.night;
     env.night += Math.sign(d) * Math.min(Math.abs(d), dt * nightSpeed);
     input.update(dt);
+    stage.slide(dt);
     rig.update(dt);
     for (const { name, part } of parts) if (part.update) guard(name, () => part.update!(dt, time));
     spots.update();

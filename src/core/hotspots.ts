@@ -38,14 +38,23 @@ export class Hotspots {
       let vis = on;
       if (on) {
         this.v.copy(s.h.pos).project(camera);
-        vis = this.v.z < 1 && Math.abs(this.v.x) < 1.02 && Math.abs(this.v.y) < 1.02;
+        const marked = !!s.h.marked?.(),
+          back = this.v.z >= 1;
+        vis = !back && Math.abs(this.v.x) < 1.02 && Math.abs(this.v.y) < 1.02;
+        // текущее дело за краем экрана: метка прилипает к ближней стороне
+        if (!vis && marked) {
+          vis = true;
+          const side = back ? -Math.sign(this.v.x) : Math.sign(this.v.x);
+          this.v.x = Math.abs(this.v.x) > 1 || back ? side : this.v.x;
+          this.v.y = back ? -0.1 : Math.max(-0.9, Math.min(0.9, this.v.y));
+        }
         if (vis) {
           const w = innerWidth,
             x = Math.max(30, Math.min(w - 30, ((this.v.x + 1) / 2) * w)),
             y = Math.max(70, Math.min(innerHeight - 96, ((1 - this.v.y) / 2) * innerHeight));
           s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
           s.el.classList.toggle('left', x > w * 0.72);
-          s.el.classList.toggle('mark', !!s.h.marked?.());
+          s.el.classList.toggle('mark', marked);
           const l = typeof s.h.label === 'string' ? s.h.label : s.h.label();
           if (l !== s.label) s.text.textContent = s.label = l;
         }

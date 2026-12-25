@@ -23,7 +23,15 @@ export interface UIRoot extends UI {
   back(on: boolean): void;
   /** Спрятать интерфейс на время залпа (касание вернёт). */
   quiet(on: boolean): void;
-  hooks: { start(fresh: boolean): void; back(): void; started(): boolean };
+  hooks: {
+    start(fresh: boolean): void;
+    back(): void;
+    started(): boolean;
+    /** Место, занятое панелью шага (пиксели справа и снизу): ядро сдвигает кадр. */
+    pad(x: number, y: number): void;
+    /** Кадр в JPEG. */
+    photo(): Promise<Blob | null>;
+  };
 }
 const $ = (id: string) => document.getElementById(id)!;
 const LOAD = ['Просеиваем порошки', 'Варим клейстер', 'Сушим звёзды', 'Режем бумагу', 'Ждём темноты'];
@@ -42,7 +50,7 @@ export function createUI(ctx: Ctx): UIRoot {
       return open;
     },
     settings: { sens: 1, vol: 0.85, music: 0.6, fire: 0.9, ...ctx.save.get<Partial<Settings>>('settings', {}) },
-    hooks: { start() {}, back() {}, started: () => false },
+    hooks: { start() {}, back() {}, started: () => false, pad() {}, photo: async () => null },
     loading(k) {
       ($('loadbar').firstElementChild as HTMLElement).style.transform = `scaleX(${k})`;
       $('loadtext').textContent = LOAD[Math.min(LOAD.length - 1, Math.floor(k * LOAD.length))];
@@ -133,6 +141,7 @@ export function createUI(ctx: Ctx): UIRoot {
       d.className = cls;
       d.replaceChildren(...(b ? [b] : []));
       body.classList.toggle('docked', !!b);
+      measure();
     },
     back(on) {
       $('back').hidden = !on;
@@ -142,6 +151,18 @@ export function createUI(ctx: Ctx): UIRoot {
     },
     openMenu,
   };
+  // высота (или ширина, если панель сбоку) панели шага → сдвиг кадра и подписи
+  const measure = () => {
+    const d = $('dock'),
+      r = d.getBoundingClientRect(),
+      has = !!d.firstElementChild,
+      side = has && r.width < innerWidth * 0.55 && r.height > innerHeight * 0.6;
+    ui.hooks.pad(side ? innerWidth - r.left : 0, has && !side ? innerHeight - r.top : 0);
+    body.style.setProperty('--dock', has && !side ? `${Math.round(innerHeight - r.top)}px` : '0px');
+    body.style.setProperty('--dockx', side ? `${Math.round(innerWidth - r.left)}px` : '0px');
+  };
+  new ResizeObserver(measure).observe($('dock'));
+  addEventListener('resize', measure);
   function refresh() {
     open = stack.length > 0;
     body.classList.toggle('modal', open);

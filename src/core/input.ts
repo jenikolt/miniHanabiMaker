@@ -39,7 +39,16 @@ export function bindInput(ctx: Ctx, rig: Rig, ui: UIRoot) {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (touches.size === 1) {
       const right = e.button === 2;
-      main = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), dist: 0, own: !!ctx.gesture && !right && !rig.moving };
+      main = {
+        id: e.pointerId,
+        x0: e.clientX,
+        y0: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        t0: performance.now(),
+        dist: 0,
+        own: !!ctx.gesture && !right && !rig.moving,
+      };
       if (main.own) ctx.gesture!.down?.(info(e.clientX, e.clientY));
     } else {
       if (main?.own) ctx.gesture?.up?.(info(main.x, main.y));
@@ -84,7 +93,8 @@ export function bindInput(ctx: Ctx, rig: Rig, ui: UIRoot) {
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
   el.addEventListener('contextmenu', e => e.preventDefault());
-  for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) el.addEventListener(n, e => e.preventDefault(), { passive: false });
+  for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick'])
+    el.addEventListener(n, e => e.preventDefault(), { passive: false });
   el.addEventListener(
     'wheel',
     e => {

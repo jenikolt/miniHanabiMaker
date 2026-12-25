@@ -44,7 +44,7 @@ const HOME: AreaId[] = ['workshop', 'yard', 'river', 'far', 'barge', 'bridge'],
   ALL: AreaId[] = ['workshop', 'yard', 'town', 'street', 'hill', 'river', 'barge', 'boat', 'bridge', 'far'];
 export const POSES: Record<PoseId, Pose> = {
   title: { eye: [2.9, 1.55, 2.5], look: [-0.2, 0.95, -2.2], fov: 58, near: 0.05, limit: [0.35, 0.2], show: HOME },
-  room: { eye: [1.7, 1.55, 2.3], look: [-0.5, 0.8, -1.4], fov: 64, near: 0.05, limit: [1.7, 0.6], show: HOME },
+  room: { eye: [0.55, 1.66, 2.72], look: [-0.05, 0.62, -1.5], fov: 62, near: 0.05, limit: [1.7, 0.6], show: HOME },
   /** Накатка: сидим перед вращающимся тазом, порошки справа. */
   pan: { eye: [-2.55, 0.95, 0.75], look: [-2.55, 0.12, -0.35], fov: 56, near: 0.04, limit: [0.35, 0.25], show: HOME },
   /** Сушка: поддоны на солнце на веранде. */
@@ -54,16 +54,44 @@ export const POSES: Record<PoseId, Pose> = {
   /** Оклейка: готовый шар на соломенном кольце, миска клея, полосы бумаги. */
   paste: { eye: [2.75, 1.02, 0.55], look: [2.75, 0.56, -0.1], fov: 50, near: 0.03, limit: [0.3, 0.2], show: HOME },
   shelf: { eye: [2.1, 1.35, 1.35], look: [3.7, 1.3, 1.35], fov: 56, near: 0.05, limit: [0.5, 0.35], show: HOME },
-  /** Письма с заказами на низком столике у южной стены. */
-  desk: { eye: [0.2, 1.1, 1.75], look: [0.2, 0.36, 2.55], fov: 52, near: 0.04, limit: [0.35, 0.25], show: HOME },
+  /** Письма с заказами: низкий столик посреди комнаты, у границы дома. */
+  desk: { eye: [-0.55, 1.1, 1.5], look: [-0.55, 0.36, 0.55], fov: 52, near: 0.04, limit: [0.35, 0.25], show: HOME },
   /** Из глубины комнаты: кот на веранде в рамке сёдзи, река и небо. */
   window: { eye: [0.75, 0.95, -1.4], look: [0.7, 1.95, -5.4], fov: 62, near: 0.05, limit: [0.6, 0.4], show: HOME },
-  street: { eye: [-46, 0.42, -9.6], look: [-30, 7.5, -45], fov: 66, near: 0.08, limit: [1.0, 0.45], show: ['street', 'yard', 'river', 'far', 'barge', 'bridge', 'town'] },
+  street: {
+    eye: [-46, 0.42, -9.6],
+    look: [-30, 7.5, -45],
+    fov: 66,
+    near: 0.08,
+    limit: [1.0, 0.45],
+    show: ['street', 'yard', 'river', 'far', 'barge', 'bridge', 'town'],
+  },
   hill: { eye: [84.5, 26.6, 51.5], look: [58, 37, -30], fov: 50, near: 0.15, limit: [0.6, 0.35], show: ALL },
   roofs: { eye: [-38, 33, 92], look: [-14, 36, -60], fov: 54, near: 0.4, limit: [0.7, 0.35], show: ALL },
-  bridge: { eye: [126.5, 6.4, -96], look: [60, 30, -156], fov: 66, near: 0.08, limit: [0.9, 0.45], show: ['bridge', 'river', 'far', 'barge', 'boat', 'street', 'yard', 'town', 'hill'] },
-  boat: { eye: [62.5, -1.75, -82.5], look: [38, 15, -132.5], fov: 70, near: 0.05, limit: [0.8, 0.5], show: ['boat', 'river', 'far', 'barge', 'bridge', 'yard', 'street', 'town'] },
-  barge: { eye: [-6.2, -1.45, -207.2], look: [-1.5, 6, -210.4], fov: 74, near: 0.05, limit: [0.9, 0.75], show: ['barge', 'river', 'far', 'bridge', 'boat', 'yard', 'street', 'town'] },
+  bridge: {
+    eye: [126.5, 6.4, -96],
+    look: [60, 30, -156],
+    fov: 66,
+    near: 0.08,
+    limit: [0.9, 0.45],
+    show: ['bridge', 'river', 'far', 'barge', 'boat', 'street', 'yard', 'town', 'hill'],
+  },
+  boat: {
+    eye: [62.5, -1.75, -82.5],
+    look: [38, 15, -132.5],
+    fov: 70,
+    near: 0.05,
+    limit: [0.8, 0.5],
+    show: ['boat', 'river', 'far', 'barge', 'bridge', 'yard', 'street', 'town'],
+  },
+  barge: {
+    eye: [-6.2, -1.45, -207.2],
+    look: [-1.5, 6, -210.4],
+    fov: 74,
+    near: 0.05,
+    limit: [0.9, 0.75],
+    show: ['barge', 'river', 'far', 'bridge', 'boat', 'yard', 'street', 'town'],
+  },
 };
 export const VIEW_IDS: ViewId[] = ['window', 'street', 'hill', 'roofs', 'bridge', 'boat', 'barge'];
 /** Места подвижных вещей: аниматор ставит сюда устройства, декоратор ставит столы под них. */
@@ -90,7 +118,7 @@ export const ANCHORS = {
   /** Кот: днём на циновке у стола, к вечеру на веранде в проёме. */
   catDay: [0.35, 0, -1.5],
   catWindow: [0.05, 0, -3.65],
-  letters: [0.2, 0.36, 2.5],
+  letters: [-0.55, 0.36, 0.55],
   /** Лампа под потолком в закрытом плафоне. */
   lamp: [1.6, 1.95, -0.1],
   couple: [79.5, 24, 41.5],

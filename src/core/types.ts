@@ -28,18 +28,83 @@ export interface Quality {
 }
 export type MatName =
   // дерево и постройка
-  | 'cedar' | 'cedarDark' | 'cypress' | 'plank' | 'beam' | 'bamboo' | 'bambooGreen' | 'plasterWall' | 'earthFloor' | 'tatami' | 'tatamiEdge' | 'shoji' | 'thatch'
-  | 'roofTile' | 'roofRidge' | 'stoneWall' | 'pavingStone' | 'gravel' | 'ground' | 'grass' | 'moss' | 'bark' | 'leaf' | 'leafDark' | 'susuki' | 'pine'
+  | 'cedar'
+  | 'cedarDark'
+  | 'cypress'
+  | 'plank'
+  | 'beam'
+  | 'bamboo'
+  | 'bambooGreen'
+  | 'plasterWall'
+  | 'earthFloor'
+  | 'tatami'
+  | 'tatamiEdge'
+  | 'shoji'
+  | 'thatch'
+  | 'roofTile'
+  | 'roofRidge'
+  | 'stoneWall'
+  | 'pavingStone'
+  | 'gravel'
+  | 'ground'
+  | 'grass'
+  | 'moss'
+  | 'bark'
+  | 'leaf'
+  | 'leafDark'
+  | 'susuki'
+  | 'pine'
   // металл, керамика, лак
-  | 'copper' | 'iron' | 'steel' | 'brass' | 'ceramicWhite' | 'ceramicBlue' | 'ceramicBrown' | 'lacquerRed' | 'lacquerBlack' | 'tin'
+  | 'copper'
+  | 'iron'
+  | 'steel'
+  | 'brass'
+  | 'ceramicWhite'
+  | 'ceramicBlue'
+  | 'ceramicBrown'
+  | 'lacquerRed'
+  | 'lacquerBlack'
+  | 'tin'
   // бумага, ткань, шнур
-  | 'paperKraft' | 'paperWashi' | 'paperNews' | 'paperShell' | 'paste' | 'rope' | 'straw' | 'clothIndigo' | 'clothRed' | 'clothWhite' | 'clothGrey' | 'zabuton'
+  | 'paperKraft'
+  | 'paperWashi'
+  | 'paperNews'
+  | 'paperShell'
+  | 'paste'
+  | 'rope'
+  | 'straw'
+  | 'clothIndigo'
+  | 'clothRed'
+  | 'clothWhite'
+  | 'clothGrey'
+  | 'zabuton'
   // люди и звери (силуэты и ближние фигуры)
-  | 'skin' | 'hair' | 'yukataA' | 'yukataB' | 'yukataC' | 'yukataD' | 'catWhite' | 'catBlack' | 'catGinger' | 'catEye'
+  | 'skin'
+  | 'hair'
+  | 'yukataA'
+  | 'yukataB'
+  | 'yukataC'
+  | 'yukataD'
+  | 'catWhite'
+  | 'catBlack'
+  | 'catGinger'
+  | 'catEye'
   // прочее
-  | 'charge' | 'glass' | 'glassFrost' | 'mortar' | 'sandbag' | 'rubber' | 'hullWood' | 'foodA' | 'foodB'
+  | 'charge'
+  | 'glass'
+  | 'glassFrost'
+  | 'mortar'
+  | 'sandbag'
+  | 'rubber'
+  | 'hullWood'
+  | 'foodA'
+  | 'foodB'
   // светящееся (яркость следует за env.lamp или env.lanterns)
-  | 'glowLamp' | 'glowLantern' | 'glowLanternRed' | 'glowWindow' | 'ember';
+  | 'glowLamp'
+  | 'glowLantern'
+  | 'glowLanternRed'
+  | 'glowWindow'
+  | 'ember';
 export interface Mats {
   /** Общий материал. Не изменять, нужна особая версия — clone() (отблески залпа в клоне сохраняются). */
   get(name: MatName): THREE.Material;
@@ -171,7 +236,10 @@ export interface Fire {
   /** Всегда GLOWS штук, заранее созданы; отсортированы: [0] самое яркое. */
   glows: Glow[];
   /** Подъём шара и раскрытие. facing — точка, к которой обращён рисунок (обычно камера). Обещание burst — момент раскрытия, done — всё погасло. */
-  launch(o: { shell: Shell; from?: THREE.Vector3; apex?: THREE.Vector3; radius?: number; facing?: THREE.Vector3; rise?: number }): { burst: Promise<void>; done: Promise<void> };
+  launch(o: { shell: Shell; from?: THREE.Vector3; apex?: THREE.Vector3; radius?: number; facing?: THREE.Vector3; rise?: number }): {
+    burst: Promise<void>;
+    done: Promise<void>;
+  };
   /** Готовые связки для финала. x — сдвиг вдоль реки, sec — длительность. */
   starmine(id: StarmineId, o?: { x?: number; sec?: number; color?: ColorId; color2?: ColorId; power?: number }): Promise<void>;
   /** Тёплый огонёк фитиля и вспышка у мортиры. */
@@ -183,17 +251,48 @@ export interface Fire {
 export const GLOWS = 4;
 export type SoundName =
   // накатка
-  | 'powder' | 'brush' | 'starsPour' | 'layerDone'
+  | 'powder'
+  | 'brush'
+  | 'starsPour'
+  | 'layerDone'
   // укладка
-  | 'starPut' | 'starTake' | 'traySelect' | 'charge' | 'tap' | 'close'
+  | 'starPut'
+  | 'starTake'
+  | 'traySelect'
+  | 'charge'
+  | 'tap'
+  | 'close'
   // оклейка
-  | 'paste' | 'strip' | 'press' | 'cord' | 'brushWrite' | 'shelfPut'
+  | 'paste'
+  | 'strip'
+  | 'press'
+  | 'cord'
+  | 'brushWrite'
+  | 'shelfPut'
   // комната
-  | 'cat' | 'purr' | 'letter' | 'step' | 'shoji' | 'windChime' | 'bell' | 'kettle' | 'lampOff'
+  | 'cat'
+  | 'purr'
+  | 'letter'
+  | 'step'
+  | 'shoji'
+  | 'windChime'
+  | 'bell'
+  | 'kettle'
+  | 'lampOff'
   // река и праздник
-  | 'match' | 'fuse' | 'crowdOoh' | 'crowdCheer' | 'applause' | 'tamaya'
+  | 'match'
+  | 'fuse'
+  | 'crowdOoh'
+  | 'crowdCheer'
+  | 'applause'
+  | 'tamaya'
   // интерфейс
-  | 'click' | 'open' | 'back' | 'good' | 'done' | 'stamp';
+  | 'click'
+  | 'open'
+  | 'back'
+  | 'good'
+  | 'done'
+  | 'stamp';
 export type LoopName = 'pan' | 'panStars' | 'purrLoop' | 'fuseLoop';
 export interface AudioApi {
   /** По первому касанию: iOS. */

@@ -42,7 +42,10 @@ export class Rig implements IRig {
   }
   /** Поворот ещё не успокоился: кадры нужны плавные. */
   get turning() {
-    return Math.abs(this.aim.yaw - this.yaw) + Math.abs(this.aim.pitch - this.pitch) + Math.abs(this.zoomTo - this.stage.zoom) > 1e-3 || this.jolt > 0.01;
+    return (
+      Math.abs(this.aim.yaw - this.yaw) + Math.abs(this.aim.pitch - this.pitch) + Math.abs(this.zoomTo - this.stage.zoom) > 1e-3 ||
+      this.jolt > 0.01
+    );
   }
   private angles(p: PoseId) {
     const { eye, look } = POSES[p],
