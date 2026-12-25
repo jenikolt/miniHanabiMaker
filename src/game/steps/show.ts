@@ -25,12 +25,17 @@ export function showStep(g: Game): Step & { finale(): void } {
     live = false,
     firing = false,
     show: { cues: Cue[]; i: number; t: number; ends: number } | null = null,
+    climb = 0,
     drag = 0;
+  ctx.events.on('lift', () => {
+    if (climb < -6 || climb === 0) climb = 1.9;
+  });
   const shells = () => g.save.shells,
     crowd = () => ['street', 'bridge', 'boat', 'roofs'].includes(view);
   const look = async (v: ViewId, instant = false) => {
     if (v === view && ctx.rig.pose === v) return;
     view = v;
+    climb = 0;
     ctx.audio.play('step');
     ctx.entities.cat.go(v === 'window' ? 'window' : 'window');
     await ctx.rig.go(v, { instant });
@@ -201,7 +206,8 @@ export function showStep(g: Game): Step & { finale(): void } {
       .sort((a, b) => a.t - b.t);
     ui.dock(null);
     document.body.classList.add('busy');
-    await g.say('finale.before');
+    g.say('finale.before');
+    await g.wait(3.2);
     if (!live) return;
     show = { cues, i: 0, t: 0, ends: (cues[cues.length - 1]?.t ?? 60) + 9 };
     ctx.audio.music('show');
@@ -297,6 +303,11 @@ export function showStep(g: Game): Step & { finale(): void } {
       return firing;
     },
     update(dt) {
+      // у мортир камера провожает шар вверх
+      if (view === 'barge' && ctx.rig.pose === 'barge' && climb > 0) {
+        climb -= dt;
+        ctx.rig.look(0, dt * 0.27);
+      }
       if (!show) return;
       show.t += dt;
       while (show && show.i < show.cues.length && show.cues[show.i].t <= show.t) cue(show.cues[show.i++]);

@@ -86,10 +86,10 @@ export const POSES: Record<PoseId, Pose> = {
   },
   barge: {
     eye: [-6.2, -1.45, -207.2],
-    look: [-1.5, 6, -210.4],
-    fov: 74,
+    look: [-1.5, 3.2, -210.4],
+    fov: 76,
     near: 0.05,
-    limit: [0.9, 0.75],
+    limit: [0.9, 0.95],
     show: ['barge', 'river', 'far', 'bridge', 'boat', 'yard', 'street', 'town'],
   },
 };
