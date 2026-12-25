@@ -1,105 +1,75 @@
 // Дальний берег: слои гор в дымке, посёлок с огоньками, рощи, храмовые ворота у воды, островок с соснами.
 import * as THREE from 'three';
-import type { Ctx, Part } from '../core/types';
+import type { Ctx } from '../core/types';
 import { BRIDGE, Y } from '../core/layout';
 import { ISLET, groundY, noise, seeded } from './ground';
-import { Kit, type P3 } from './kit';
+import { Kit, type P3, tinted } from './kit';
 import { palette } from './house';
 import { roof } from './roof';
 import { stone } from './stones';
 import { bushes, treeSet } from './trees';
 
-/** Цвет слоёв от ближнего к дальнему: день, закат, ночь. Верх силуэта и дымка у подножия. */
-const TONES: Record<'day' | 'dusk' | 'night', [top: number, foot: number][]> = {
-  day: [
-    [0x4f6b62, 0x7f9a98],
-    [0x6b8790, 0x9db7bf],
-    [0x8ea9b8, 0xb9cfd8],
-  ],
-  dusk: [
-    [0x33303f, 0x6d5057],
-    [0x51455c, 0x9a6c68],
-    [0x7a6079, 0xcb8d74],
-  ],
-  night: [
-    [0x070a12, 0x0e1420],
-    [0x0b101c, 0x151d2e],
-    [0x111828, 0x1c263a],
-  ],
-};
-export function createFar(ctx: Ctx): Part {
+export function createFar(ctx: Ctx) {
   const g = ctx.group('far');
   village(ctx, g);
   islet(ctx, g);
-  return mountains(ctx, g);
+  mountains(ctx, g);
 }
 
-function mountains(ctx: Ctx, g: THREE.Group): Part {
-  const layers = [
-      { r: 560, h: 74, amp: 34, f: 0.0072, seed: 3 },
-      { r: 980, h: 150, amp: 85, f: 0.0042, seed: 17 },
-      { r: 1700, h: 285, amp: 190, f: 0.0026, seed: 41 },
-    ],
-    items = layers.map((l, n) => {
-      // дуга вокруг мира: север подробно, по бокам ниже; центр дуги у мастерской
-      const seg = 200,
-        pos: number[] = [],
-        k: number[] = [],
-        idx: number[] = [];
-      for (let i = 0; i <= seg; i++) {
-        const a = -Math.PI * 1.12 + (Math.PI * 2.24 * i) / seg,
-          x = Math.sin(a) * l.r,
-          z = -Math.cos(a) * l.r - 60,
-          s = a * l.r,
-          side = 0.55 + 0.45 * Math.cos(a) ** 2,
-          ridge = Math.abs(noise(s * l.f * 2.1 + l.seed, 7)),
+/** Три гряды дугой вокруг мира: рельеф с гребнями и оврагами, дымку и ночной цвет даёт общий материал. */
+function mountains(ctx: Ctx, g: THREE.Group) {
+  const mat = tinted(ctx, 'moss');
+  [
+    { r: 600, h: 88, amp: 46, f: 0.0075, seed: 3, deep: 190, c: [0.42, 0.56, 0.44] },
+    { r: 1000, h: 165, amp: 105, f: 0.0043, seed: 17, deep: 300, c: [0.4, 0.55, 0.52] },
+    { r: 1700, h: 300, amp: 215, f: 0.0025, seed: 41, deep: 480, c: [0.42, 0.55, 0.62] },
+  ].forEach((l, n) => {
+    const seg = 230,
+      rows = 7,
+      pos: number[] = [],
+      uv: number[] = [],
+      col: number[] = [],
+      idx: number[] = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = -Math.PI + (Math.PI * 2 * i) / seg,
+        s = i === seg ? -Math.PI * l.r : a * l.r, // концы дуги сходятся на юге, за спиной
+        side = 0.5 + 0.5 * Math.cos(a) ** 2,
+        top =
+          side *
+          (l.h +
+            l.amp * noise(s * l.f + l.seed, 1) +
+            l.amp * 0.3 * noise(s * l.f * 2.6 + l.seed, 7) +
+            l.amp * 0.12 * noise(s * l.f * 7, 4));
+      for (let j = 0; j <= rows; j++) {
+        const t = j / rows,
+          // отроги: соседние столбцы выдвинуты вперёд или назад сильнее у подножия
+          spur =
+            (noise(s * l.f * 5 + l.seed, 11 + t * 0.7) * 0.6 + noise(s * l.f * 12, 5 + t * 1.5) * 0.3) * l.deep * 0.34 * (1 - t * 0.55),
+          R = l.r - l.deep * (1 - t) * 0.6 + spur,
           y =
-            side *
-            (l.h +
-              l.amp * noise(s * l.f + l.seed, 1) +
-              l.amp * 0.5 * (0.5 - ridge) +
-              l.amp * 0.12 * noise(s * l.f * 7, 3) +
-              2.2 * (n ? 0 : noise(s * 0.12, 9)));
-        pos.push(x, -8, z, x, Math.max(6, y), z);
-        k.push(0, 1);
-        if (i < seg) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+            -8 +
+            (Math.max(8, top) + 8) * t ** 1.12 * (1 + 0.05 * noise(s * l.f * 14, t * 5) + (j === rows ? 0.05 * noise(s * l.f * 26, 2) : 0));
+        pos.push(Math.sin(a) * R, y, -Math.cos(a) * R - 60);
+        uv.push(s * 0.02, y * 0.02);
+        const q = 0.85 + 0.3 * noise(s * l.f * 9, t * 6) - 0.12 * (1 - t);
+        col.push(l.c[0] * q, l.c[1] * q, l.c[2] * q);
+        if (i < seg && j < rows) {
+          const p = i * (rows + 1) + j,
+            e = p + rows + 1;
+          idx.push(p, e, e + 1, p, e + 1, p + 1);
+        }
       }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('k', new THREE.Float32BufferAttribute(k, 1));
-      geo.setIndex(idx);
-      const mat = new THREE.ShaderMaterial({
-        uniforms: { top: { value: new THREE.Color() }, foot: { value: new THREE.Color() } },
-        vertexShader:
-          'attribute float k; varying float h; void main(){ h=k; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-        fragmentShader: 'uniform vec3 top,foot; varying float h; void main(){ gl_FragColor=vec4(mix(foot,top,smoothstep(.0,.9,h)),1.); }',
-        side: THREE.DoubleSide,
-      });
-      const m = new THREE.Mesh(geo, mat);
-      m.name = 'горы' + n;
-      m.renderOrder = -5 - n;
-      m.frustumCulled = false;
-      g.add(m);
-      return mat;
-    }),
-    col = (hex: number) => new THREE.Color(hex),
-    pal = Object.fromEntries(Object.entries(TONES).map(([n, l]) => [n, l.map(([a, b]) => [col(a), col(b)])])) as Record<
-      string,
-      THREE.Color[][]
-    >;
-  let last = -1;
-  return {
-    update() {
-      const n = ctx.env.night;
-      if (Math.abs(n - last) < 0.002) return;
-      last = n;
-      const [a, b, t] = n < 0.5 ? ['day', 'dusk', n * 2] : ['dusk', 'night', n * 2 - 1];
-      items.forEach((m, i) => {
-        m.uniforms.top.value.lerpColors(pal[a as string][i][0], pal[b as string][i][0], t as number);
-        m.uniforms.foot.value.lerpColors(pal[a as string][i][1], pal[b as string][i][1], t as number);
-      });
-    },
-  };
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.name = 'горы' + n;
+    g.add(m);
+  });
 }
 
 function village(ctx: Ctx, g: THREE.Group) {
@@ -159,8 +129,8 @@ function village(ctx: Ctx, g: THREE.Group) {
   k.done('дальний берег');
 
   const trees: [number, number, number, number][] = [],
-    pines: typeof trees = [],
-    cedars: typeof trees = [];
+    cedars: typeof trees = [],
+    trees2: typeof trees = [];
   for (let i = 0; i < 95; i++) {
     const x = -340 + i * 7.2 + 5 * noise(i * 2.7, 1),
       z = -322 - 16 * r();
@@ -172,10 +142,16 @@ function village(ctx: Ctx, g: THREE.Group) {
   }
   // роща криптомерий вокруг святилища у дальней воды
   for (let i = 0; i < 34; i++) cedars.push([-118 + (r() - 0.5) * 52, -296 - r() * 26, 1.35 + r() * 0.9, r() * 6]);
-  for (let i = 0; i < 60; i++) cedars.push([-360 + i * 12.5 + 6 * noise(i, 9), -352 - r() * 50, 1.5 + r() * 1.1, r() * 6]);
-  treeSet(ctx, g, 'round', trees, 83, { det: 1 });
+  const wood: typeof trees = [];
+  for (let i = 0; i < 520; i++) {
+    const x = -420 + r() * 860,
+      z = -336 - 130 * r() ** 0.8;
+    (r() < 0.35 ? wood : trees2).push([x, z, 1.7 + r() * 1.5, r() * 6]);
+  }
+  treeSet(ctx, g, 'round', trees, 83, { det: 0 });
   treeSet(ctx, g, 'cedar', cedars, 84, { det: 1 });
-  treeSet(ctx, g, 'pine', pines, 85, { det: 1 });
+  treeSet(ctx, g, 'round', trees2, 87, { det: 0 });
+  treeSet(ctx, g, 'cedar', wood, 85, { det: 0 });
   const t = new Kit(ctx, g, 86);
   t.cast = false;
   torii(t, ctx, -118, groundY(-118, -281), -281, 1.7, 0);

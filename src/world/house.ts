@@ -20,7 +20,7 @@ export const palette = (ctx: Ctx): Palette => ({
 /** Оттенки черепицы (серо-синяя ибуси, тёмная, рыжеватая) и штукатурки. */
 const TILES: P3[] = [
     [1, 1, 1],
-    [0.8, 0.84, 0.92],
+    [0.82, 0.83, 0.85],
     [1.12, 1.1, 1.08],
     [0.68, 0.7, 0.74],
     [1.2, 0.98, 0.82],
@@ -54,16 +54,31 @@ function windowAt(
   const x1 = x + w,
     y1 = y + h,
     f = 0.07;
+  if (detail === 1 || detail === 2) {
+    // рама одной коробкой позади стекла, крест переплёта поверх
+    k.box('beam', x - f, y - f, z, x1 + f, y1 + f, z + 0.05, '-z');
+    z += 0.045;
+  }
   if (lit) k.quad('glowWindow', [x, y, z + 0.015], [x1, y, z + 0.015], [x1, y1, z + 0.015], [x, y1, z + 0.015]);
   else k.quad('cedar', [x, y, z + 0.015], [x1, y, z + 0.015], [x1, y1, z + 0.015], [x, y1, z + 0.015]);
   if (!detail) return;
+  if (detail < 3) {
+    if (detail === 2)
+      k.quad(
+        'beam',
+        [x + w / 2 - 0.03, y, z + 0.022],
+        [x + w / 2 + 0.03, y, z + 0.022],
+        [x + w / 2 + 0.03, y1, z + 0.022],
+        [x + w / 2 - 0.03, y1, z + 0.022],
+      );
+    return;
+  }
   k.box('beam', x - f, y - f, z, x, y1 + f, z + 0.07, '-z-x');
   k.box('beam', x1, y - f, z, x1 + f, y1 + f, z + 0.07, '-z+x');
   k.box('beam', x, y1, z, x1, y1 + f, z + 0.09, '-z-x+x');
   k.box('beam', x, y - f, z, x1, y, z + 0.09, '-z-x+x');
-  if (detail < 2) return;
-  const n = bars === 'slats' ? Math.round(w / 0.13) : bars === 'shop' ? Math.round(w / 0.45) : Math.max(2, Math.round(w / 0.42)),
-    t = bars === 'slats' ? 0.035 : 0.028;
+  const n = bars === 'slats' ? Math.round(w / 0.16) : bars === 'shop' ? Math.round(w / 0.45) : Math.max(2, Math.round(w / 0.42)),
+    t = bars === 'slats' ? 0.04 : 0.028;
   for (let i = 1; i < n; i++) {
     const u = x + (w * i) / n;
     k.box('beam', u - t / 2, y, z + 0.02, u + t / 2, y1, z + 0.05, '-z-y+y');
@@ -94,9 +109,9 @@ function facade(
     else if (o.shop) windowAt(k, x + 0.12, y + 0.5, z, b - 0.24, 1.55, lit, o.detail, r() < 0.5 ? 'slats' : 'shop');
     else if (r() < 0.78)
       windowAt(k, x + 0.28, y + 0.85, z, b - 0.56, Math.min(1.15, h - 1.35), lit, o.detail, r() < 0.4 ? 'slats' : 'grid');
-    if (o.detail === 2) k.box('beam', x - 0.055, y, z, x + 0.055, y + h, z + 0.035, '-z-y+y');
+    if (o.detail >= 2) k.box('beam', x - 0.055, y, z, x + 0.055, y + h, z + 0.035, '-z-y+y');
   }
-  if (o.detail === 2) k.box('beam', w / 2 - 0.055, y, z, w / 2 + 0.055, y + h, z + 0.035, '-z-y+y');
+  if (o.detail >= 2) k.box('beam', w / 2 - 0.055, y, z, w / 2 + 0.055, y + h, z + 0.035, '-z-y+y');
 }
 /** Поставить дом. Набор k общий для квартала. */
 export function buildHouse(k: Kit, h: House, p: Palette) {
@@ -124,8 +139,8 @@ export function buildHouse(k: Kit, h: House, p: Palette) {
     k.at(h.x, h.y, h.z, h.yaw);
   } else {
     if (det) k.box(p.boards, -x - 0.03, 0, -z - 0.03, x + 0.03, r() < 0.5 ? 0.8 : 1.15, z + 0.03, h.street ? '-y+z' : '-y');
-    facade(k, r, w - 0.1, 0, z + 0.032, f1, { lit: h.lit, detail: det, shop: h.street, door: true });
-    if (h.floors === 2) facade(k, r, w - 0.1, f1 + 0.15, z, top - f1 - 0.15, { lit: h.lit, detail: det });
+    facade(k, r, w - 0.1, 0, z + 0.032, f1, { lit: h.lit, detail: h.street ? 3 : det, shop: h.street, door: true });
+    if (h.floors === 2) facade(k, r, w - 0.1, f1 + 0.15, z, top - f1 - 0.15, { lit: h.lit, detail: h.street ? 3 : det });
     k.at(h.x, h.y, h.z, h.yaw + Math.PI);
     facade(k, r, w - 0.1, 0, z + 0.032, f1, { lit: h.lit * 0.8, detail: Math.min(det, 1) });
     if (h.floors === 2) facade(k, r, w - 0.1, f1 + 0.15, z, top - f1 - 0.15, { lit: h.lit * 0.8, detail: Math.min(det, 1) });
@@ -142,7 +157,7 @@ export function buildHouse(k: Kit, h: House, p: Palette) {
     for (const s of h.street ? [1] : [1, -1]) {
       k.at(h.x, h.y, h.z, h.yaw + (s < 0 ? Math.PI : 0));
       k.tint = tile;
-      pent(k, p, -x - 0.25, x + 0.25, f1 + 0.42, f1 - 0.02, z, z + (s > 0 ? 1.15 : 0.8), det);
+      pent(k, p, -x - 0.25, x + 0.25, f1 + 0.42, f1 - 0.02, z, z + (s > 0 ? 1.15 : 0.8));
     }
     k.at(h.x, h.y, h.z, h.yaw);
   }
@@ -155,7 +170,7 @@ export function buildHouse(k: Kit, h: House, p: Palette) {
   k.tint = [1, 1, 1];
 }
 /** Односкатный навес от стены z0 (высота y0) к краю z1 (y1). */
-export function pent(k: Kit, p: Palette, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, det: number) {
+export function pent(k: Kit, p: Palette, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) {
   const len = Math.hypot(z1 - z0, y0 - y1);
   k.quad(p.tile, [x0, y1, z1], [x1, y1, z1], [x1, y0, z0], [x0, y0, z0], {
     uv: [
@@ -169,9 +184,4 @@ export function pent(k: Kit, p: Palette, x0: number, x1: number, y0: number, y1:
   k.quad('roofRidge', [x0, y1 - 0.1, z1], [x1, y1 - 0.1, z1], [x1, y1, z1], [x0, y1, z1]);
   for (const s of [x0, x1]) k.bar('roofRidge', [s, y1 + 0.02, z1], [s, y0 + 0.02, z0], 0.14, 0.2);
   k.box('roofRidge', x0, y0 - 0.05, z0, x1, y0 + 0.13, z0 + 0.12, '-z-y');
-  if (det === 2)
-    for (let i = 0, n = Math.floor((x1 - x0) / 0.3); i < n; i++) {
-      const u = x0 + ((i + 0.5) * (x1 - x0)) / n;
-      k.rod(p.tile, [u, y1, z1 + 0.04], [u, y0, z0], 0.06, 0.06, 3, { half: true, caps: false });
-    }
 }

@@ -81,7 +81,10 @@ export function createRoom(ctx: Ctx) {
     floor = Y.doma,
     /** Стена в своих осях: u вдоль, z — внутрь комнаты. */
     face = (rects: Rect[]) => {
-      for (const [a, b, c, d] of rects) k.quad('plasterWall', [a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0], { u0: a, v0: c });
+      for (const [a, b, c0, d] of rects) {
+        const c = c0 === floor ? c0 - 0.2 : c0; // край уходит под пол, чтобы в стык не светило
+        k.quad('plasterWall', [a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0], { u0: a, v0: c });
+      }
     },
     post = (u: number, y0: number, y1: number, w = 0.12) => k.box('beam', u - w / 2, y0, -0.05, u + w / 2, y1, 0.035, '-z-y+y'),
     rail = (a: number, b: number, y: number, h = 0.1, out = 0.03) => k.box('beam', a, y, -0.05, b, y + h, out, '-z');
@@ -166,13 +169,12 @@ function roofInside(k: Kit) {
   for (const s of [-1, 1])
     for (let i = 0; i < 9; i++) {
       const a = (s * z1 * i) / 9,
-        b = (s * z1 * (i + 1)) / 9,
-        lip = 0.006 * (i % 2);
+        b = (s * z1 * (i + 1)) / 9;
       const p: P3[] = [
-        [x0, y(a) - lip, a],
-        [x1, y(a) - lip, a],
-        [x1, y(b) - lip, b],
-        [x0, y(b) - lip, b],
+        [x0, y(a), a],
+        [x1, y(a), a],
+        [x1, y(b), b],
+        [x0, y(b), b],
       ];
       s > 0
         ? k.quad('cedar', p[0], p[1], p[2], p[3], { u0: i * 0.7, v0: i * 0.37 })

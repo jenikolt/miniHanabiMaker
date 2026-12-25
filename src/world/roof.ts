@@ -1,4 +1,4 @@
-// Кровли: скаты с прогибом и поднятыми углами, ряды полукруглой черепицы, гребни, ребра и концевые плитки-онигавара.
+// Кровли: скаты с прогибом и поднятыми углами, гребни, ребра и концевые плитки-онигавара.
 import type * as THREE from 'three';
 import type { MatName } from '../core/types';
 import { type Kit, type P3, add } from './kit';
@@ -25,14 +25,12 @@ export interface RoofSpec {
   /** Вынос щипца. */
   gover?: number;
   pitch: number;
-  /** 2 — ряды черепицы настоящей формой, 1 — рёбра и толщина, 0 — только скаты. */
+  /** 2 — онигавара и валики рёбер, 1 — рёбра и толщина, 0 — только скаты. */
   detail: 0 | 1 | 2;
   /** Прогиб ската, м. */
   sag?: number;
   /** Подъём углов, м (храмы). */
   lift?: number;
-  /** Шаг рядов черепицы. */
-  step?: number;
 }
 interface Face {
   o: P3;
@@ -92,23 +90,6 @@ function face(k: Kit, f: Face, q: RoofSpec, m: RoofLook) {
         k.quad(m.wood, b2, a2, d2, c2);
       }
     }
-  if (q.detail === 2) {
-    const step = q.step ?? 0.3,
-      n = Math.floor(f.W / step),
-      pad = (f.W - (n - 1) * step) / 2;
-    for (let i = 0; i < n; i++) {
-      const s = pad + i * step,
-        top = Math.min(1, f.L > 0.01 ? s / f.L : 1, f.R > 0.01 ? (f.W - s) / f.R : 1);
-      if (top < 0.06) continue;
-      const seg = Math.max(1, Math.round(nt * top));
-      let p = add(point(f, s, 0, sag, lift), add(f.into, [0, 0, 0], 0), -0.05);
-      for (let j = 1; j <= seg; j++) {
-        const e = point(f, s, (top * j) / seg, sag, lift);
-        k.rod(m.tile, p, e, 0.062, 0.062, 3, { half: true, caps: false });
-        p = e;
-      }
-    }
-  }
 }
 /** Гребень: стопка плоских плиток, сверху валик, по концам — онигавара. */
 function ridge(k: Kit, a: P3, b: P3, h: number, m: RoofLook, detail: number, horn = 0) {

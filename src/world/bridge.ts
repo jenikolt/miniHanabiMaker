@@ -27,13 +27,13 @@ function deck(k: Kit) {
       const w = 0.24 + 0.03 * k.rnd(),
         e = Math.max(ZN, z - w),
         y = bridgeY(z - w / 2) - 0.004 * k.rnd();
-      k.box('plank', X - H + 0.05 * k.rnd(), y - 0.07, e + 0.008, X + H - 0.05 * k.rnd(), y, z, '-y');
+      k.box('hullWood', X - H + 0.05 * k.rnd(), y - 0.07, e + 0.008, X + H - 0.05 * k.rnd(), y, z, '-y');
       z = e;
     } else {
       const e = Math.max(ZN, z - 4),
         a = bridgeY(z),
         b = bridgeY(e);
-      k.quad('plank', [X + H, a, z], [X + H, b, e], [X - H, b, e], [X - H, a, z], {
+      k.quad('hullWood', [X + H, a, z], [X + H, b, e], [X - H, b, e], [X - H, a, z], {
         uv: [
           [H, z],
           [H, e],
@@ -51,7 +51,7 @@ function deck(k: Kit) {
       b = ZS + ((ZN - ZS) * (i + 1)) / n;
     for (const s of [-1, 1]) {
       k.bar('beam', [X + s * (H - 0.12), bridgeY(a) - 0.28, a], [X + s * (H - 0.12), bridgeY(b) - 0.28, b], 0.24, 0.42, false);
-      k.bar('cedarDark', [X + s * (H - 0.16), bridgeY(a) + 0.08, a], [X + s * (H - 0.16), bridgeY(b) + 0.08, b], 0.2, 0.16, false);
+      k.bar('hullWood', [X + s * (H - 0.16), bridgeY(a) + 0.08, a], [X + s * (H - 0.16), bridgeY(b) + 0.08, b], 0.2, 0.16, false);
     }
     k.quad(
       'beam',
@@ -78,27 +78,27 @@ function rails(k: Kit) {
         d = near(z),
         p = at(s, i, 0);
       if (big) {
-        k.box('cedarDark', p[0] - 0.12, p[1] - 0.3, z - 0.12, p[0] + 0.12, p[1] + 1.12, z + 0.12, '-y');
+        k.box('hullWood', p[0] - 0.12, p[1] - 0.3, z - 0.12, p[0] + 0.12, p[1] + 1.12, z + 0.12, '-y');
         k.at(p[0], p[1] + 1.12, z);
         giboshi(k, d ? 14 : 6);
         k.at(0, 0, 0);
-      } else k.box('cedarDark', p[0] - 0.05, p[1], z - 0.05, p[0] + 0.05, p[1] + 0.9, z + 0.05, '-y+y');
+      } else k.box('hullWood', p[0] - 0.05, p[1], z - 0.05, p[0] + 0.05, p[1] + 0.9, z + 0.05, '-y+y');
       if (i === n) break;
       const q = d ? 9 : 5;
-      k.rod('cedarDark', at(s, i, 0.95), at(s, i + 1, 0.95), 0.062, 0.062, q, { caps: false });
-      k.bar('cedarDark', at(s, i, 0.6), at(s, i + 1, 0.6), 0.06, 0.1, false);
-      k.bar('cedarDark', at(s, i, 0.3), at(s, i + 1, 0.3), 0.06, 0.1, false);
+      k.rod('hullWood', at(s, i, 0.95), at(s, i + 1, 0.95), 0.062, 0.062, q, { caps: false });
+      k.bar('hullWood', at(s, i, 0.6), at(s, i + 1, 0.6), 0.06, 0.1, false);
+      k.bar('hullWood', at(s, i, 0.3), at(s, i + 1, 0.3), 0.06, 0.1, false);
       if (d)
         for (const u of [0.25, 0.5, 0.75]) {
           const a = at(s, i + u, 0.3);
-          k.box('cedarDark', a[0] - 0.02, a[1], a[2] - 0.03, a[0] + 0.02, a[1] + 0.3, a[2] + 0.03, '-y+y');
+          k.box('hullWood', a[0] - 0.02, a[1], a[2] - 0.03, a[0] + 0.02, a[1] + 0.3, a[2] + 0.03, '-y+y');
         }
     }
 }
 /** Гибоси — медная «луковица» на столбе. */
 export function giboshi(k: Kit, seg: number) {
   k.lathe(
-    'copper',
+    'bronze',
     [
       [0.135, -0.16],
       [0.135, 0.03],

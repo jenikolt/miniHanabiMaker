@@ -20,6 +20,6 @@ export function createWorld(ctx: Ctx): Part {
   createTownWorld(ctx);
   createBridge(ctx);
   createBarge(ctx);
-  const far = createFar(ctx);
-  return { update: (dt, t) => far.update?.(dt, t) };
+  createFar(ctx);
+  return {};
 }

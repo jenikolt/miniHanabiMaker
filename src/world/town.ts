@@ -85,7 +85,7 @@ function temple(ctx: Ctx, k: Kit) {
     }
   k.box('beam', -w / 2 - 0.5, 5.2, -d / 2 - 0.5, w / 2 + 0.5, 5.6, d / 2 + 0.5);
   k.tint = [0.86, 0.9, 0.98];
-  roof(k, { kind: 'irimoya', w, d, y: 5.35, over: 2.6, pitch: 0.66, detail: 2, sag: 0.62, lift: 0.75, step: 0.36 }, look);
+  roof(k, { kind: 'irimoya', w, d, y: 5.35, over: 2.6, pitch: 0.66, detail: 2, sag: 0.62, lift: 0.75 }, look);
   pagoda(k, TEMPLE.x - 7.5, y, TEMPLE.z - 6.5, look);
   // колокольня-сёро
   k.at(TEMPLE.x + 8, y, TEMPLE.z - 7.5, 0.3);
@@ -94,7 +94,7 @@ function temple(ctx: Ctx, k: Kit) {
   k.box('beam', -1.6, 3.8, -1.6, 1.6, 4.05, 1.6);
   k.at(TEMPLE.x + 8, y + 1.9, TEMPLE.z - 7.5);
   k.lathe(
-    'copper',
+    'bronze',
     [
       [0.5, 0],
       [0.47, 0.15],
@@ -144,17 +144,17 @@ function pagoda(k: Kit, x: number, y: number, z: number, look: Parameters<typeof
     const run = w / 2 + o,
       pitch = i === 4 ? 0.62 : 0.4;
     // скат с ребрами; над ним начинается следующий ярус
-    roof(k, { kind: 'hip', w, d: w - 0.02, y: h + H - 0.12, over: o, pitch, detail: 2, sag: 0.3, lift: 0.42, step: 0.34 }, look);
+    roof(k, { kind: 'hip', w, d: w - 0.02, y: h + H - 0.12, over: o, pitch, detail: 2, sag: 0.3, lift: 0.42 }, look);
     h += H - 0.12 + (i === 4 ? run * pitch : (o + 0.32) * pitch);
   }
   // шпиль-сорин с девятью кольцами
-  k.box('copper', -0.45, h - 0.1, -0.45, 0.45, h + 0.4, 0.45);
-  k.rod('copper', [0, h + 0.3, 0], [0, h + 5.4, 0], 0.09, 0.05, 8);
+  k.box('bronze', -0.45, h - 0.1, -0.45, 0.45, h + 0.4, 0.45);
+  k.rod('bronze', [0, h + 0.3, 0], [0, h + 5.4, 0], 0.09, 0.05, 8);
   for (let i = 0; i < 9; i++)
-    k.rod('copper', [0, h + 1.0 + i * 0.36, 0], [0, h + 1.08 + i * 0.36, 0], 0.46 - i * 0.024, 0.46 - i * 0.024, 12);
+    k.rod('bronze', [0, h + 1.0 + i * 0.36, 0], [0, h + 1.08 + i * 0.36, 0], 0.46 - i * 0.024, 0.46 - i * 0.024, 12);
   k.at(x, y + h + 5.3, z);
   k.lathe(
-    'copper',
+    'bronze',
     [
       [0.05, 0],
       [0.18, 0.18],
@@ -192,6 +192,8 @@ function greens(ctx: Ctx) {
     round: [number, number, number, number][] = [],
     pines: typeof round = [],
     cedars: typeof round = [],
+    wood: typeof round = [],
+    wood2: typeof round = [],
     low: [number, number, number][] = [];
   for (let i = 0; i < 900 && round.length < 80; i++) {
     const x = -168 + r() * 226,
@@ -206,14 +208,26 @@ function greens(ctx: Ctx) {
     cedars.push([TEMPLE.x + Math.cos(a) * q, TEMPLE.z + Math.sin(a) * q, 0.75 + r() * 0.35, r() * 6]);
   }
   // лес на южных холмах — тёмный фон города со стороны реки
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 240; i++) {
     const x = -260 + r() * 420,
       z = 128 + r() * 90;
-    cedars.push([x, z, 1.2 + r() * 1.1, r() * 6]);
+    (i % 3 ? wood : wood2).push([x, z, 1.5 + r() * 1.2, r() * 6]);
   }
-  treeSet(ctx, ctx.group('town'), 'round', round, 121, { det: 1 });
+  // деревья в кадре позы roofs стоят близко — им подробная листва
+  const close = (t: (typeof round)[0]) => t[1] > 26 && t[1] < 64 && t[0] > -62 && t[0] < 14;
+  treeSet(
+    ctx,
+    ctx.group('town'),
+    'round',
+    round.filter(t => !close(t)),
+    121,
+    { det: 1 },
+  );
+  treeSet(ctx, ctx.group('town'), 'round', round.filter(close), 129, { det: 2 });
   treeSet(ctx, ctx.group('town'), 'pine', pines, 122, { det: 1 });
   treeSet(ctx, ctx.group('town'), 'cedar', cedars, 123, { det: 1 });
+  treeSet(ctx, ctx.group('town'), 'round', wood, 127, { det: 0 });
+  treeSet(ctx, ctx.group('town'), 'cedar', wood2, 128, { det: 0 });
   // холм: рощи по бокам, середина склона открыта для вида
   const h1: typeof round = [],
     h2: typeof round = [];
@@ -235,7 +249,7 @@ function greens(ctx: Ctx) {
     low.push([x, z, 0.6 + r() * 0.9]);
   }
   treeSet(ctx, ctx.group('hill'), 'round', h1, 124, { det: 1 });
-  treeSet(ctx, ctx.group('hill'), 'pine', h2, 125, { det: 2 });
+  treeSet(ctx, ctx.group('hill'), 'pine', h2, 125, { det: 1 });
   bushes(ctx, ctx.group('hill'), low, 126, 1);
 }
 
@@ -263,7 +277,7 @@ function hillPath(ctx: Ctx) {
         x = ax + (bx - ax) * t + 0.12 * noise(i * 9 + j, 1),
         z = az + (bz - az) * t + 0.12 * noise(i * 9 + j, 5),
         [sx, sz] = slope(x, z);
-      const w = 0.42 + 0.1 * noise(j * 1.3, i);
+      const w = 0.3 + 0.08 * noise(j * 1.3, i);
       stone(k, 'stoneWall', x, groundY(x, z) - 0.17 + 0.1 * Math.min(1, Math.hypot(sx, sz)), z, w, 0.24, w * 0.7, 3, 9, 0.18);
     }
   }

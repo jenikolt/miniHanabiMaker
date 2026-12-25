@@ -26,7 +26,7 @@ export function createShell(ctx: Ctx) {
   k.tint = [0.9, 0.93, 1];
   roof(
     k,
-    { kind: 'gable', w: X1 - X0, d: Z1 - Z0, y: 3.2, over: 0.42, gover: 0.55, pitch: 0.46, detail: 2, sag: 0.1, step: 0.27 },
+    { kind: 'gable', w: X1 - X0, d: Z1 - Z0, y: 3.2, over: 0.42, gover: 0.55, pitch: 0.46, detail: 2, sag: 0.1 },
     { tile: p.tile, ridge: 'roofRidge', wood: 'beam', wall: 'plasterWall' },
   );
   hood(k, p);
@@ -35,7 +35,7 @@ export function createShell(ctx: Ctx) {
   // козырёк над южным входом
   k.at(0, 0, Z1);
   k.tint = [0.9, 0.93, 1];
-  pent(k, p, DOOR.x0 - 0.45, DOOR.x1 + 0.45, 2.55, 2.2, 0, 1.15, 2);
+  pent(k, p, DOOR.x0 - 0.45, DOOR.x1 + 0.45, 2.55, 2.2, 0, 1.15);
   k.at(0, 0, 0);
   for (const x of [DOOR.x0 - 0.3, DOOR.x1 + 0.3]) {
     k.box('beam', x - 0.05, G - 0.1, Z1 + 0.95, x + 0.05, 2.18, Z1 + 1.05, '-y');
@@ -123,7 +123,11 @@ function hood(k: Kit, p: ReturnType<typeof palette>) {
   for (let i = 0; i < 6; i++) {
     const u = HOOD.z0 + ((HOOD.z1 - HOOD.z0) * i) / 6,
       v = HOOD.z0 + ((HOOD.z1 - HOOD.z0) * (i + 1)) / 6;
-    k.quad('cypress', [a, hoodY(u) + up, u], [b, hoodY(u) + up, u], [b, hoodY(v) + up, v], [a, hoodY(v) + up, v], { u0: i, v0: i * 0.3 });
+    k.quad('plank', [a, hoodY(u) + up, u], [b, hoodY(u) + up, u], [b, hoodY(v) + up, v], [a, hoodY(v) + up, v], {
+      u0: i,
+      v0: i * 0.3,
+      two: true,
+    });
   }
   k.box('cedarDark', a - 0.02, HOOD.y1 + 0.0, HOOD.z1 - 0.03, b + 0.02, HOOD.y1 + 0.13, HOOD.z1);
   k.tint = [0.9, 0.93, 1];
@@ -136,10 +140,6 @@ function hood(k: Kit, p: ReturnType<typeof palette>) {
     [-a, HOOD.y0 + q + 0.1, -HOOD.z0],
     [-b, HOOD.y0 + q + 0.1, -HOOD.z0],
   );
-  for (let i = 0, m = Math.round((b - a) / 0.27); i < m; i++) {
-    const x = -b + ((i + 0.5) * (b - a)) / m;
-    k.rod(p.tile, [x, HOOD.y1 + q, -HOOD.z1 + 0.07], [x, HOOD.y0 + q + 0.1, -HOOD.z0], 0.055, 0.055, 5, { half: true });
-  }
   k.box('roofRidge', -b, HOOD.y0 + q, -HOOD.z0 - 0.0, -a, HOOD.y0 + q + 0.24, -HOOD.z0 + 0.13);
   for (const x of [-b, -a]) k.bar('roofRidge', [x, HOOD.y1 + 0.1, -HOOD.z1 + 0.04], [x, HOOD.y0 + 0.22, -HOOD.z0], 0.13, 0.17);
   k.tint = [1, 1, 1];
@@ -213,7 +213,7 @@ function drain(k: Kit) {
     const y = y0 - r - step * (i + 1);
     k.at(x, y, z, i * 0.4);
     k.lathe(
-      'copper',
+      'bronze',
       [
         [0.008, 0],
         [0.02, 0.012],
@@ -223,8 +223,8 @@ function drain(k: Kit) {
       ],
       9,
     );
-    k.rod('copper', [-0.022, 0.07, 0], [0, step + 0.01, 0], 0.0022, 0.0022, 4, { caps: false });
-    k.rod('copper', [0.022, 0.07, 0], [0, step + 0.01, 0], 0.0022, 0.0022, 4, { caps: false });
+    k.rod('bronze', [-0.022, 0.07, 0], [0, step + 0.01, 0], 0.0022, 0.0022, 4, { caps: false });
+    k.rod('bronze', [0.022, 0.07, 0], [0, step + 0.01, 0], 0.0022, 0.0022, 4, { caps: false });
   }
   k.at(x, G - 0.06, z);
   const bowl: [number, number][] = [

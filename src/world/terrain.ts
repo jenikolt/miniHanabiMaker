@@ -129,8 +129,9 @@ export function createTerrain(ctx: Ctx) {
     pick: Pick = (x, z) => {
       if (x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1) return null;
       if (z < -14) return wall;
-      const yard = x > YARD.x0 && x < YARD.x1;
+      const yard = x > YARD.x0 - 0.6 && x < YARD.x1 + 0.6;
       if (z < (yard ? YARD.z0 : -8.4)) return x > -150 && x < BRIDGE.x + 6 ? paving : gravel;
+      if (yard && z < 7) return soil;
       if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r) return gravel;
       if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r + 9 || forest(x, z)) return grass;
       if (Math.abs(x - BRIDGE.x) < 5 && z < 12) return paving;
@@ -144,7 +145,7 @@ export function createTerrain(ctx: Ctx) {
     pick,
     (x, z) => {
       const n = 0.92 + 0.12 * noise(x * 0.13, z * 0.13) + 0.06 * noise(x * 0.7, z * 0.7);
-      return forest(x, z) ? [0.42 * n, 0.5 * n, 0.4 * n] : [n, n, n * 0.97];
+      return forest(x, z) ? [0.24 * n, 0.3 * n, 0.22 * n] : [n, n, n * 0.97];
     },
     true,
   );
@@ -164,7 +165,7 @@ export function createTerrain(ctx: Ctx) {
     () => grass,
     (x, z) => {
       const n = 0.9 + 0.2 * noise(x * 0.05, z * 0.05);
-      return z < -325 ? [0.34 * n, 0.43 * n, 0.36 * n] : [0.7 * n, 0.76 * n, 0.66 * n];
+      return z < -325 ? [0.16 * n, 0.21 * n, 0.16 * n] : [0.7 * n, 0.76 * n, 0.66 * n];
     },
     false,
   );

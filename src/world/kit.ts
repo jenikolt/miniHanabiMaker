@@ -4,7 +4,8 @@ import type { Ctx, MatName } from '../core/types';
 import { seeded } from './ground';
 
 export type P3 = [number, number, number];
-type Mat = MatName | THREE.Material;
+/** 'bronze' — потемневшая бронза, см. ниже. */
+export type Mat = MatName | 'bronze' | THREE.Material;
 interface Bin {
   mat: THREE.Material;
   cast: boolean;
@@ -51,7 +52,7 @@ export class Kit {
     return this;
   }
   mat(m: Mat) {
-    return typeof m === 'string' ? this.ctx.mats.get(m) : m;
+    return m === 'bronze' ? bronze(this.ctx) : typeof m === 'string' ? this.ctx.mats.get(m) : m;
   }
   private bin(m: Mat) {
     const mat = this.mat(m),
@@ -267,6 +268,23 @@ export function tinted(ctx: Ctx, n: MatName) {
     m.name = src.name || n;
     m.vertexColors = true;
     tints.set(src, m);
+  }
+  return m;
+}
+
+const bronzes = new WeakMap<THREE.Material, THREE.Material>();
+/** Потемневшая бронза с патиной: гибоси, шпиль пагоды, водосточная цепь. Медный блеск таза остаётся только у таза. */
+export function bronze(ctx: Ctx) {
+  const src = ctx.mats.get('copper');
+  let m = bronzes.get(src);
+  if (!m) {
+    m = src.clone();
+    m.name = 'bronze';
+    const s = m as THREE.MeshStandardMaterial;
+    s.color.setHex(0x5c5a48);
+    s.roughness = 0.52;
+    s.metalness = 0.75;
+    bronzes.set(src, m);
   }
   return m;
 }
