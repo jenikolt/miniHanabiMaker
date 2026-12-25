@@ -257,6 +257,7 @@ export function showStep(g: Game): Step & { finale(): void } {
         from: new THREE.Vector3(APEX.x + (c.x ?? 0) * 0.25, -2.5, APEX.z),
         facing: ctx.camera.position.clone(),
         rise: c.rise,
+        radius: APEX.r * (c.power ?? 1),
       });
     } else if (c.kind === 'starmine' && c.id)
       ctx.fire.starmine(c.id, { x: c.x, sec: c.sec, color: c.color, color2: c.color2, power: c.power });

@@ -87,6 +87,7 @@ export function pasteStep(g: Game): Step {
     fin = true;
     ref = null;
     ctx.gesture = null;
+    if (ball().state().cover > 0.9) g.say('paste.done');
     ctx.audio.play('cord');
     ctx.env.nightTo = Math.max(ctx.env.nightTo, 0.56);
     const d = g.save.draft,
@@ -132,7 +133,7 @@ export function pasteStep(g: Game): Step {
       draw();
     };
     name.type = 'text';
-    name.maxLength = 28;
+    name.maxLength = 32;
     name.setAttribute('aria-label', 'Имя шара');
     name.oninput = () => (touched = true);
     const rename = () => {
@@ -151,6 +152,7 @@ export function pasteStep(g: Game): Step {
         ctx.audio.play('cord');
         ui.toast(TAILS[tail].note + (HEAVY[tail] > 0.08 ? '. Тяжёлый: фитиль нужен короче' : ''), 3000);
         rename();
+        g.say('tail', true);
       },
       'scroll',
     );

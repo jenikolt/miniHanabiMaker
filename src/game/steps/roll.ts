@@ -213,6 +213,7 @@ export function rollStep(g: Game): Step {
       if (speed > 0.15) {
         total += dt;
         if (tone === 'good') good += dt;
+        if (good > 2.5 && layers.length === 1) g.say('roll.good', true);
         lumpy = Math.max(0, Math.min(1, lumpy + (tone === 'high' ? dt * 0.16 : tone === 'good' ? -dt * 0.05 : 0)));
         if (tone === 'high' && (fastSaid += dt) > 1.2) {
           fastSaid = -9;

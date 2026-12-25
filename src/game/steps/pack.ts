@@ -82,6 +82,13 @@ export function packStep(g: Game): Step {
     let k = 0;
     for (const s of spread(q.slot)) if (put(s, erase ? EMPTY : tray)) k++;
     if (k) ctx.audio.play(erase ? 'starTake' : 'starPut', { rate: 0.96 + (q.slot % 7) * 0.012 });
+    const ring = slotPos(q.slot).ring;
+    if (
+      k &&
+      !erase &&
+      RINGS.some((r, j) => j === ring && r.n > 1 && Array.from({ length: r.n }, (_, i) => slots()[slotIndex(j, i)]).every(v => v !== EMPTY))
+    )
+      g.say('pack.ring', true);
     hint(p.dist < 4 ? spread(q.slot) : []);
     changed();
   }
