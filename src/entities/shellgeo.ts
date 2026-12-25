@@ -198,7 +198,7 @@ export function dress(ctx: Ctx, shell: Pick<Shell, 'name' | 'ribbon' | 'tail'>, 
   tm.color.set(0xffffff);
   const tg = new THREE.PlaneGeometry(0.074, 0.111, 1, 6),
     p = tg.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow((p.getY(i) + 0.055) / 0.11, 2) * 0.009);
+  for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow((0.0555 - p.getY(i)) / 0.111, 2) * 0.009);
   tg.computeVertexNormals();
   tg.translate(0, -0.07, 0);
   tag.add(mesh(tg, tm, false));

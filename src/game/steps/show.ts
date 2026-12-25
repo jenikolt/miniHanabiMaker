@@ -37,7 +37,7 @@ export function showStep(g: Game): Step & { finale(): void } {
     view = v;
     climb = 0;
     ctx.audio.play('step');
-    ctx.entities.cat.go(v === 'window' ? 'window' : 'window');
+    ctx.entities.cat.go('window');
     await ctx.rig.go(v, { instant });
     if (live && !firing && !show) g.say(v, true);
   };
