@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <title>Цветок огня</title>
+    <meta name="description" content="Мастерская ханаби: накатай звёзды, уложи шар и запусти его над рекой." />
+    <meta name="theme-color" content="#0b0d18" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Цветок огня" />
+    <!--HEAD-->
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Мастерская фейерверков у реки, трёхмерная сцена"></canvas>
+    <div id="spots"></div>
+    <div id="hud">
+      <button id="back" type="button" class="round" aria-label="Назад" hidden>
+        <svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7" /></svg>
+      </button>
+      <div id="where"><b></b><span></span></div>
+      <button id="bMenu" type="button" class="round" aria-label="Меню">
+        <svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14" /></svg>
+      </button>
+      <div id="subtitle" role="status"></div>
+      <div id="dock"></div>
+      <div id="toasts" role="status"></div>
+    </div>
+    <div id="panels"></div>
+    <div id="fade"></div>
+    <div id="intro">
+      <div id="card">
+        <p id="seal" aria-hidden="true">花火</p>
+        <h1>Цветок огня</h1>
+        <p id="lead">Мастерская ханаби у реки. Накатай звёзды, уложи шар, и ночью небо повторит твой рисунок.</p>
+        <div id="load"><div id="loadbar"><i></i></div><span id="loadtext"></span></div>
+        <div id="starts">
+          <button id="go" type="button" class="btn">Начать</button>
+          <button id="again" type="button" class="btn ghost" hidden>Начать заново</button>
+          <button id="how" type="button" class="btn ghost">Управление</button>
+          <button id="install" type="button" class="btn ghost" hidden>На домашний экран</button>
+        </div>
+      </div>
+    </div>
+    <!--SCRIPT-->
+  </body>
+</html>

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+qa/shots/
+qa/tmp/
+*.log
+.slot*
+*.blend1
+__pycache__/
+torchinductor_*/
