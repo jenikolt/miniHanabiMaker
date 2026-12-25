@@ -11,7 +11,7 @@ class Source {
   base = new THREE.Vector3();
   k = 1.7;
   vt = 3;
-  R = 38;
+  R = 52;
   scale = 1;
   flash = 0;
   flick = 0.08;

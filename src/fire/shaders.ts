@@ -38,21 +38,21 @@ void main() {
   if (t > life + L) return;
   mat4 pv = projectionMatrix * modelViewMatrix;
   float toPx = projectionMatrix[1][1] * uRes.y * .5;
-  // у самого центра сотни лучей лежат друг на друге: там каждый тусклее
   if (position.z > .5) {
     if (t > life) return;
     vec3 p = path(t);
     p.y = max(p.y, uFloor);
     vec4 c = pv * vec4(p, 1.);
     if (c.w < .3) return;
-    float real = a2.w * toPx / c.w, px = max(real, 1.05), q = px * 3.4,
+    float fresh = mix(.72 + .95 * exp(-t * 1.35), 1., min(1., a5.z * 2.5)), // чистая звезда вначале крупнее, потом сжимается
+      real = a2.w * fresh * toPx / c.w, px = max(real, 1.), q = px * 3.4,
       out1 = 1. - smoothstep(life - min(.22, life * .3), life, t),
-      on = mix(1., smoothstep(.04, .34, 1. - exp(-a1.w * t)), a5.w) * out1,
+      on = mix(1., smoothstep(.08, .55, 1. - exp(-a1.w * t)), min(1., a5.w * 2.)) * out1,
       ph = fract(t * (5. + 5. * fract(seed * 7.3)) + seed * 13.),
       strobe = smoothstep(0., .06, ph) * (1. - smoothstep(.16, .34, ph)) * 3.4 + .05;
     on *= mix(1., strobe, a4.z * smoothstep(.35, .8, t));
     on *= 1. + .22 * sin(t * (31. + 23. * seed) + seed * 40.);
-    vCol = mix(uPal[10] * .5, tint(t), smoothstep(0., .35, out1)) * a4.w * on * clamp(real / px, .3, 1.);
+    vCol = mix(uPal[10] * .5, tint(t), smoothstep(0., .35, out1)) * a4.w * fresh * on * clamp(real / px, .3, 1.);
     vA = vec4(position.x * 3.4, 0., 0., 1.);
     vB = vec3(px, seed, position.y * 3.4);
     c.xy += position.xy * q * 2. / uRes * c.w;
@@ -74,9 +74,10 @@ void main() {
   float x = age / L, real = a5.y * (.45 + 1.8 * x) * toPx / c.w, px = max(real, .8),
     e = 1. - exp(-a1.w * te),
     out1 = 1. - smoothstep(life - min(.3, life * .3), life, te) * .85;
+  // у самого центра сотни лучей лежат друг на друге: там каждый тусклее (a5.w)
   vec3 col = mix(tint(te), uPal[11], a5.z);
   col = mix(col, uPal[10] * .8, a5.z * smoothstep(.25, 1., x) * .75); // искры остывают
-  vCol = col * a5.x * out1 * mix(1., mix(.1, 1., smoothstep(.02, .6, e)), a5.w) * clamp(real / px, .28, 1.);
+  vCol = col * a5.x * out1 * pow(e + 1e-4, a5.w * 1.4) * (1. - .5 * a5.z * te / life) * clamp(real / px, .28, 1.);
   if (a4.z > 0.) vCol *= mix(1., .55, a4.z);
   float w = px + .7;
   vA = vec4(position.y * w / px, te * 46., x, 0.);

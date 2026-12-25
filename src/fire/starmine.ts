@@ -26,6 +26,9 @@ export function starmine(core: Core, id: StarmineId, o: MineOpts = {}): Promise<
     X = o.x ?? 0,
     k = o.power ?? 1,
     lvl = core.ctx.quality.level,
+    // окно пусков и число выстрелов следуют за длительностью: такт финала — 2.5 с
+    W = Math.max(sec * 0.7, sec - 4),
+    share = (n: number, min: number) => Math.max(min, Math.round(n * THREE.MathUtils.clamp(sec / SEC[id], 0, 2.5))),
     A = o.color ?? ({ fan: 'gold', comets: 'silver', peonies: 'red', willows: 'gold', silver: 'silver', thousand: 'pink', niagara: 'silver', crown: 'gold' } as const)[id],
     B = o.color2 ?? ({ fan: 'red', comets: 'blue', peonies: 'aqua', willows: 'orange', silver: 'aqua', thousand: 'yellow', niagara: 'gold', crown: 'red' } as const)[id];
   const shoot = (t: number, shell: Shell, x: number, y: number, R: number, density = 0.5, quiet = false) =>
@@ -38,8 +41,8 @@ export function starmine(core: Core, id: StarmineId, o: MineOpts = {}): Promise<
     case 'fan': {
       // три веера комет, каждый раскрывается от середины, в конце — короткие пионы на концах лучей
       for (let w = 0; w < 3; w++)
-        core.at((w * sec) / 4.2, () => comets(core, X, 9 + (lvl ? 4 : 0), a => a * 0.95, 0.035, w === 1 ? B : A, 62 + w * 9, 1.9));
-      for (let i = 0; i < 5; i++) shoot(sec * 0.42 + i * 0.12, ball(star('botan', B, A)), X + (i - 2) * 34, 74 - Math.abs(i - 2) * 11, 17, 0.35, i > 0);
+        core.at((w * Math.min(sec, 6)) / 4.2, () => comets(core, X, 9 + (lvl ? 4 : 0), a => a * 0.95, 0.035, w === 1 ? B : A, 62 + w * 9, 1.9));
+      for (let i = 0; i < 5; i++) shoot(Math.min(sec, 6) * 0.3 + i * 0.12, ball(star('botan', B, A)), X + (i - 2) * 34, 74 - Math.abs(i - 2) * 11, 17, 0.35, i > 0);
       break;
     }
     case 'comets': {
@@ -47,32 +50,32 @@ export function starmine(core: Core, id: StarmineId, o: MineOpts = {}): Promise<
       const n = Math.max(6, Math.round(sec * 2.2));
       for (let i = 0; i < n; i++) {
         const side = i % 2 ? 1 : -1;
-        core.at((i / n) * (sec - 2.2), () => comets(core, X + side * 26, 2, a => -side * (0.42 + a * 0.12), 0.05, i % 4 < 2 ? A : B, 66, 1.9));
+        core.at((i / n) * W, () => comets(core, X + side * 26, 2, a => -side * (0.42 + a * 0.12), 0.05, i % 4 < 2 ? A : B, 66, 1.9));
       }
       break;
     }
     case 'peonies': {
-      const n = [5, 6, 9][lvl];
+      const n = share([5, 6, 9][lvl], 3);
       for (let i = 0; i < n; i++) {
         const x = X + ((i * 0.618) % 1) * 130 - 65;
-        shoot((i / n) * (sec - 4), ball(star('botan', i % 2 ? A : B, i % 2 ? B : A), i % 3 ? star('botan', i % 2 ? B : 'yellow') : null), x, 46 + ((i * 0.38) % 1) * 46, 21 + (i % 3) * 4, 0.45, i % 2 > 0);
+        shoot((i / n) * W, ball(star('botan', i % 2 ? A : B, i % 2 ? B : A), i % 3 ? star('botan', i % 2 ? B : 'yellow') : null), x, 46 + ((i * 0.38) % 1) * 46, 21 + (i % 3) * 4, 0.45, i % 2 > 0);
       }
       break;
     }
     case 'willows': {
-      const n = lvl ? 5 : 3;
-      for (let i = 0; i < n; i++) shoot((i / n) * (sec - 7), ball(star('kamuro', A, B)), X + (i - (n - 1) / 2) * 38, 62 + (i % 2) * 20, 29, 0.42, i % 2 > 0);
+      const n = Math.min(5, share(lvl ? 5 : 3, 3));
+      for (let i = 0; i < n; i++) shoot((i / n) * Math.min(W, 3), ball(star('kamuro', A, B)), X + (i - (n - 1) / 2) * 38, 62 + (i % 2) * 20, 29, 0.42, i % 2 > 0);
       break;
     }
     case 'silver': {
-      for (let i = 0; i < 4; i++) core.at((i * sec) / 6, () => comets(core, X, 5, a => a * 0.5, 0.02, A, 50 + i * 5, 1.5));
-      const n = [3, 4, 6][lvl];
-      for (let i = 0; i < n; i++) shoot(0.5 + (i / n) * (sec - 4.8), ball(star('glitter', A), star('botan', B)), X + ((i * 0.618) % 1) * 104 - 52, 58 + ((i * 0.43) % 1) * 34, 25, 0.5, i % 2 > 0);
+      for (let i = 0; i < share(4, 2); i++) core.at((i * Math.min(sec, 7)) / 6, () => comets(core, X, 5, a => a * 0.5, 0.02, A, 50 + i * 5, 1.5));
+      const n = share([3, 4, 6][lvl], 2);
+      for (let i = 0; i < n; i++) shoot((i / n) * W, ball(star('glitter', A), star('botan', B)), X + ((i * 0.618) % 1) * 104 - 52, 58 + ((i * 0.43) % 1) * 34, 25, 0.5, i % 2 > 0);
       break;
     }
     case 'thousand': {
-      const waves = Math.max(2, Math.round(sec / 2.4));
-      for (let i = 0; i < waves; i++) shoot((i * (sec - 3)) / waves, ball(star('senrin', i % 2 ? B : A), star('senrin', i % 2 ? A : B)), X + (i - (waves - 1) / 2) * 44, 72 + (i % 2) * 14, 36, 1);
+      const waves = Math.max(1, Math.round(sec / 2));
+      for (let i = 0; i < waves; i++) shoot((i / waves) * W, ball(star('senrin', i % 2 ? B : A), star('senrin', i % 2 ? A : B)), X + (i - (waves - 1) / 2) * 44, 72 + (i % 2) * 14, 36, 1);
       break;
     }
     case 'niagara':

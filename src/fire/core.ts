@@ -22,7 +22,7 @@ class Rocket {
   facing = new THREE.Vector3();
   faced = false;
   shell!: Shell;
-  R = 38;
+  R = 52;
   late = 0;
   density = 1;
   smoke = 8;
@@ -124,7 +124,7 @@ export class Core {
     this.rise(r);
     if (!o.quiet) {
       this.muzzle(from, 1);
-      this.ctx.events.emit('lift', { pos: from.clone(), power: Math.min(1, R / 38), whistle: r.tail === 'whistle' });
+      this.ctx.events.emit('lift', { pos: from.clone(), power: Math.min(1, R / APEX.r), whistle: r.tail === 'whistle' });
       this.jolt(from, 0.4);
     }
     const p = new Promise<void>(ok => (r.ok = ok)),

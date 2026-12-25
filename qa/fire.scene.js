@@ -11,13 +11,12 @@ const N = [24, 16, 8, 1],
     id: 't', name: 't', stars, slots: Array.from({ length: 49 }, (_, s) => f(pos(s), s)), tail: 'gold',
     craft: { round: 1, straight: 1, fade: 1, fuse: 0.5 }, ribbon: 'red', ...o,
   }),
+  rows = (r, stars) => make(stars, p => 'abcd'.indexOf(r[p.r][p.i])),
   SHELLS = {
     sectors: () => make([st('botan', ['red']), st('botan', ['aqua'])], p => (p.r === 3 ? 0 : Math.floor(((p.a / (Math.PI * 2)) * 8 + 0.01) % 8) % 2)),
-    // сердце: контур по внешним гнёздам и середине, остальное пусто
-    heart: () => make([st('botan', ['red', 'pink'])], p => {
-      const x = Math.sin(p.a) * p.d * 1.25, y = Math.cos(p.a) * p.d * 1.25 + 0.12, q = x * x + y * y - 0.62;
-      return q * q * q - x * x * y * y * y < 0.02 ? 0 : -1;
-    }),
+    // сердце и кошка — те же строки колец, что в src/game/presets.ts
+    heart: () => rows(['..aaaaa.....a.....aaaaa.', '.abbbaaabaaabbba', 'abbbbbbb', 'b'], [st('botan', ['red'], 0.9), st('botan', ['pink', 'silver'], 0.9)]),
+    cat: () => rows(['..aa.c.c.........c.c.aa.', 'aaaaaaaaaaaaaaaa', '.b.....b', 'd'], [st('kiku', ['gold'], 0.9), st('botan', ['aqua'], 0.9), st('kiku', ['silver'], 0.9), st('botan', ['red'], 0.9)]),
     spiral: () => make([st('botan', ['yellow']), st('botan', ['violet'])], p => (((p.a / (Math.PI * 2)) * 2 + p.r * 0.28 + 0.01) % 1 < 0.5 ? 0 : 1)),
     halves: () => make([st('kiku', ['red']), st('kiku', ['blue'])], p => (p.a < Math.PI - 0.01 ? 0 : 1)),
     // проверка зеркала: зелёная стрелка вверх и вправо (по часовой)

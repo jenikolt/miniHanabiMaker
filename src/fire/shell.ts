@@ -3,20 +3,23 @@ import * as THREE from 'three';
 import { RINGS, SLOTS, type EffectId, type Shell, type Star } from '../game/schema';
 import { S, type Batch } from './batch';
 import { CHAR, EMBER, WHITE, ci, gauss, rnd, span } from './palette';
+import { APEX } from '../core/layout';
 import type { Core } from './core';
+/** Опорный радиус: для него заданы размеры и яркость. */
+const REF = APEX.r;
 /** Нрав каждого вида: жизнь, след, падение, яркость головы и следа, доля золота. */
-const KIND: Record<EffectId, { life: number; k: number; vt: number; trail: number; size: number; gain: number; tGain: number; width: number; gold: number }> = {
-  botan: { life: 2.7, k: 1.75, vt: 2.6, trail: 0.13, size: 0.62, gain: 5.2, tGain: 1.5, width: 0.4, gold: 0 },
-  kiku: { life: 3.1, k: 1.55, vt: 3, trail: 1.25, size: 0.5, gain: 4.6, tGain: 1.55, width: 0.3, gold: 0.5 },
-  kamuro: { life: 7.6, k: 1.4, vt: 9.2, trail: 2.7, size: 0.32, gain: 3.2, tGain: 1.5, width: 0.32, gold: 0.82 },
-  glitter: { life: 4.1, k: 1.65, vt: 3.2, trail: 0.2, size: 0.55, gain: 5.4, tGain: 0.5, width: 0.25, gold: 0.35 },
-  crackle: { life: 2.3, k: 1.7, vt: 2.8, trail: 0.45, size: 0.45, gain: 4, tGain: 0.9, width: 0.25, gold: 0.5 },
-  senrin: { life: 1.15, k: 1.9, vt: 2.4, trail: 0.3, size: 0.25, gain: 0.35, tGain: 0.22, width: 0.2, gold: 1 },
+const KIND: Record<EffectId, { life: number; k: number; vt: number; trail: number; size: number; gain: number; tGain: number; width: number; gold: number; soft: number }> = {
+  botan: { life: 2.9, k: 1.75, vt: 2.8, trail: 0.17, size: 0.55, gain: 3.4, tGain: 0.9, width: 0.4, gold: 0, soft: 1 },
+  kiku: { life: 3.4, k: 1.5, vt: 3.4, trail: 2.3, size: 0.4, gain: 3, tGain: 1.05, width: 0.2, gold: 0.42, soft: 0.62 },
+  kamuro: { life: 7.4, k: 1.35, vt: 9.2, trail: 2.8, size: 0.28, gain: 2.2, tGain: 0.75, width: 0.24, gold: 0.82, soft: 1.25 },
+  glitter: { life: 4.2, k: 1.6, vt: 3.2, trail: 0.2, size: 0.5, gain: 4, tGain: 0.35, width: 0.24, gold: 0.35, soft: 1 },
+  crackle: { life: 2.4, k: 1.65, vt: 2.8, trail: 0.7, size: 0.4, gain: 2.8, tGain: 0.6, width: 0.22, gold: 0.45, soft: 1 },
+  senrin: { life: 1.2, k: 1.85, vt: 2.4, trail: 0.3, size: 0.25, gain: 0.35, tGain: 0.2, width: 0.2, gold: 1, soft: 1 },
 };
 const COUNT = [
   [5, 4, 3, 5],
   [6, 5, 4, 7],
-  [9, 7, 6, 10],
+  [11, 8, 7, 12],
 ];
 const n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), cu = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Vector3(), p = new THREE.Vector3();
 /** Оси рисунка: n — к зрителю, u — верх, v — вправо для зрителя. */
@@ -71,7 +74,7 @@ export function burst(core: Core, o: BurstOpts) {
   b.u.uWind.value.copy(core.wind);
   // свет: веса звёзд от полного шара
   const full = RINGS.reduce((s, r, i) => s + r.n * COUNT[lvl][i], 0) * o.density,
-    size = Math.pow(R / 38, 1.15),
+    size = Math.pow(R / REF, 1.15),
     src = core.glows.take().begin(now, at, R, 10, 1.05 * size, 1.15 * size);
   // неровность круга: общие волны и сплюснутость
   const f1 = span(0, 6.28), f2 = span(0, 6.28), tilt = span(0, 3.14), ct = Math.cos(tilt), st = Math.sin(tilt),
@@ -97,17 +100,17 @@ export function burst(core: Core, o: BurstOpts) {
       sen = star.effect === 'senrin',
       cnt = sen ? (heart ? 1 : 1) : Math.max(heart ? 3 : 2, Math.round(COUNT[lvl][ring] * o.density)),
       desync = 0.03 + 0.97 * (0.55 * (1 - star.even) + 0.45 * wild),
-      big = Math.sqrt(R / 38);
+      big = Math.sqrt(R / REF);
     tally[star.effect] = (tally[star.effect] ?? 0) + 1;
     for (let j = 0; j < cnt; j++) {
       if (loose > 0.05 && rnd() < loose * 0.3) continue; // выпала
       // большая часть — у плоскости рисунка, остальные дают объём
-      const deep = !sen && !heart && j % 4 === 3,
+      const deep = !sen && !heart && j % 3 === 2,
         az = a0 + ((j + 0.5) / cnt - 0.5 + (rnd() - 0.5) * 0.35 / cnt) * wide * 0.94 + gauss() * 0.13 * loose,
-        el = heart ? span(-0.6, 0.6) : (deep ? span(0.35, 0.95) * (rnd() < 0.5 ? -1 : 1) : gauss() * (sen ? 0.08 : 0.15)) + gauss() * 0.12 * loose,
+        el = heart ? span(-0.6, 0.6) : (deep ? span(0.4, 1.05) * (rnd() < 0.5 ? -1 : 1) : gauss() * (sen ? 0.08 : 0.25)) + gauss() * 0.12 * loose,
         rr = heart ? (sen ? 0.01 : span(0.07, 0.11)) : RINGS[ring].r / RINGS[0].r,
         wave = 1 + bad * (0.16 * Math.sin(az * 2 + f1) + 0.12 * Math.sin(az * 5 + f2)),
-        len = R * rr * wave * (1 + gauss() * (0.007 + 0.085 * bad + 0.05 * loose));
+        len = R * rr * wave * (1 + gauss() * (0.018 + 0.085 * bad + 0.05 * loose));
       let x = Math.sin(az) * Math.cos(el), y = Math.cos(az) * Math.cos(el);
       const sq = (x * ct + y * st) * bad * 0.34; // сплюснуто вдоль случайной оси
       x -= sq * ct;
@@ -123,14 +126,16 @@ export function burst(core: Core, o: BurstOpts) {
       S.vt = K.vt * (1 + Math.max(0, o.late) * 0.7);
       S.life = K.life * Math.min(1.35, big) * (1 + gauss() * (0.012 + 0.2 * desync));
       S.trail = K.trail * Math.min(1.4, big);
-      S.size = K.size * (deep ? 0.8 : 1) * (0.75 + 0.25 * big);
+      // живой огонь: одни звёзды ярче, другие тусклее
+      const lively = 0.42 + 1.05 * Math.pow(rnd(), 1.5);
+      S.size = K.size * (deep ? 0.8 : 1) * (0.75 + 0.25 * big) * (0.72 + 0.4 * lively);
       S.seed = rnd();
-      S.gain = K.gain * (deep ? 0.6 : 1);
-      S.tGain = K.tGain * (deep ? 0.55 : 1);
+      S.gain = K.gain * (deep ? 0.6 : 1) * lively * 1.15;
+      S.tGain = K.tGain * (deep ? 0.6 : 1) * (0.5 + 0.65 * lively);
       S.tWidth = K.width;
       S.gold = K.gold;
       S.twinkle = star.effect === 'glitter' ? 1 : 0;
-      S.soft = 1;
+      S.soft = K.soft;
       paint(star, S.life, desync);
       const nx = S.dx, ny = S.dy, nz = S.dz, vt = S.vt, k = S.k, life = S.life, c1 = S.c1, c2 = S.c2, c3 = S.c3;
       if (sen) {
@@ -150,7 +155,7 @@ export function burst(core: Core, o: BurstOpts) {
         S.k = 3.4;
         S.vt = 2.2;
         S.gold = 0;
-        S.size = 0.42;
+        S.size = 0.34;
         S.soft = 0.8;
         S.tWidth = 0.22;
         for (let h = 0; h < m; h++) {
@@ -164,8 +169,8 @@ export function burst(core: Core, o: BurstOpts) {
           S.c1 = c1; S.c2 = c2; S.c3 = c3;
           S.t1 = c2 !== c1 ? 0.55 + gauss() * 0.1 * desync : 1e3;
           S.t2 = c3 !== c2 ? 1 + gauss() * 0.1 * desync : 1e3;
-          S.gain = 4.2;
-          S.tGain = 1;
+          S.gain = 3;
+          S.tGain = 0.8;
           S.seed = rnd();
           if (b.full) more();
           b.put(S);
@@ -181,15 +186,15 @@ export function burst(core: Core, o: BurstOpts) {
         S.t1 = S.t2 = 1e3;
         S.soft = 0;
         crackAt = t;
-        const m = lvl === 2 ? 3 : 2;
+        const m = lvl === 2 ? 5 : 3;
         for (let h = 0; h < m; h++) {
           S.ts = t + rnd() * rnd() * 1.3;
           S.x = bx + gauss() * 1.7; S.y = by + gauss() * 1.7 - vt * (S.ts - t); S.z = bz + gauss() * 1.7;
           S.dx = gauss() * 1.5; S.dy = gauss() * 1.5; S.dz = gauss() * 1.5;
-          S.life = span(0.07, 0.2);
+          S.life = span(0.06, 0.16);
           S.c1 = S.c2 = S.c3 = rnd() < 0.75 ? WHITE : CHAR;
-          S.size = span(0.35, 0.6);
-          S.gain = span(6, 11);
+          S.size = span(0.16, 0.34);
+          S.gain = span(4, 10);
           S.tGain = 3;
           S.seed = rnd();
           if (b.full) more();
@@ -213,7 +218,8 @@ export function burst(core: Core, o: BurstOpts) {
   src.update(now + 0.12);
   core.tint.setRGB(src.cr, src.cg, src.cb, THREE.LinearSRGBColorSpace);
   // миг раскрытия: белая вспышка заряда, потом светящаяся сердцевина
-  core.haze.flash(now, at, R * 0.42, 0.16, 7, 5.6, 3.6);
+  core.haze.flash(now, at, R * 0.42, 0.2, 3.4, 2.5, 1.5);
+  core.haze.flash(now, at, R * 0.5, 0.42, 0.3 + 1.1 * src.cr, 0.2 + 1.1 * src.cg, 0.1 + 1.1 * src.cb);
   core.haze.flash(now, at, R * 0.75, 0.75, 0.16 + 0.35 * src.cr, 0.1 + 0.3 * src.cg, 0.05 + 0.32 * src.cb);
   core.haze.cloud(now, q.copy(at).addScaledVector(o.vel, 0.3), R, o.smoke);
   const power = Math.min(1.5, size * (0.45 + 0.55 * lit));
