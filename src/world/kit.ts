@@ -17,6 +17,8 @@ interface Bin {
   idx: number[];
 }
 const WOODS = new Set(['cedar', 'cedarDark', 'cypress', 'plank', 'beam', 'bamboo', 'bambooGreen', 'hullWood']);
+const SHARED = new Set(['cedarDark', 'plasterWall', 'roofTile']),
+  WHITE: P3 = [1, 1, 1];
 export const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const lerp3 = (a: P3, b: P3, k: number): P3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -38,6 +40,7 @@ export class Kit {
   cast = true;
   /** Цвет вершин для материалов из tinted(). */
   tint: P3 = [1, 1, 1];
+  private hue: P3 = this.tint;
   constructor(
     private ctx: Ctx,
     private root: THREE.Object3D,
@@ -55,7 +58,10 @@ export class Kit {
     return m === 'bronze' ? bronze(this.ctx) : typeof m === 'string' ? this.ctx.mats.get(m) : m;
   }
   private bin(m: Mat) {
-    const mat = this.mat(m),
+    // обычное дерево, глина и черепица снаружи идут той же сеткой, что и подкрашенные: меньше вызовов отрисовки
+    const share = typeof m === 'string' && SHARED.has(m);
+    this.hue = share ? WHITE : this.tint;
+    const mat = share ? tinted(this.ctx, m as MatName) : this.mat(m),
       k = mat.uuid + this.cast;
     let b = this.bins.get(k);
     if (!b) this.bins.set(k, (b = { mat, cast: this.cast, tint: mat.vertexColors, pos: [], nor: [], uv: [], col: [], idx: [] }));
@@ -72,7 +78,7 @@ export class Kit {
       l = Math.hypot(nx, ny, nz) || 1;
     b.nor.push(nx / l, ny / l, nz / l);
     b.uv.push(u, w);
-    if (b.tint) b.col.push(this.tint[0], this.tint[1], this.tint[2]);
+    if (b.tint) b.col.push(this.hue[0], this.hue[1], this.hue[2]);
   }
   /** Грань a-b-c-d против часовой стрелки; UV: u вдоль ab, v вдоль ad, метры (или свои uvs). n — своя нормаль. */
   quad(
