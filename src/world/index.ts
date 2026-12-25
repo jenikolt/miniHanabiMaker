@@ -2,6 +2,7 @@ import type { Ctx, Part } from '../core/types';
 import { createBarge } from './barge';
 import { createBridge } from './bridge';
 import { createFar } from './far';
+import { createLod } from './lod';
 import { createQuay } from './quay';
 import { createRoom } from './room';
 import { createShell } from './shell';
@@ -21,5 +22,5 @@ export function createWorld(ctx: Ctx): Part {
   createBridge(ctx);
   createBarge(ctx);
   createFar(ctx);
-  return {};
+  return createLod(ctx);
 }

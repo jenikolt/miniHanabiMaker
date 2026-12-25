@@ -21,6 +21,36 @@ const near = (z: number) => Math.abs(z - EYE) < 26;
 
 function deck(k: Kit) {
   k.at(0, 0, 0);
+  k.only('near', () => planks(k, near));
+  k.only('far', () => {
+    planks(k, () => false);
+    lines(k);
+  });
+  k.only('near', () => beams(k));
+}
+/** Издали: настил снизу, балки и три нитки перил длинными брусьями. */
+function lines(k: Kit) {
+  const n = 32;
+  for (let i = 0; i < n; i++) {
+    const a = ZS + ((ZN - ZS) * i) / n,
+      b = ZS + ((ZN - ZS) * (i + 1)) / n,
+      bar = (s: number, dx: number, y: number, w: number, h: number, m: 'beam' | 'hullWood') =>
+        k.bar(m, [X + s * (H - dx), bridgeY(a) + y, a], [X + s * (H - dx), bridgeY(b) + y, b], w, h, false);
+    for (const s of [-1, 1]) {
+      bar(s, 0.12, -0.28, 0.24, 0.42, 'beam');
+      bar(s, 0.16, 0.95, 0.12, 0.13, 'hullWood');
+      bar(s, 0.16, 0.45, 0.06, 0.12, 'hullWood');
+    }
+    k.quad(
+      'beam',
+      [X - H + 0.2, bridgeY(a) - 0.09, a],
+      [X - H + 0.2, bridgeY(b) - 0.09, b],
+      [X + H - 0.2, bridgeY(b) - 0.09, b],
+      [X + H - 0.2, bridgeY(a) - 0.09, a],
+    );
+  }
+}
+function planks(k: Kit, near: (z: number) => boolean) {
   for (let z: number = ZS; z > ZN + 0.01;) {
     if (near(z)) {
       // отдельные доски с разной высотой и торцами
@@ -44,7 +74,9 @@ function deck(k: Kit) {
       z = e;
     }
   }
-  // продольные балки и колесоотбойный брус
+}
+/** Продольные балки и колесоотбойный брус. */
+function beams(k: Kit) {
   const n = 64;
   for (let i = 0; i < n; i++) {
     const a = ZS + ((ZN - ZS) * i) / n,
@@ -79,20 +111,25 @@ function rails(k: Kit) {
         p = at(s, i, 0);
       if (big) {
         k.box('hullWood', p[0] - 0.12, p[1] - 0.3, z - 0.12, p[0] + 0.12, p[1] + 1.12, z + 0.12, '-y');
-        k.at(p[0], p[1] + 1.12, z);
-        giboshi(k, d ? 14 : 6);
-        k.at(0, 0, 0);
+        k.only('near', () => {
+          k.at(p[0], p[1] + 1.12, z);
+          giboshi(k, d ? 14 : 6);
+          k.at(0, 0, 0);
+        });
+        k.only('far', () => k.box('bronze', p[0] - 0.1, p[1] + 1.12, z - 0.1, p[0] + 0.1, p[1] + 1.46, z + 0.1, '-y'));
       } else k.box('hullWood', p[0] - 0.05, p[1], z - 0.05, p[0] + 0.05, p[1] + 0.9, z + 0.05, '-y+y');
       if (i === n) break;
       const q = d ? 9 : 5;
-      k.rod('hullWood', at(s, i, 0.95), at(s, i + 1, 0.95), 0.062, 0.062, q, { caps: false });
-      k.bar('hullWood', at(s, i, 0.6), at(s, i + 1, 0.6), 0.06, 0.1, false);
-      k.bar('hullWood', at(s, i, 0.3), at(s, i + 1, 0.3), 0.06, 0.1, false);
-      if (d)
-        for (const u of [0.25, 0.5, 0.75]) {
-          const a = at(s, i + u, 0.3);
-          k.box('hullWood', a[0] - 0.02, a[1], a[2] - 0.03, a[0] + 0.02, a[1] + 0.3, a[2] + 0.03, '-y+y');
-        }
+      k.only('near', () => {
+        k.rod('hullWood', at(s, i, 0.95), at(s, i + 1, 0.95), 0.062, 0.062, q, { caps: false });
+        k.bar('hullWood', at(s, i, 0.6), at(s, i + 1, 0.6), 0.06, 0.1, false);
+        k.bar('hullWood', at(s, i, 0.3), at(s, i + 1, 0.3), 0.06, 0.1, false);
+        if (d)
+          for (const u of [0.25, 0.5, 0.75]) {
+            const a = at(s, i + u, 0.3);
+            k.box('hullWood', a[0] - 0.02, a[1], a[2] - 0.03, a[0] + 0.02, a[1] + 0.3, a[2] + 0.03, '-y+y');
+          }
+      });
     }
 }
 /** Гибоси — медная «луковица» на столбе. */

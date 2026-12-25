@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx, MatName } from '../core/types';
 import { seeded } from './ground';
+import { addNear, twoLevels } from './lod';
 
 export type P3 = [number, number, number];
 /** 'bronze' — потемневшая бронза, см. ниже. */
@@ -15,6 +16,8 @@ interface Bin {
   uv: number[];
   col: number[];
   idx: number[];
+  /** Отрезки индексов, которые есть только вблизи (1) или только в дальней копии (2). */
+  only: [from: number, to: number, level: 1 | 2][];
 }
 const WOODS = new Set(['cedar', 'cedarDark', 'cypress', 'plank', 'beam', 'bamboo', 'bambooGreen', 'hullWood']);
 const SHARED = new Set(['cedarDark', 'plasterWall', 'roofTile']),
@@ -41,6 +44,8 @@ export class Kit {
   /** Цвет вершин для материалов из tinted(). */
   tint: P3 = [1, 1, 1];
   private hue: P3 = this.tint;
+  private level: 0 | 1 | 2 = 0;
+  private from = new Map<Bin, number>();
   constructor(
     private ctx: Ctx,
     private root: THREE.Object3D,
@@ -57,6 +62,48 @@ export class Kit {
   mat(m: Mat) {
     return m === 'bronze' ? bronze(this.ctx) : typeof m === 'string' ? this.ctx.mats.get(m) : m;
   }
+  /** Что строит f: 'near' — мелочь, которой нет в дальней копии области, 'far' — замена только для копии. */
+  only(where: 'near' | 'far', f: () => void) {
+    const was = this.level;
+    this.cut();
+    this.level = where === 'near' ? 1 : 2;
+    f();
+    this.cut();
+    this.level = was;
+  }
+  private cut() {
+    for (const b of this.bins.values()) {
+      const a = this.from.get(b) ?? 0;
+      if (this.level && b.idx.length > a) b.only.push([a, b.idx.length, this.level]);
+      this.from.set(b, b.idx.length);
+    }
+  }
+  /** Грани без тех, что помечены уровнем skip; лишние вершины выброшены. */
+  private pick(b: Bin, skip: 1 | 2) {
+    const map = new Map<number, number>(),
+      pos: number[] = [],
+      nor: number[] = [],
+      uv: number[] = [],
+      col: number[] = [],
+      idx: number[] = [];
+    let j = 0;
+    for (let i = 0; i < b.idx.length; i++) {
+      while (j < b.only.length && b.only[j][1] <= i) j++;
+      const q = b.only[j];
+      if (q && q[2] === skip && i >= q[0]) continue;
+      const v = b.idx[i];
+      let n = map.get(v);
+      if (n === undefined) {
+        map.set(v, (n = pos.length / 3));
+        pos.push(b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]);
+        nor.push(b.nor[v * 3], b.nor[v * 3 + 1], b.nor[v * 3 + 2]);
+        uv.push(b.uv[v * 2], b.uv[v * 2 + 1]);
+        if (b.tint) col.push(b.col[v * 3], b.col[v * 3 + 1], b.col[v * 3 + 2]);
+      }
+      idx.push(n);
+    }
+    return { mat: b.mat, pos, nor, uv, col: b.tint ? col : undefined, idx };
+  }
   private bin(m: Mat) {
     // обычное дерево, глина и черепица снаружи идут той же сеткой, что и подкрашенные: меньше вызовов отрисовки
     const share = typeof m === 'string' && SHARED.has(m);
@@ -64,7 +111,7 @@ export class Kit {
     const mat = share ? tinted(this.ctx, m as MatName) : this.mat(m),
       k = mat.uuid + this.cast;
     let b = this.bins.get(k);
-    if (!b) this.bins.set(k, (b = { mat, cast: this.cast, tint: mat.vertexColors, pos: [], nor: [], uv: [], col: [], idx: [] }));
+    if (!b) this.bins.set(k, (b = { mat, cast: this.cast, tint: mat.vertexColors, pos: [], nor: [], uv: [], col: [], idx: [], only: [] }));
     return b;
   }
   private vert(b: Bin, p: P3, n: P3, u: number, w: number) {
@@ -247,20 +294,25 @@ export class Kit {
     return this;
   }
   done(name = 'world') {
+    this.cut();
     for (const b of this.bins.values()) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-      if (b.tint) g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
-      g.setIndex(b.idx);
+      const two = twoLevels(this.root, b.mat),
+        q = this.pick(b, 2),
+        g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(q.nor, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2));
+      if (q.col) g.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3));
+      g.setIndex(q.idx);
       const m = new THREE.Mesh(g, b.mat);
       m.castShadow = b.cast;
       m.receiveShadow = true;
       m.name = name + ':' + b.mat.name;
-      this.root.add(m);
+      if (two) addNear(this.root, m, this.pick(b, 1));
+      else this.root.add(m);
     }
     this.bins.clear();
+    this.from.clear();
   }
 }
 

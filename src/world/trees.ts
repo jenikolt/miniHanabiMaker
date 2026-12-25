@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Ctx, MatName } from '../core/types';
 import { groundY, noise, seeded } from './ground';
 import { tinted } from './kit';
+import { addTrees } from './lod';
 
 /** Ком листвы: тёмное помятое ядро и рой мелких граней-листьев вокруг; нормали от середины — мягкий объём. */
 function blob(r: number, x: number, y: number, z: number, lod: Lod, seed: number, flat = 1) {
@@ -91,8 +92,8 @@ function merge(list: THREE.BufferGeometry[]) {
   }
   return out;
 }
-function trunk(h: number, r: number, bend = 0) {
-  const g = new THREE.CylinderGeometry(r * 0.55, r, h, 6, 3, true).toNonIndexed(),
+function trunk(h: number, r: number, bend = 0, sides = 6, rows = 3) {
+  const g = new THREE.CylinderGeometry(r * 0.55, r, h, sides, rows, true).toNonIndexed(),
     p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const t = p.getY(i) / h + 0.5;
@@ -153,7 +154,13 @@ export function treeSet(
   o: { det?: Lod; shadow?: boolean; y?: number } = {},
 ) {
   if (!list.length) return;
-  const { crown, wood } = shape(kind, o.det ?? 2);
+  const det = o.det ?? 2,
+    { crown, wood } = shape(kind, det),
+    // издали крона проще, но не глаже одного шара; ствол — трёхгранник
+    far = {
+      crown: shape(kind, det && (kind === 'round' || det === 2) ? 1 : 0).crown,
+      wood: trunk(3.6, 0.26, kind === 'pine' ? 0.4 : 0.1, 3, 1),
+    };
   let m = mats.get(ctx);
   if (!m) mats.set(ctx, (m = crownMat(ctx, kind)));
   const r = seeded(seed),
@@ -163,10 +170,10 @@ export function treeSet(
     const q = 0.75 + r() * 0.4;
     tone.push(new THREE.Color(hue[0] * q * (0.9 + r() * 0.25), hue[1] * q, hue[2] * q));
   });
-  for (const [g, mat] of [
-    [crown, m],
-    [wood, ctx.mats.get('bark')],
-  ] as [THREE.BufferGeometry | null, THREE.Material][]) {
+  for (const [g, mat, away] of [
+    [crown, m, far.crown],
+    [wood, ctx.mats.get('bark'), far.wood],
+  ] as [THREE.BufferGeometry | null, THREE.Material, THREE.BufferGeometry][]) {
     if (!g) continue;
     const im = new THREE.InstancedMesh(g, mat, list.length),
       d = new THREE.Object3D();
@@ -183,6 +190,7 @@ export function treeSet(
     im.name = 'деревья:' + kind;
     im.computeBoundingSphere();
     root.add(im);
+    addTrees(root, im, away);
   }
 }
 /** Кусты и живая изгородь: [x, z, радиус]. */
@@ -208,6 +216,7 @@ export function bushes(ctx: Ctx, root: THREE.Object3D, list: [number, number, nu
   im.name = 'кусты';
   im.computeBoundingSphere();
   root.add(im);
+  addTrees(root, im, blob(1.05, 0, 0.6, 0, 0, 3, 0.95));
 }
 
 /**

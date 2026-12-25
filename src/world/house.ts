@@ -56,7 +56,7 @@ function windowAt(
     f = 0.07;
   if (detail === 1 || detail === 2) {
     // рама одной коробкой позади стекла, крест переплёта поверх
-    k.box('beam', x - f, y - f, z, x1 + f, y1 + f, z + 0.05, '-z');
+    k.only('near', () => k.box('beam', x - f, y - f, z, x1 + f, y1 + f, z + 0.05, '-z'));
     z += 0.045;
   }
   if (lit) k.quad('glowWindow', [x, y, z + 0.015], [x1, y, z + 0.015], [x1, y1, z + 0.015], [x, y1, z + 0.015]);
@@ -64,12 +64,14 @@ function windowAt(
   if (!detail) return;
   if (detail < 3) {
     if (detail === 2)
-      k.quad(
-        'beam',
-        [x + w / 2 - 0.03, y, z + 0.022],
-        [x + w / 2 + 0.03, y, z + 0.022],
-        [x + w / 2 + 0.03, y1, z + 0.022],
-        [x + w / 2 - 0.03, y1, z + 0.022],
+      k.only('near', () =>
+        k.quad(
+          'beam',
+          [x + w / 2 - 0.03, y, z + 0.022],
+          [x + w / 2 + 0.03, y, z + 0.022],
+          [x + w / 2 + 0.03, y1, z + 0.022],
+          [x + w / 2 - 0.03, y1, z + 0.022],
+        ),
       );
     return;
   }
@@ -101,7 +103,8 @@ function facade(
 ) {
   const n = Math.max(2, Math.round(w / 1.85)),
     b = w / n,
-    door = o.door ? Math.floor(r() * n) : -1;
+    door = o.door ? Math.floor(r() * n) : -1,
+    post = (u: number) => k.only('near', () => k.box('beam', u - 0.055, y, z, u + 0.055, y + h, z + 0.035, '-z-y+y'));
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + i * b,
       lit = r() < o.lit;
@@ -109,9 +112,9 @@ function facade(
     else if (o.shop) windowAt(k, x + 0.12, y + 0.5, z, b - 0.24, 1.55, lit, o.detail, r() < 0.5 ? 'slats' : 'shop');
     else if (r() < 0.78)
       windowAt(k, x + 0.28, y + 0.85, z, b - 0.56, Math.min(1.15, h - 1.35), lit, o.detail, r() < 0.4 ? 'slats' : 'grid');
-    if (o.detail >= 2) k.box('beam', x - 0.055, y, z, x + 0.055, y + h, z + 0.035, '-z-y+y');
+    if (o.detail >= 2) post(x);
   }
-  if (o.detail >= 2) k.box('beam', w / 2 - 0.055, y, z, w / 2 + 0.055, y + h, z + 0.035, '-z-y+y');
+  if (o.detail >= 2) post(w / 2);
 }
 /** Поставить дом. Набор k общий для квартала. */
 export function buildHouse(k: Kit, h: House, p: Palette) {

@@ -278,7 +278,7 @@ function greens(ctx: Ctx) {
   bushes(ctx, ctx.group('hill'), low, 126, 1);
 }
 
-/** Тропа от города к месту пары: плоские камни-ступени по склону. */
+/** Тропа от города к месту пары: плоские камни-ступени. Кончается за спиной пары, до зрителя позы hill не доходит. */
 export const TRAIL: [number, number][] = [
   [34, 12],
   [44, 14.5],
@@ -288,7 +288,6 @@ export const TRAIL: [number, number][] = [
   [68.5, 38],
   [73, 43.5],
   [78, 45.5],
-  [83, 46.5],
 ];
 function hillPath(ctx: Ctx) {
   const k = new Kit(ctx, ctx.group('hill'), 131);
