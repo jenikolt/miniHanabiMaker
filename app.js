@@ -4463,7 +4463,8 @@ void main() {
 uniform sampler2D tNoise;
 `+Yo+E_),r=Kl(r,"#include <normal_fragment_maps>",`#include <normal_fragment_maps>
   vec3 aP = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, aG = ( vec4( nonPerturbedNormal, 0.0 ) * viewMatrix ).xyz;
-  bool aIn = artInside( aP );
+  /* \u0441\u0442\u043E\u0440\u043E\u043D\u0443 \u0441\u0442\u0435\u043D\u044B \u0440\u0435\u0448\u0430\u0435\u0442 \u043D\u043E\u0440\u043C\u0430\u043B\u044C: \u0433\u0440\u0430\u043D\u044C \u0440\u043E\u0432\u043D\u043E \u043D\u0430 \u0433\u0440\u0430\u043D\u0438\u0446\u0435 \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u0438\u043D\u0430\u0447\u0435 \u043C\u0435\u0440\u0446\u0430\u0435\u0442 (\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 qa/planes.js) */
+  vec3 aQ = aP + aG * 0.012; bool aIn = artInside( aQ );
   #ifdef ART_GRIME
   { vec3 q = abs( aG ); vec2 u = ( q.y > max( q.x, q.z ) ? aP.xz : q.x > q.z ? aP.zy + 0.31 : aP.xy + 0.63 );
     vec3 a = texture2D( tNoise, u * 0.137 ).rgb, b = texture2D( tNoise, u * 0.61 + 0.37 ).rgb;
@@ -4488,7 +4489,7 @@ uniform sampler2D tNoise;
 `+s),r=Kl(r,"#include <lights_fragment_maps>",`
   { vec3 N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz, V = normalize( cameraPosition - aP ), R = reflect( -V, N );
     float NV = clamp( dot( N, V ), 1e-3, 1.0 ), rough = material.roughness, al = max( rough * rough, 0.0022 );
-    bool porch = artPorch( aP );
+    bool porch = artPorch( aQ );
     float up = N.y * 0.5 + 0.5; vec3 skyUp = aZEN * 0.6 + aHOR * 0.4, gnd = aHOR * vec3( 0.20, 0.18, 0.14 ) + aKEY * 0.045;
     vec3 E, S; vec3 skyR = mix( gnd * 0.8, artSky( vec3( R.x, max( R.y, 0.0 ), R.z ) ), smoothstep( -0.12 - rough * 0.8, 0.10 + rough * 0.8, R.y ) );
     if ( aIn ) {
