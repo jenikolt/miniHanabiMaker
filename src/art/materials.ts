@@ -28,7 +28,7 @@ const glaze = (c: number, r = 0.16): Def => ({ c, r, grime: 0.12 });
 const paper = (c: number, o: Partial<Def> = {}): Def => ({ c, r: 0.9, map: 'paper', t: 0.4, n: 'paper_n', nk: 0.7, two: true, ...o });
 const cloth = (c: number, o: Partial<Def> = {}): Def => ({ c, r: 0.95, map: 'cloth', t: 0.4, n: 'cloth_n', nk: 1, nt: 0.4, fuzz: 0.22, two: true, ...o });
 const yukata = (map: string, t: number): Def => cloth(0xffffff, { map, t });
-const fur = (c: number): Def => ({ c, r: 0.88, map: 'cloth', t: 0.035, n: 'cloth_n', nk: 0.55, nt: 0.035, fuzz: 1.1 });
+const fur = (c: number): Def => ({ c, r: 0.82, map: 'fur', t: 0.075, n: 'fur_n', nk: 1.1, fuzz: 1.7 });
 const plant = (c: number, o: Partial<Def> = {}): Def => ({ c, r: 0.62, thin: 0.45, fuzz: 0.25, two: true, wet: 0.25, ...o });
 const DEF: Record<MatName, Def> = {
   // дерево и постройка

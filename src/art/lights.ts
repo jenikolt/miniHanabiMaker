@@ -1,7 +1,7 @@
 // Время суток, единственный источник с тенью (солнце → луна → самый яркий залп), лампы, общие величины для шейдеров.
 import * as THREE from 'three';
 import type { Ctx, PoseId } from '../core/types';
-import { ANCHORS, BARGE, BOAT, BRIDGE, POSES } from '../core/layout';
+import { ANCHORS, BARGE, BOAT, BRIDGE, type AreaId } from '../core/layout';
 import { ART, A } from './shared';
 
 type V3 = [number, number, number];
@@ -18,7 +18,7 @@ interface Key {
   expo: number;
 }
 const DAY: Key[] = [
-  { t: 0, zen: [0.17, 0.35, 0.78], hor: [0.72, 0.765, 0.88], side: [0.4, 0.27, 0.13], key: [15, 11.6, 7.4], el: 27, az: 30, fog: 0.0006, room: [0.72, 0.62, 0.5], expo: 1.0 },
+  { t: 0, zen: [0.11, 0.27, 0.74], hor: [0.47, 0.6, 0.84], side: [0.4, 0.27, 0.13], key: [18, 13.2, 7.8], el: 27, az: 30, fog: 0.00045, room: [0.72, 0.62, 0.5], expo: 1.0 },
   { t: 0.28, zen: [0.17, 0.29, 0.62], hor: [0.95, 0.82, 0.66], side: [0.8, 0.46, 0.2], key: [12.5, 8.6, 4.6], el: 20, az: 46, fog: 0.0008, room: [0.52, 0.4, 0.28], expo: 1.0 },
   { t: 0.5, zen: [0.06, 0.085, 0.235], hor: [0.25, 0.155, 0.2], side: [1.25, 0.4, 0.075], key: [7, 2.9, 1.0], el: 5.5, az: 60, fog: 0.0008, room: [0.27, 0.18, 0.15], expo: 1.2 },
   { t: 0.64, zen: [0.035, 0.05, 0.15], hor: [0.2, 0.13, 0.19], side: [0.55, 0.15, 0.09], key: [0, 0, 0], el: -1, az: 66, fog: 0.0009, room: [0.09, 0.06, 0.06], expo: 1.7 },
@@ -37,6 +37,7 @@ const HOMEBOX: [V3, number] = [[0.1, 0.9, -1.6], 6.4],
     boat: [[BOAT.x, -2, BOAT.z], 9],
     barge: [[BARGE.x, -1, BARGE.z], 11],
   };
+const NEAR: Partial<Record<PoseId, AreaId[]>> = { street: ['street'], hill: ['hill'], roofs: ['town'], bridge: ['bridge'], boat: ['boat'], barge: ['barge'] };
 /** Куда ставить лампы у фонарей: точка интереса позы. */
 const FOCUS: Partial<Record<PoseId, V3>> = {
   street: [-41, 1, -11],
@@ -84,7 +85,8 @@ export function createLights(ctx: Ctx): LightRig {
     frame = 0,
     sites: { p: THREE.Vector3; n: number; red: boolean }[] | null = null,
     placed: PoseId | '' = '',
-    placedAt = 0;
+    placedAt = 0,
+    drawn = -1;
   /** Где в сцене висят фонари: по вершинам светящихся сеток, сгруппированным в шары по 1.2 м. */
   const scan = () => {
     const cells = new Map<string, { x: number; y: number; z: number; n: number; red: boolean }>(),
@@ -147,6 +149,17 @@ export function createLights(ctx: Ctx): LightRig {
       l.color.set(hit.s.red ? 0xff5a30 : 0xff9448);
       l.userData.k = pose === 'boat' ? 3.2 : 7;
     }
+  };
+  // в карту тени идут только области ближнего плана
+  const sm = r.shadowMap as unknown as { render(l: unknown, s: unknown, c: unknown): void },
+    full = sm.render.bind(sm);
+  sm.render = (l, s, c) => {
+    if (!sun.shadow.needsUpdate) return full(l, s, c);
+    const near = NEAR[ctx.rig.pose] ?? ['workshop', 'indoor', 'yard'],
+      off = scene.children.filter(o => o.visible && o.name.startsWith('area:') && !near.includes(o.name.slice(5) as AreaId));
+    off.forEach(o => (o.visible = false));
+    full(l, s, c);
+    off.forEach(o => (o.visible = true));
   };
   const rig: LightRig = {
     expo: 1,
@@ -233,7 +246,9 @@ export function createLights(ctx: Ctx): LightRig {
       sun.target.updateMatrixWorld();
       sun.updateMatrixWorld();
       const moved = last.distanceToSquared(dir) > (g0 ? 4e-5 : 1e-5),
-        alive = g0 && frame % (level > 1 ? 9 : 15) === 0;
+        // при залпе — не чаще 12 раз в секунду, даже если вспышки сменяют друг друга
+        rest = t - drawn < (level > 1 ? 0.08 : 0.14) && t >= drawn,
+        alive = g0 && t - drawn > 0.25;
       if (box !== id) {
         cam.left = cam.bottom = -half;
         cam.right = cam.top = half;
@@ -244,16 +259,15 @@ export function createLights(ctx: Ctx): LightRig {
         sun.shadow.normalBias = Math.min(0.12, texel * 2.2);
         sun.shadow.radius = half < 8 ? 2.2 : 1.6;
       }
-      if (box !== id || moved || alive || scene.userData.shadowsDirty) {
+      if (box !== id || ((moved || alive || scene.userData.shadowsDirty) && !rest)) {
+        drawn = t;
         box = id;
         last.copy(dir);
         scene.userData.shadowsDirty = false;
         sun.shadow.needsUpdate = true;
       }
-      void r;
     },
   };
-  void POSES;
   return rig;
 }
 let shared: LightRig | null = null;

@@ -193,6 +193,25 @@ def cloth():
     save('cloth_n', src('rough_linen', 'nor_gl', 512), 80)
 
 
+def fur(n=512, tile=.075):
+    """Короткая шерсть: пряди вдоль −v, сбиты клочками; светлые кончики, тёмные промежутки."""
+    s = 2; N = n * s; im = Image.new('L', (N, N), 90); d = ImageDraw.Draw(im); q = np.random.default_rng(33)
+    bend = field(N // 8, .16, .16, 1.6) * .45
+    for i in range(15000):
+        x, y = q.random(2) * N; a = bend[int(y) // 8, int(x) // 8] + q.normal(0, .16); l = 34 + q.random() * 46; g = 40 + 200 * min(1, i / 15000 * .7 + q.random() * .45)
+        for k in range(4):
+            x2, y2 = x + np.sin(a) * l / 4, y + np.cos(a) * l / 4; a += q.normal(0, .10)
+            for sx in (-N, 0, N):
+                for sy in (-N, 0, N):
+                    if -60 < x + sx < N + 60 and -60 < y + sy < N + 60:
+                        d.line([x + sx, y + sy, x2 + sx, y2 + sy], fill=int(g * (.72 + .09 * k)), width=3 - (k > 2))
+            x, y = x2, y2
+    h = np.asarray(im.resize((n, n), Image.LANCZOS)) / 255.
+    clump = u01(field(n, .10, .16, 1.8))
+    save('fur', np.clip(.62 + (h - h.mean()) * .85 + (clump - .5) * .16, 0, 1), 78)
+    save('fur_n', norm(h * .0011 + clump * .0016, tile), 80)
+
+
 def rope(n=128, tile=.04):
     x, y = grid(n); p = (x / n * 2 + y / n * 1) % 1            # витые пряди
     h = np.sin(p * np.pi) ** .6; f = field(n, .05, .01)
@@ -289,7 +308,7 @@ def hammer(n=256, tile=.24):
     save('hammer_n', norm(blur(best / best.max(), 1.2) * .0016, tile), 86)
 
 
-ALL = [wood, planks, bark, tatami, stone, soil, plaster, kawara, thatch, paper, news, cloth, rope, yukata, noise, water, hammer]
+ALL = [wood, planks, bark, tatami, stone, soil, plaster, kawara, thatch, paper, news, cloth, fur, rope, yukata, noise, water, hammer]
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     want = sys.argv[2:]

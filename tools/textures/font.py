@@ -1,6 +1,6 @@
 """Подмножество Yuji Syuku (OFL 1.1) для надписей: python tools/textures/font.py
 Пакет @fontsource нарезан на сотню кусков по диапазонам; берём нужные знаки из каждого и сливаем в один woff2.
-Знаки: glyphs.txt + вся кана, цифры, латиница и запас частых иероглифов (вывески, даты, ремесло)."""
+Знаки: glyphs.txt + всё японское, что встречается в src/**/*.ts, + вся кана, цифры, латиница и запас частых иероглифов (вывески, даты, ремесло)."""
 import glob
 import io
 import os
@@ -21,7 +21,9 @@ EXTRA = (
     '赤白黒色焼飴綿菓子面氷苺団扇浴衣帯下駄傘提灯行列縁日花見月見納涼涼風流祝賀御礼感謝献灯協賛実行委員会打揚筒薬玉貼紙糊和半紙'
     '注文書状拝啓敬具様江戸両国隅田川開夢恋愛笑楽喜和平静寂永遠幸多好美青空銀紅蓮星雲霞露虹蛍蝉鈴虫金具鉄銅米屋酒屋湯銭湯質蔵丸印')
 KANA = ''.join(chr(c) for c in [*range(0x3041, 0x3097), *range(0x30A1, 0x30FB)]) + 'ー々〇、。・「」『』〜！？（）　'
-want = set(open(os.path.join(HERE, 'glyphs.txt'), encoding='utf-8').read() + EXTRA + KANA) | {chr(c) for c in range(32, 127)}
+CODE = ''.join(open(f, encoding='utf-8').read() for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.ts'), recursive=True))
+CODE = ''.join(c for c in CODE if 0x3000 <= ord(c) < 0xA000 or 0xFF00 <= ord(c) < 0xFFF0)
+want = set(CODE + open(os.path.join(HERE, 'glyphs.txt'), encoding='utf-8').read() + EXTRA + KANA) | {chr(c) for c in range(32, 127)}
 want = {ord(c) for c in want if c >= ' '}
 parts, left = [], set(want)
 for f in sorted(glob.glob(os.path.join(SRC, '*.woff2'))):
@@ -46,6 +48,9 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.woff2'))):
     parts.append(b)
 print(len(parts), 'кусков; нет в шрифте:', ''.join(map(chr, sorted(left))) or '—')
 font = Merger().merge(parts)
+for t in font['cmap'].tables:  # волна U+301C есть в шрифте только под двойником U+FF5E
+    if t.isUnicode() and 0xFF5E in t.cmap:
+        t.cmap[0x301C] = t.cmap[0xFF5E]
 font.flavor = 'woff2'
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 font.save(OUT)

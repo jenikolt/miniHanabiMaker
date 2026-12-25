@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Ctx, Part } from '../core/types';
+import { createBeam } from './beam';
 import { loadBrush } from './font';
 import { lightRig } from './lights';
 import { createMats } from './materials';
@@ -14,6 +15,10 @@ export function createArt(ctx: Ctx): Part {
     noise.colorSpace = THREE.NoColorSpace;
     noise.minFilter = THREE.LinearMipmapLinearFilter;
   }
+  for (const n of ['poster', 'scroll']) {
+    const t = ctx.assets.texture(n);
+    if (t) t.colorSpace = THREE.SRGBColorSpace;
+  }
   // правка шейдера — до первой компиляции
   patchStandard(noise, ctx.quality.level);
   void loadBrush(ctx);
@@ -22,10 +27,12 @@ export function createArt(ctx: Ctx): Part {
   ctx.mats = lib.mats;
   ctx.scene.add(createSky(noise, ctx.quality.level));
   ctx.scene.userData.water = createWater(ctx);
+  const beam = ctx.quality.level ? createBeam(ctx, noise) : null;
   return {
     update(dt, t) {
       lib.update();
       rig.update(dt, t);
+      beam?.update();
     },
   };
 }

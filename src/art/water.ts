@@ -19,6 +19,8 @@ const FAR: AreaId[] = ['far', 'river', 'barge', 'bridge'],
     boat: ['far', 'river', 'barge', 'bridge', 'boat', 'street'],
     barge: ['far', 'river', 'barge', 'bridge', 'boat', 'street'],
   };
+/** Что отражается у моста, лодок и улицы: крупное и светящееся; люди, посуда, верёвки в ряби не видны. */
+const BIG = /^(water|glow|hullWood|beam|cedarDark|cedar$|lacquerRed|roof|stoneWall|mortar|bark|dec2:(sign|lit|gable))/;
 export function createWater(ctx: Ctx) {
   const { quality: q } = ctx,
     normals = ctx.assets.texture('water_n');
@@ -61,7 +63,7 @@ void main() {
     for ( int i = 0; i < TAPS; i ++ ) {
       float k = ( float( i ) + j ) / float( TAPS ) * 2.0 - 1.0, w = exp( -k * k * 1.6 );
       vec2 t = u + o + vec2( k * 0.12 * V.y, k * 2.3 ) * sig * uFov; t = clamp( t, 0.002, 0.998 );
-      refl += min( textureLod( tMirror, t, 1.0 ).rgb, 6.0 ) * w; ws += w;
+      refl += min( textureLod( tMirror, t, LOD ).rgb, 6.0 ) * w; ws += w;
     }
     refl /= ws;
   } else {
@@ -69,7 +71,7 @@ void main() {
   }
   vec3 skyE = aZEN * 0.6 + aHOR * 0.4;
   vec3 body = ( skyE + aKEY * 0.10 * max( aSUN.y, 0.05 ) ) * vec3( 0.020, 0.055, 0.052 ) * 1.6;
-  vec3 c = refl * F;
+  vec3 c = refl * F * 0.85;
   /* блики: какой наклон воды нужен, чтобы отразить залп в глаз, и как часто такой встречается */
   for ( int i = 0; i < 4; i ++ ) { float pw = uArt[ 4 + i ].w; if ( pw < 0.004 ) continue;
     vec3 l = uArt[ i ].xyz - vP; float r = length( l ); l /= r; vec3 h = normalize( l + V ); vec2 need = -h.xz / h.y; vec2 df = need - s * 1.7;
@@ -84,8 +86,10 @@ void main() {
   c += body * ( 1.0 - F );
   gl_FragColor = vec4( artFog( c, vP, cameraPosition ), 1.0 );
 }`
-      .replace(/TAPS/g, q.level > 1 ? '7' : '5')
-      .replace('GLINT', q.level ? '0.35' : '1.0'),
+      .replace(/TAPS/g, q.level > 1 ? '9' : '6')
+      // точечные огни дальних фонарей без размытия рассыпаются в зерно
+      .replace('LOD', q.level > 1 ? '1.0 + 1.2 * smoothstep( 20.0, 120.0, d )' : '1.0 + 0.7 * smoothstep( 20.0, 120.0, d )')
+      .replace('GLINT', q.level ? '0.16' : '0.6'),
   });
   // сетка мельче у берега: одна большая плоскость даёт дрожь на телефоне
   const geo = new THREE.PlaneGeometry(RIVER.x1 - RIVER.x0, RIVER.z1 - RIVER.z0, 14, 6).rotateX(-Math.PI / 2);
@@ -108,7 +112,8 @@ void main() {
     size = new THREE.Vector2(),
     bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1),
     was: boolean[] = [];
-  let groups: { g: THREE.Object3D; id: string }[] | null = null;
+  let groups: { g: THREE.Object3D; id: string }[] | null = null,
+    small: THREE.Object3D[] = [];
   return {
     mesh,
     /** Нужна ли вторая сцена в этой позе. */
@@ -129,7 +134,17 @@ void main() {
       if (!on || !rt) return;
       const y = ctx.rig.pose === 'street' ? Y.street : Y.water;
       ART[A.FLAG].w = y;
-      groups ??= ctx.scene.children.filter(o => o.name.startsWith('area:')).map(g => ({ g, id: g.name.slice(5) }));
+      if (!groups) {
+        groups = ctx.scene.children.filter(o => o.name.startsWith('area:')).map(g => ({ g, id: g.name.slice(5) }));
+        for (const { g, id } of groups)
+          g.traverse(o => {
+            const m = o as THREE.Mesh,
+              n = (m.material as THREE.Material)?.name;
+            if (m.isMesh && !m.children.length && !(id === 'far' ? n !== 'grass' : BIG.test(n))) small.push(m);
+          });
+      }
+      const hid = small.filter(o => o.visible);
+      hid.forEach(o => (o.visible = false));
       groups.forEach((o, i) => {
         was[i] = o.g.visible;
         o.g.visible = o.g.visible && on.includes(o.id as AreaId);
@@ -177,6 +192,7 @@ void main() {
       ART[A.FLAG].z = flag;
       mesh.visible = true;
       groups.forEach((o, i) => (o.g.visible = was[i]));
+      hid.forEach(o => (o.visible = true));
     },
   };
 }

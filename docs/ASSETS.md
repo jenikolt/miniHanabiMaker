@@ -20,15 +20,22 @@
 | `cloth`, `cloth_n` | https://polyhaven.com/a/rough_linen | CC0 |
 
 ## Созданы скриптом
-`wood`, `kawara`, `paper`, `news`, `rope`, `yukata_a…d`, `noise`, `water_n`, `hammer_n`, нормали к ним и к `plaster`.
+`wood`, `fur`, `kawara`, `paper`, `news`, `rope`, `yukata_a…d`, `noise`, `water_n`, `hammer_n`, нормали к ним и к `plaster`.
 
 ## Шрифт
 | Файл | Источник | Автор | Лицензия |
 |---|---|---|---|
-| `fonts/brush.woff2` | [Yuji Syuku](https://github.com/Kinutafontfactory/Yuji), 612 знаков | The Yuji Project Authors | [SIL OFL 1.1](https://openfontlicense.org) |
+| `fonts/brush.woff2` | [Yuji Syuku](https://github.com/Kinutafontfactory/Yuji), все знаки из `glyphs.txt` и кода; проверка — `tools/textures/check_glyphs.py` | The Yuji Project Authors | [SIL OFL 1.1](https://openfontlicense.org) |
 
 ## Сгенерированы моделью
-Агент `omp`, модель `openai-codex/gpt-6.3-astra`. **Счёт: 0 из 6 разрешённых.**
+Агент `omp`, модель `openai-codex/gpt-6.3-astra`. встроенная генерация изображений. **Счёт: 2 из 6 разрешённых**, неудачных нет.
+
+| Файл | Что | Где повесить |
+|---|---|---|
+| `poster` | афиша праздника на реке в духе укиё-э; заголовок «川の花火大会» дописан шрифтом игры | мастерская, улица |
+| `scroll` | свиток тушью: мост, лодки, один залп | стена мастерской |
+
+Упаковка: `python tools/textures/prints.py <папка с PNG>`. Реальных художников, людей и брендов нет. Пропорция обеих 2:3.
 
 ## Соглашения о развёртке
 1 единица UV = 1 метр. У дерева (`cedar`, `cypress`, `beam`, `plank`, `hullWood`) волокно идёт вдоль U; у черепицы скат идёт вдоль V, низ ската — меньшие V; соломенная обвязка `rope` — шнур вдоль V.
