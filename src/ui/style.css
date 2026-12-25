@@ -256,6 +256,12 @@ body:not(.play) #hud * {
   font-size: 14px;
   color: #ddd4c2;
 }
+#where span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 #subtitle {
   position: absolute;
   left: 50%;
@@ -303,6 +309,7 @@ body:not(.play) #hud * {
   position: fixed;
   inset: 0;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: calc(14px + var(--st)) calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl));
   background: rgba(6, 8, 16, 0.62);
@@ -337,6 +344,7 @@ body:not(.play) #hud * {
   box-shadow: none;
 }
 .inner {
+  min-height: 0;
   padding: 8px 22px 22px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -979,6 +987,9 @@ input[type='text'] {
   }
   .acts .btn {
     flex: 1 1 auto;
+  }
+  #toasts {
+    top: calc(92px + var(--st));
   }
   #where b {
     font-size: 19px;
