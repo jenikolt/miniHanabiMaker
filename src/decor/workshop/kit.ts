@@ -29,11 +29,15 @@ export const seeded = (seed: number) => () => ((seed = (seed * 16807) % 21474836
 
 export class Kit {
   readonly rnd = seeded(19550831);
+  /** Куда класть вещи без явного родителя: область или своя группа. */
+  root: THREE.Object3D;
   constructor(
     readonly ctx: Ctx,
     readonly area: AreaId,
     readonly paper: Papers,
-  ) {}
+  ) {
+    this.root = ctx.group(area);
+  }
   /** Случайное отклонение ±k. */
   j(k: number) {
     return (this.rnd() * 2 - 1) * k;
@@ -48,7 +52,7 @@ export class Kit {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
-    (parent ?? this.ctx.group(this.area)).add(g);
+    (parent ?? this.root).add(g);
     return g;
   }
   mesh(g: THREE.BufferGeometry, m: M, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], parent?: THREE.Object3D, cast = true) {
@@ -57,11 +61,11 @@ export class Kit {
     o.rotation.set(...r);
     o.castShadow = cast;
     o.receiveShadow = true;
-    (parent ?? this.ctx.group(this.area)).add(o);
+    (parent ?? this.root).add(o);
     return o;
   }
-  /** Брусок; p — середина основания. Скругление round=0 — обычная коробка (дёшево). UV каждой доски сдвинут, чтобы рисунок не повторялся. */
-  box(w: number, h: number, d: number, m: M, p: V3, parent?: THREE.Object3D, r: V3 = [0, 0, 0], round = 0.004) {
+  /** Брусок; p — середина основания. Скругление round — только крупным планам: 108 граней вместо 12. UV каждой доски сдвинут, чтобы рисунок не повторялся. */
+  box(w: number, h: number, d: number, m: M, p: V3, parent?: THREE.Object3D, r: V3 = [0, 0, 0], round = 0) {
     const k = Math.min(round, w / 2.1, h / 2.1, d / 2.1),
       g = k > 0.0005 ? new RoundedBoxGeometry(w, h, d, 1, k) : new THREE.BoxGeometry(w, h, d);
     return this.mesh(metricUV(g, this.rnd() * 3, this.rnd() * 3).translate(0, h / 2, 0), m, p, r, parent);
@@ -119,7 +123,7 @@ export class Kit {
       }
     if (sag) g.computeVertexNormals();
     this.paper.map(g, s);
-    const o = this.mesh(g, this.paper.material(s), p, [0, 0, 0], parent, sag > 0);
+    const o = this.mesh(g, this.paper.material(s), p, [0, 0, 0], parent, false);
     o.rotation.set(rot[0], rot[1], rot[2], 'YXZ');
     return o;
   }
@@ -130,6 +134,70 @@ export class Kit {
     this.sheet(s, w, d, [0, h + 0.0006, 0], undefined, g);
     return g;
   }
+}
+/** Редкие материалы мелочей → близкие ходовые: каждый материал — отдельный вызов отрисовки (и ещё один в тени). */
+const NEAR: Partial<Record<MatName, MatName>> = { bark: 'beam', pine: 'leafDark', moss: 'leafDark', steel: 'iron', plank: 'cedar' },
+  /** Мелочь на двух сборных материалах: блестящая и матовая. Цвет вещи уходит в вершины. */
+  GLOSS = /^(ceramic|lacquer|brass|rubber|tin)/,
+  MATT = /^(powder|charge|foodA|leaf|bambooGreen|cloth|gravel|paste|stoneWall|hair|earthFloor|yukata)/,
+  /** Чья тень не видна. */
+  NO_SHADOW = /^(papers|glowLamp|glass|paperNews|decor-gloss)/;
+const averages = new Map<THREE.Material, THREE.Color>();
+/** Средний цвет материала вместе с его текстурой. */
+function average(m: THREE.MeshStandardMaterial) {
+  let c = averages.get(m);
+  if (!c) {
+    c = m.color.clone();
+    const img = m.map?.image as CanvasImageSource | undefined;
+    if (img) {
+      const q = document.createElement('canvas');
+      q.width = q.height = 8;
+      const g = q.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(img, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 8, 8).data,
+        a = new THREE.Color(0, 0, 0),
+        t = new THREE.Color();
+      for (let i = 0; i < 256; i += 4) a.add(t.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace));
+      c.multiply(a.multiplyScalar(1 / 64));
+    }
+    averages.set(m, c);
+  }
+  return c;
+}
+const mixes = new Map<string, THREE.Material>();
+function mix(k: Kit, gloss: boolean) {
+  const n = gloss ? 'decor-gloss' : 'decor-matt';
+  let m = mixes.get(n);
+  if (!m) {
+    const q = k.mat(gloss ? 'ceramicWhite' : 'clothWhite').clone() as THREE.MeshStandardMaterial;
+    q.name = n;
+    q.color.set(0xffffff);
+    q.map = null;
+    q.vertexColors = true;
+    mixes.set(n, (m = q));
+  }
+  return m;
+}
+export function thrift(k: Kit, nodes: THREE.Object3D[], all = false) {
+  for (const n of nodes)
+    n.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      const to = NEAR[m.material.name as MatName];
+      if (to) m.material = k.mat(to);
+      const src = m.material as THREE.MeshStandardMaterial,
+        gloss = GLOSS.test(src.name);
+      if (!src.transparent && !/^(papers|decor)/.test(src.name) && (all || gloss || MATT.test(src.name))) {
+        const g = m.geometry.clone(),
+          c = average(src),
+          a = new Float32Array(g.attributes.position.count * 3);
+        for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
+        g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+        m.geometry = g;
+        m.material = mix(k, gloss);
+      }
+      if (NO_SHADOW.test((m.material as THREE.Material).name)) m.castShadow = false;
+    });
 }
 /** Прозрачное ядро не склеивает: собираем в одну сетку на материал. */
 export function joinClear(root: THREE.Object3D) {

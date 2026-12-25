@@ -74,7 +74,11 @@ function paste(k: Kit, sh: Shells) {
   const [x, , z] = ANCHORS.ball,
     c = z + 0.02,
     top = 0.36;
-  k.model('paste_table', [x, 0, c]);
+  const drips: THREE.Object3D[] = [];
+  k.model('paste_table', [x, 0, c]).traverse(o => {
+    if (((o as THREE.Mesh).material as THREE.Material | undefined)?.name === 'paste') drips.push(o);
+  });
+  drips.forEach(o => o.removeFromParent()); // капли клейстера рисуем сами: traces.ts
   k.sheet(SHEETS.news, 0.46, 0.42, [x - 0.02, top + 0.001, c + 0.03], [-Math.PI / 2, -0.08, 0]);
   k.model('zabuton', [x - 0.02, 0, 0.76], -0.05);
   folded(k, [x + 0.3, top, c - 0.21], 0.2);
@@ -105,29 +109,47 @@ function spool(k: Kit, p: V3) {
 function shelf(k: Kit, sh: Shells) {
   const [x, , z] = ANCHORS.shelf;
   k.model('shelf_shells', [x + 0.05, 0, z]);
-  daruma(k, [x + 0.02, 1.703, z - 0.66], E + 0.15, 0.095);
-  sh.ball(0.075, [x + 0.02, 1.703, z - 0.4], undefined, { mark: E });
-  sh.ball(0.062, [x, 1.703, z - 0.24]);
-  k.model('half_small', [x + 0.03, 1.703, z + 0.62], 0.3);
-  k.sheet(SHEETS.small, 0.34, 0.34, [3.782, 1.62, 0.2], [0, E, 0.012]);
-  k.sheet(SHEETS.care, 0.09, 0.36, [3.782, 1.12, 0.24], [0, E, 0]);
-  k.sheet(SHEETS.photoBoat, 0.24, 0.171, [3.782, 1.62, 2.5], [0, E, 0]);
-  k.model('fan_uchiwa', [3.775, 0.95, 2.52], E);
+  // верхняя доска на задних стойках и кронштейнах
+  const bx = 3.655,
+    top = 1.722;
+  k.box(0.25, 0.022, 1.86, 'cedarDark', [bx, 1.7, z], undefined, [0, 0, 0], 0.004);
+  for (const s of [-0.62, 0.62]) k.box(0.022, 0.24, 0.03, 'beam', [bx - 0.07, 1.5, z + s], undefined, [0, 0, 0.62]).position.set(bx + 0.09, 1.49, z + s);
+  daruma(k, [bx, top, z - 0.62], E + 0.12, 0.095);
+  sh.ball(0.075, [bx, top, z - 0.36], undefined, { mark: E });
+  sh.ball(0.062, [bx + 0.02, top, z - 0.2]);
+  // верхний ряд: короб с биркой, жестянки, свитки чертежей
+  k.box(0.17, 0.12, 0.26, 'cypress', [bx, top, z + 0.12]);
+  k.box(0.18, 0.018, 0.27, 'cypress', [bx, top + 0.12, z + 0.12]);
+  k.sheet(SLIPS[4], 0.12, 0.045, [bx - 0.0865, top + 0.06, z + 0.12], [0, E, 0]);
+  for (const [dz, r, h] of [[0.36, 0.045, 0.1], [0.46, 0.04, 0.13]]) {
+    k.cyl(r, r, h, 'tin', [bx, top, z + dz], undefined, [0, 0, 0], 16);
+    k.cyl(r + 0.002, r + 0.002, 0.02, 'tin', [bx, top + h, z + dz], undefined, [0, 0, 0], 16);
+  }
+  for (const [dy, dx] of [[0.018, -0.02], [0.018, 0.02], [0.05, 0]]) k.cyl(0.018, 0.018, 0.34, 'paperWashi', [bx + dx, top + dy, z + 0.55], undefined, [Math.PI / 2, 0, 0], 10);
+  k.sheet(SHEETS.small, 0.3, 0.3, [3.782, 1.62, 0.04], [0, E, 0.012]);
+  k.sheet(SHEETS.care, 0.09, 0.36, [3.76, 1.5, 0.3], [0, E, 0]);
+  k.sheet(SHEETS.photoBoat, 0.24, 0.171, [3.782, 1.62, 2.67], [0, E, 0]);
+  k.model('fan_uchiwa', [3.775, 0.95, 2.66], E);
 }
 /** Дарума: один глаз закрашен — желание загадано, второй ждёт удачного праздника. */
 function daruma(k: Kit, p: V3, yaw: number, r: number) {
   const g = k.at(...p, yaw),
-    body: P2[] = [[0, 0], [0.7, 0], [0.98, 0.35], [1.02, 0.8], [0.9, 1.35], [0.6, 1.78], [0.25, 1.93], [0, 1.96]];
-  k.lathe(body.map(([a, b]) => [a * r, b * r] as P2), 'lacquerRed', [0, 0, 0], g);
-  k.mesh(new THREE.SphereGeometry(r * 0.62, 14, 10).scale(1.05, 0.86, 0.5), 'ceramicWhite', [0, r * 1.18, r * 0.62], [-0.18, 0, 0], g);
-  const line = (pts: P2[], w: number, m: 'lacquerBlack' | 'brass') =>
-    k.tube(pts.map(([a, b]) => [a * r, b * r, r * Math.sqrt(Math.max(0.3, 1.08 - a * a - Math.pow(b - 0.95, 2) * 0.45))] as V3), r * w, m, g, 10, 5);
-  for (const s of [-1, 1]) {
-    k.mesh(new THREE.SphereGeometry(r * 0.15, 10, 8).scale(1, 1, 0.35), s < 0 ? 'lacquerBlack' : 'paperWashi', [s * r * 0.25, r * 1.27, r * 0.93], [-0.1, s * 0.2, 0], g);
-    line([[s * 0.08, 1.48], [s * 0.28, 1.6], [s * 0.5, 1.48]], 0.05, 'lacquerBlack');
-    line([[s * 0.1, 1.0], [s * 0.3, 0.93], [s * 0.48, 1.02]], 0.035, 'lacquerBlack');
+    body: P2[] = [[0, 0], [0.62, 0], [0.86, 0.14], [1, 0.5], [1.02, 0.86], [0.93, 1.3], [0.72, 1.66], [0.4, 1.88], [0, 1.95]];
+  const curve = new THREE.SplineCurve(body.map(([a, b]) => new THREE.Vector2(a * r, b * r))).getPoints(22);
+  k.lathe(curve.map(q => [Math.max(0, q.x), q.y] as P2), 'lacquerRed', [0, 0, 0], g, [0, 0, 0], 24);
+  // лицо — изогнутый лоскут по телу вращения
+  const face = new THREE.PlaneGeometry(1, 1, 12, 12),
+    q = face.attributes.position;
+  for (let i = 0; i < q.count; i++) {
+    const a = q.getX(i) * 1.7,
+      y = (1.0 + q.getY(i) * 1.82) * r,
+      j = curve.findIndex(c => c.y >= y && c.x < 1.1 * r),
+      rr = (j < 0 ? 0.3 * r : curve[j].x) + 0.0022;
+    q.setXYZ(i, Math.sin(a) * rr, y, Math.cos(a) * rr);
   }
-  line([[-0.4, 0.62], [0, 0.42], [0.4, 0.62]], 0.03, 'brass');
+  face.computeVertexNormals();
+  k.paper.map(face, SHEETS.daruma);
+  k.mesh(face, k.paper.material(SHEETS.daruma), [0, 0, 0], [0, 0, 0], g, false);
 }
 /** Столик писем у границы земляного пола, смотрим с юга: заказ в середине, тушечница и счёты по краям. */
 function desk(k: Kit) {

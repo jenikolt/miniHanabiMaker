@@ -217,5 +217,34 @@ export function drawDesk(g: G) {
       if (i % 2) stroke(g, [[30, 96], [60, 101], [96, 94]], 4, RED, 1);
     }),
   );
-  void blot;
+  // лицо дарума: брови-журавли, усы-черепаха, закрашен один глаз
+  inside(g, SHEETS.daruma, (w, h) => {
+    const x = w / 2;
+    g.fillStyle = '#e9d9bd';
+    g.beginPath();
+    g.moveTo(x, 30);
+    g.bezierCurveTo(x + 40, 6, x + 88, 26, x + 84, 76);
+    g.bezierCurveTo(x + 82, 118, x + 44, 132, x, 130);
+    g.bezierCurveTo(x - 44, 132, x - 82, 118, x - 84, 76);
+    g.bezierCurveTo(x - 88, 26, x - 40, 6, x, 30);
+    g.fill();
+    blot(g, x - 44, 100, 26, 'rgba(214,120,96,', 0.35);
+    blot(g, x + 44, 100, 26, 'rgba(214,120,96,', 0.35);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 6; i++) stroke(g, [[x + s * 10, 48 - i], [x + s * (36 + i * 3), 28 + i * 2.5], [x + s * (70 - i), 44 + i * 4]], 3.4, INK, 0.8);
+      for (let i = 0; i < 5; i++) stroke(g, [[x + s * 9, 106], [x + s * (32 + i * 4), 100 + i * 5], [x + s * (58 + i * 4), 88 + i * 9]], 2.4, INK, 0.8);
+      g.fillStyle = '#fbf6e8';
+      g.beginPath();
+      g.arc(x + s * 32, 72, 19, 0, 7);
+      g.fill();
+      circle(g, x + s * 32, 72, 19, 2.4, INK, 0.3);
+    }
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(x - 31, 73, 12.5, 0, 7);
+    g.fill();
+    stroke(g, [[x - 7, 92], [x, 96], [x + 7, 92]], 2.6, INK, 0.3);
+    stroke(g, [[x - 15, 117], [x, 113], [x + 15, 117]], 3.4, RED, 0.4);
+    line(g, '福', x, 156, 34, '#c9983e', 'center');
+  });
 }

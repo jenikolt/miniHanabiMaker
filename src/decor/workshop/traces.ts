@@ -37,8 +37,8 @@ function stains() {
       }
     else if (kind === 2)
       for (let n = 0; n < 9; n++) {
-        const r = (0.02 + rnd() * rnd() * 0.1) * q;
-        g.globalAlpha = 0.5;
+        const r = (0.015 + rnd() * rnd() * 0.06) * q;
+        g.globalAlpha = 0.28;
         g.beginPath();
         g.ellipse(cx + (rnd() - 0.5) * q * 0.74, cy + (rnd() - 0.5) * q * 0.74, r, r * (0.7 + rnd() * 0.5), rnd() * 3, 0, 7);
         g.fill();
@@ -98,9 +98,9 @@ export function traces(k: Kit, stars: StarField) {
   }
   for (let i = 0; i < 6; i++) put([-3.2 + k.j(0.12), DY + 0.006, -2.3 + i * 0.24], 0.3, 0, COLORS[cs[i]].powder);
   // клейстер у стола оклейки, пыль заряда у стола укладки, порошок у поддонов веранды
-  for (let i = 0; i < 6; i++) put([bx + k.j(0.3), 0.3625, bz + k.j(0.2)], 0.16, 2, '#efe6cf');
+  for (let i = 0; i < 5; i++) put([bx + k.j(0.3), 0.3625, bz + k.j(0.2)], 0.14, 2, '#e3d6b4');
   for (let i = 0; i < 5; i++) put([bx + k.j(0.5), 0.0075, bz + 0.45 + k.j(0.2)], 0.22, 2, '#e6dcc2');
-  for (let i = 0; i < 6; i++) put([cx + k.j(0.42), 0.3625, cz + k.j(0.28)], 0.2 + k.rnd() * 0.12, i % 2, '#3a332c');
+  for (let i = 0; i < 6; i++) put([cx + k.j(0.42), 0.3625, cz + k.j(0.28)], 0.14 + k.rnd() * 0.1, 1, '#4a4036');
   for (let i = 0; i < 6; i++) put([1 + k.j(0.8), 0.003, -3.72 + k.j(0.45)], 0.26, 0, COLORS[cs[i]].powder);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

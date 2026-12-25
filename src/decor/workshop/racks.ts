@@ -12,7 +12,7 @@ function frame(k: Kit, g: THREE.Object3D, w: number, h: number, d: number, shelv
     for (const z of [-d / 2 + 0.02, d / 2 - 0.02]) k.box(0.042, h, 0.042, 'beam', [x, 0, z], g);
   for (const y of shelves) {
     k.box(w - 0.01, 0.02, d - 0.012, wood, [0, y - 0.02, 0], g);
-    k.box(w - 0.09, 0.034, 0.018, 'beam', [0, y - 0.056, d / 2 - 0.03], g, [0, 0, 0], 0.002);
+    k.box(w - 0.09, 0.034, 0.018, 'beam', [0, y - 0.056, d / 2 - 0.03], g);
   }
   k.box(w + 0.05, 0.026, d + 0.04, wood, [0, h, 0], g);
 }
@@ -30,10 +30,10 @@ export function kanjiRack(k: Kit, x: number, y: number, z: number, yaw: number) 
       b = k.at(cx, rows[Math.floor(i / 5)] + 0.002, out, 0, g),
       hh = 0.23,
       ww = cw - 0.022;
-    k.box(ww, hh, 0.016, 'cypress', [0, 0, d / 2 - 0.03], b, [0, 0, 0], 0.003);
-    k.box(ww, hh, 0.012, 'cypress', [0, 0, -d / 2 + 0.05], b, [0, 0, 0], 0);
-    for (const s of [-1, 1]) k.box(0.012, hh, d - 0.09, 'cypress', [s * (ww / 2 - 0.006), 0, 0.01], b, [0, 0, 0], 0);
-    k.box(ww - 0.02, 0.17, d - 0.1, k.ctx.mats.powder(COLOR_IDS[i]), [0, 0.01, 0.01], b, [0, 0, 0], 0);
+    k.box(ww, hh, 0.016, 'cypress', [0, 0, d / 2 - 0.03], b);
+    k.box(ww, hh, 0.012, 'cypress', [0, 0, -d / 2 + 0.05], b);
+    for (const s of [-1, 1]) k.box(0.012, hh, d - 0.09, 'cypress', [s * (ww / 2 - 0.006), 0, 0.01], b);
+    k.box(ww - 0.02, 0.17, d - 0.1, i === 2 ? k.ctx.mats.powder('silver') : i === 8 ? k.ctx.mats.powder('red') : 'charge', [0, 0.01, 0.01], b);
     k.sheet(LABELS[i], 0.115, 0.145, [k.j(0.006), 0.135, d / 2 - 0.0205], [0, 0, k.j(0.03)], b);
     k.cyl(0.011, 0.011, 0.02, 'iron', [0, 0.034, d / 2 - 0.022], b, [Math.PI / 2, 0, 0], 8);
   });
@@ -65,10 +65,10 @@ export function starRack(k: Kit, stars: StarField, x: number, y: number, z: numb
 }
 /** Поддон: рейки и дно. */
 export function tray(k: Kit, g: THREE.Object3D, w: number, d: number, h: number, wood: 'cedar' | 'cypress' = 'cedar', bottom: 'paperNews' | 'cedar' = 'paperNews') {
-  k.box(w - 0.008, 0.006, d - 0.008, bottom, [0, 0, 0], g, [0, 0, 0], 0);
+  k.box(w - 0.008, 0.006, d - 0.008, bottom, [0, 0, 0], g);
   for (const s of [-1, 1]) {
-    k.box(w, h, 0.014, wood, [0, 0, s * (d / 2 - 0.007)], g, [0, 0, 0], 0.002);
-    k.box(0.014, h, d - 0.028, wood, [s * (w / 2 - 0.007), 0, 0], g, [0, 0, 0], 0.002);
+    k.box(w, h, 0.014, wood, [0, 0, s * (d / 2 - 0.007)], g);
+    k.box(0.014, h, d - 0.028, wood, [s * (w / 2 - 0.007), 0, 0], g);
   }
 }
 /** Низкая сетка-сушилка: рама с проволокой, на ней оклеенные шары с хвостиками. rows: [радиус, штук] — ряды от лица вглубь. */
@@ -81,8 +81,8 @@ export function shellStand(k: Kit, sh: Shells, x: number, y: number, z: number, 
     k.box(0.02, 0.03, d - 0.1, 'beam', [s * (w / 2 - 0.03), 0.12, 0], g);
   }
   k.box(w - 0.1, 0.025, 0.025, 'beam', [0, 0.12, 0], g);
-  for (let i = 1; i < w / 0.055; i++) k.box(0.0022, 0.0022, d - 0.05, 'iron', [-w / 2 + i * 0.055, h - 0.004, 0], g, [0, 0, 0], 0);
-  for (let i = 1; i < d / 0.055; i++) k.box(w - 0.05, 0.0022, 0.0022, 'iron', [0, h - 0.002, -d / 2 + i * 0.055], g, [0, 0, 0], 0);
+  for (let i = 1; i < w / 0.055; i++) k.box(0.0022, 0.0022, d - 0.05, 'iron', [-w / 2 + i * 0.055, h - 0.004, 0], g);
+  for (let i = 1; i < d / 0.055; i++) k.box(w - 0.05, 0.0022, 0.0022, 'iron', [0, h - 0.002, -d / 2 + i * 0.055], g);
   k.sheet(SLIPS[2], 0.12, 0.046, [w * 0.22, h - 0.008, d / 2 + 0.0012], [0, 0, 0.05], g);
   let zz = d / 2 - 0.03;
   for (const [r, n] of rows) {
@@ -120,9 +120,9 @@ export function trestle(k: Kit, stars: StarField, x: number, y: number, z: numbe
 /** Коробка-мерка около 36 см: в её длину укладывают звёзды и считают, сколько влезло. Клеймо — знак в круге. */
 export function gaugeBox(k: Kit, x: number, y: number, z: number, yaw: number, parent?: THREE.Object3D) {
   const g = k.at(x, y, z, yaw, parent);
-  k.box(0.36, 0.008, 0.12, 'cedar', [0, 0, 0], g, [0, 0, 0], 0.001);
-  for (const s of [-1, 1]) k.box(0.36, 0.036, 0.01, 'cedar', [0, 0, s * 0.055], g, [0, 0, 0], 0.002);
-  k.box(0.01, 0.036, 0.1, 'cedar', [-0.175, 0, 0], g, [0, 0, 0], 0.002);
+  k.box(0.36, 0.008, 0.12, 'cedar', [0, 0, 0], g);
+  for (const s of [-1, 1]) k.box(0.36, 0.036, 0.01, 'cedar', [0, 0, s * 0.055], g);
+  k.box(0.01, 0.036, 0.1, 'cedar', [-0.175, 0, 0], g);
   k.sheet(SHEETS.crate, 0.1, 0.058, [0.07, 0.0088, 0.01], undefined, g);
   return g;
 }

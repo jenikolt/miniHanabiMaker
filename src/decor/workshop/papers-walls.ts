@@ -259,32 +259,32 @@ export function drawWalls(g: G) {
   });
   inside(g, SHEETS.heights, (w, h) => {
     // высоты подъёма по размеру шара: дуги и цветы разной величины
-    paper(g, w, h, '#e2d3b0');
-    stroke(g, [[18, 222], [w - 60, 222]], 1.8);
+    paper(g, w, h, '#d6c49a');
+    stroke(g, [[18, 222], [w - 60, 222]], 3);
     const cols = [COLORS.red, COLORS.gold, COLORS.green, COLORS.violet, COLORS.blue];
     ['三寸', '四寸', '五寸', '七寸', '尺玉'].forEach((t, i) => {
       const x = 40 + i * 62,
         top = 172 - i * 29,
         r = 11 + i * 6.3;
-      stroke(g, [[x, 220], [x - 3, (220 + top) / 2], [x, top + 3]], 1.1, 'rgba(31,26,23,.75)', 1);
+      stroke(g, [[x, 220], [x - 3, (220 + top) / 2], [x, top + 3]], 2, INK, 1);
       for (let k = 0; k < 16 + i * 4; k++) {
         const a = (k / (16 + i * 4)) * 6.283;
-        stroke(g, [[x + Math.cos(a) * r * 0.3, top + Math.sin(a) * r * 0.3], [x + Math.cos(a) * r, top + Math.sin(a) * r]], 0.9, INK, 0.3);
+        stroke(g, [[x + Math.cos(a) * r * 0.3, top + Math.sin(a) * r * 0.3], [x + Math.cos(a) * r, top + Math.sin(a) * r]], 1.5, INK, 0.3);
         g.fillStyle = cols[i].hex;
-        g.globalAlpha = 0.75;
+        g.globalAlpha = 0.9;
         g.beginPath();
-        g.arc(x + Math.cos(a) * (r + 3), top + Math.sin(a) * (r + 3), 1.9, 0, 7);
+        g.arc(x + Math.cos(a) * (r + 3), top + Math.sin(a) * (r + 3), 3, 0, 7);
         g.fill();
         g.globalAlpha = 1;
       }
-      line(g, t, x, 237, 15, INK, 'center');
+      line(g, t, x, 238, 20, INK, 'center');
     });
     column(g, '打上の高さ', w - 24, 16, 30);
     seal(g, w - 24, 200, 26, '花火');
   });
   inside(g, SHEETS.recipe, (w, h) => {
     // порядок цветов в звезде: половинки с кольцами (сверху — что загорится первым)
-    paper(g, w, h, '#e6d9ba');
+    paper(g, w, h, '#dac9a0');
     const rows: (keyof typeof COLORS)[][] = [
       ['red', 'green', 'silver'],
       ['gold', 'blue', 'red'],
@@ -299,9 +299,9 @@ export function drawWalls(g: G) {
         g.beginPath();
         g.arc(x, 74, r, 0, 7);
         g.fill();
-        blot(g, x, 74, r, rgba(COLORS[c].hex), 0.62);
-        circle(g, x, 74, r, 1.3, INK, 0.5);
-        line(g, COLORS[c].kanji, x, 132 + k * 30, 23, INK, 'center');
+        blot(g, x, 74, r, rgba(COLORS[c].hex), 0.85);
+        circle(g, x, 74, r, 2, INK, 0.5);
+        line(g, COLORS[c].kanji, x, 132 + k * 30, 27, INK, 'center');
         if (k < 2) stroke(g, [[x, 144 + k * 30], [x, 149 + k * 30]], 1.2);
       });
       stroke(g, [[x + 39, 30], [x + 39, 216]], 0.6, 'rgba(60,45,35,.4)', 0.4);
@@ -389,13 +389,13 @@ export function drawWalls(g: G) {
   });
   inside(g, SHEETS.moon, (w, h) => {
     // эскиз тушью: один цветок над рекой
-    paper(g, w, h, '#ebe1c8', 0.8);
-    blot(g, 104, 92, 90, 'rgba(70,70,80,', 0.16);
+    paper(g, w, h, '#ddceaa', 0.8);
+    blot(g, 104, 92, 90, 'rgba(70,70,80,', 0.3);
     for (let i = 0; i < 44; i++) {
       const a = (i / 44) * 6.283,
         r = 62 + j(5);
-      stroke(g, [[104 + Math.cos(a) * 12, 92 + Math.sin(a) * 12], [104 + Math.cos(a) * r * 0.6, 92 + Math.sin(a) * r * 0.6], [104 + Math.cos(a) * r, 94 + Math.sin(a) * r + 6]], 1.5, `rgba(31,26,23,${0.45 + rnd() * 0.5})`, 0.8);
-      if (i % 2) blot(g, 104 + Math.cos(a) * (r + 5), 95 + Math.sin(a) * (r + 5) + 6, 3.6, 'rgba(180,40,28,', 0.85);
+      stroke(g, [[104 + Math.cos(a) * 12, 92 + Math.sin(a) * 12], [104 + Math.cos(a) * r * 0.6, 92 + Math.sin(a) * r * 0.6], [104 + Math.cos(a) * r, 94 + Math.sin(a) * r + 6]], 2.4, `rgba(31,26,23,${0.6 + rnd() * 0.4})`, 0.8);
+      if (i % 2) blot(g, 104 + Math.cos(a) * (r + 5), 95 + Math.sin(a) * (r + 5) + 6, 5, 'rgba(180,40,28,', 0.95);
     }
     for (let k = 0; k < 9; k++) stroke(g, [[20 + rnd() * 50, 214 + k * 7], [90 + rnd() * 40, 212 + k * 7 + j(2)], [140 + rnd() * 50, 215 + k * 7]], 1.1 + rnd() * 1.6, `rgba(31,26,23,${0.2 + rnd() * 0.35})`, 1);
     stroke(g, [[58, 252], [82, 260], [122, 259], [142, 249]], 5, INK, 1); // лодка

@@ -1,13 +1,26 @@
 // Веранда и двор: сушка на солнце, чай и арбуз, ипомея у столба, бельё, гэта на камне, полотнище мастерской.
 import * as THREE from 'three';
+import { bake } from '../../core/bake';
 import { ENGAWA, Y } from '../../core/layout';
-import { cloth, twoSided, type Kit, type P2, type V3 } from './kit';
+import { cloth, thrift, twoSided, type Kit, type P2, type V3 } from './kit';
 import { SHEETS } from './papers';
 import { trestle, tray } from './racks';
 import type { Shells, StarField } from './shells';
 
 /** Веранда. Середина (x 0…1.95) — поддоны аниматора и кот, наши вещи только по краям. */
 export function engawa(k: Kit, sh: Shells) {
+  // фурин под навесом, правее раскрытия в небе; язычок качает ветер
+  const chime = k.model('wind_chime', [2.62, 2.2, -4.2], 0.4),
+    tail = chime.getObjectByName('tail');
+  if (tail) {
+    thrift(k, [tail], true);
+    const sway = k.at(...(tail.getWorldPosition(new THREE.Vector3()).toArray() as V3), 0.4);
+    tail.position.set(0, 0, 0);
+    sway.add(tail);
+    bake(sway);
+    sway.userData.dynamic = true;
+    chime.userData.tail = sway;
+  }
   k.model('zabuton', [2.62, 0, -3.55], 0.12);
   k.model('tray_tea', [3.2, 0, -3.72], -0.3);
   k.model('watermelon', [2.72, 0, -4.02], 0.25);
@@ -17,21 +30,25 @@ export function engawa(k: Kit, sh: Shells) {
   k.model('kago_shells', [-0.98, 0, -3.36], 0.6, undefined, undefined, 0.9);
   sh.ball(0.085, [-0.62, 0, -3.28], undefined, { lie: 1.1, mark: 0.3 });
   k.model('paper_bundle', [-1.0, 0, -3.95], 1.3, undefined, undefined, 0.8);
+  return chime.userData.tail as THREE.Group | undefined;
 }
-export function yard(k: Kit, stars: StarField) {
+export function yard(k: Kit) {
   const y = Y.yard;
   k.model('step_stone', [-0.45, y, -4.72], 0.1, undefined, undefined, 1.05);
   k.model('geta', [-0.42, y + 0.2, -4.68], 0.15);
-  // козлы с поддонами: левее и правее просвета на реку
+  ipomoea(k, [ENGAWA.x0 - 0.42, y, ENGAWA.z0 - 0.35]);
+  nobori(k, 6.1, y, -7.6);
+  k.model('extinguish_barrel', [4.35, y, -4.9], -0.5);
+}
+/** Дневное хозяйство двора: к вечеру поддоны, корзину и бельё уносят, вид на реку чист. */
+export function dayYard(k: Kit, stars: StarField) {
+  const y = Y.yard,
+    spare = k.at(1.95, y, -7.0, 0.5);
   trestle(k, stars, 3.1, y, -6.5, 0.16, ['red', 'gold', 'silver']);
   trestle(k, stars, -2.7, y, -6.2, -0.22, ['green', 'violet']);
-  const spare = k.at(1.95, y, -7.0, 0.5);
   for (let i = 0; i < 4; i++) tray(k, k.at(k.j(0.01), i * 0.043, k.j(0.01), k.j(0.04), spare), 0.62, 0.42, 0.038, 'cypress', 'cedar');
   k.model('basket_bamboo', [-1.6, y, -5.6], 0.5);
-  ipomoea(k, [ENGAWA.x0 - 0.42, y, ENGAWA.z0 - 0.35]);
   laundry(k, [-4.9, y, -7.7], [-2.9, y, -8.2]);
-  nobori(k, 5.4, y, -7.6);
-  k.model('extinguish_barrel', [4.35, y, -4.9], -0.5);
 }
 /** Полотнище мастерской на бамбуковом шесте у дороги. */
 function nobori(k: Kit, x: number, y: number, z: number) {

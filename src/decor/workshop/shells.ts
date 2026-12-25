@@ -44,8 +44,8 @@ export class Shells {
   private small: THREE.BufferGeometry[];
   private tail: THREE.BufferGeometry;
   constructor(private k: Kit) {
-    this.balls = [11, 23, 37].map(s => wrapped(s, 26));
-    this.small = [41, 53].map(s => wrapped(s, 14));
+    this.balls = [11, 23, 37].map(s => wrapped(s, 20));
+    this.small = [41, 53].map(s => wrapped(s, 12));
     const t = new THREE.CylinderGeometry(0.035, 0.1, 0.3, 6, 3, true).translate(0, 0.13, 0),
       p = t.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -107,29 +107,32 @@ export class Shells {
 }
 /** Лёгкий наклон ±0.25, у каждой звезды свой. */
 const k0 = (i: number, q: number) => Math.sin(i * q) * 0.25;
-/** Верх шарика: вершина, пояс и юбка ниже экватора; нормали гладкие. */
+/** Звезда в россыпи — купол из шести граней с нормалями шара: низ всё равно закрыт соседями и поддоном. */
 function dome() {
-  const p: number[] = [],
-    v = (lat: number, i: number) => [Math.cos(lat) * Math.cos(i * 1.2566), Math.sin(lat), Math.cos(lat) * Math.sin(i * 1.2566)],
-    a = 0.62,
-    b = -0.35;
-  for (let i = 0; i < 5; i++) {
-    const h = i + 0.5;
-    p.push(0, 1, 0, ...v(a, i + 1), ...v(a, i));
-    p.push(...v(a, i), ...v(a, i + 1), ...v(b, h));
-    p.push(...v(b, h), ...v(a, i + 1), ...v(b, h + 1));
+  const n = 6,
+    p: number[] = [],
+    q: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const v = (j: number) => {
+      const a = (j / n) * 6.2832;
+      return [Math.cos(a), -0.1, Math.sin(a)];
+    };
+    p.push(0, 0.92, 0, ...v(i + 1), ...v(i));
+    q.push(0, 1, 0, ...v(i + 1), ...v(i));
   }
-  const g = new THREE.BufferGeometry(),
-    at = new THREE.Float32BufferAttribute(p, 3);
-  g.setAttribute('position', at);
-  g.setAttribute('normal', at.clone());
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(q, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 6), 2));
   return g;
 }
 /** Россыпь звёзд: одна InstancedMesh на область, цвет у каждой свой. */
 export class StarField {
   private at: { x: number; y: number; z: number; r: number; c: ColorId; d: number }[] = [];
-  constructor(private k: Kit) {}
+  constructor(
+    private k: Kit,
+    private root: THREE.Object3D,
+  ) {}
   /** Слой звёзд в прямоугольнике w×d (местные оси узла g), верхняя видимая корка. fill 0..1 — плотность. */
   bed(g: THREE.Object3D, w: number, d: number, y: number, r: number, c: ColorId, fill = 1, front = d) {
     const nx = Math.floor(w / (r * 2.12)),
@@ -152,10 +155,9 @@ export class StarField {
   one(p: V3, r: number, c: ColorId) {
     this.at.push({ x: p[0], y: p[1] + r, z: p[2], r, c, d: 0.9 + this.k.rnd() * 0.2 });
   }
-  /** Собрать сетку: вызывать один раз, когда всё расставлено. */
-  build() {
+  /** Собрать сетку: вызывать один раз, когда всё расставлено. zone 'in' — ядро прячет в позе window. */
+  build(zone?: string) {
     if (!this.at.length) return;
-    // полушарие из 15 граней: низ звезды всё равно закрыт поддоном
     const mat = this.k.ctx.mats.powder('silver').clone() as THREE.MeshStandardMaterial;
     mat.name = 'decor-stars';
     mat.color?.set(0xffffff);
@@ -173,7 +175,7 @@ export class StarField {
     m.receiveShadow = true;
     m.name = 'decor-stars';
     m.computeBoundingSphere();
-    this.k.ctx.group(this.k.area).add(m);
-    return this.at.length;
+    if (zone) m.userData.zone = zone;
+    this.root.add(m);
   }
 }
