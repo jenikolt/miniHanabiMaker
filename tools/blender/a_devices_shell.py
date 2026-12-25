@@ -3,7 +3,7 @@ RI, WALL = .16, .008  # внутренний радиус шара и стенк
 
 def shell_half(p, up=True, seed=1, hole=0):
     """Половинка шара. up — чаша краем вверх (низ y=0, срез y=RI+WALL), иначе купол краем на y=0."""
-    Ro, n = RI + WALL, 72
+    Ro, n = RI + WALL, 64
     G = np.random.default_rng(seed)
     W = lambda V: V * (1, 1, 1) + (0, Ro, 0) if up else V * (1, -1, -1)
     a = np.arange(n) * 2 * PI / n
@@ -21,7 +21,8 @@ def shell_half(p, up=True, seed=1, hole=0):
         return h
     def side(inside, rows):
         t = np.linspace(0, 1, rows) ** .9 * (PI / 2 - .02)
-        t = t[t >= (hole / Ro if hole else 0)] if hole else t
+        if hole: t = np.linspace(hole / Ro, 1.35, rows - 2).tolist() + [1.45, PI / 2 - .02]
+        t = np.array(t)
         def pt(A, T):
             D = np.stack([np.sin(T) * np.cos(A), -np.cos(T), -np.sin(T) * np.sin(A)], -1)
             return D * ((RI - relief(D) * .8) if inside else (Ro + relief(D)))[..., None]
@@ -42,8 +43,36 @@ def shell_half(p, up=True, seed=1, hole=0):
                 UV.append([(V[x][0] * 1.2, V[x][2] * 1.2) for x in f])
         S = np.array((1, 1, 1) if up else (1, -1, -1))
         p.add(W(V.reshape(-1, 3)), F, 'paperShell', UV, None, N.reshape(-1, 3) * S)
-    side(False, 15)
-    side(True, 11)
+    side(False, 11)
+    side(True, 10)
+    # верхние листы бумаги: отдельные лоскуты, края чуть отогнуты
+    def patch(d, u, wu, wv, mat, inside):
+        v, nu, nv = np.cross(d, u), 7, 5
+        P, N = [], []
+        for i in range(nu):
+            for j in range(nv):
+                a_, b_ = 2 * i / (nu - 1) - 1, 2 * j / (nv - 1) - 1
+                rag = 1 + .05 * noise.noise((d[0] * 9 + a_ * 2.2, d[2] * 9 + b_ * 2.2, seed))
+                D = unit(d + u * a_ * wu * rag + v * b_ * wv * rag)
+                rim = i in (0, nu - 1) or j in (0, nv - 1)
+                t = (.0004 if rim else .0014) + (relief(D) * (.8 if inside else 1))
+                P.append(D * (RI - t if inside else Ro + t))
+                e = unit(D + (u * a_ * (abs(a_) > .99) + v * b_ * (abs(b_) > .99)) * .75 * (-1 if inside else 1))
+                N.append(-e if inside else e)
+        P, N = np.array(P), np.array(N)
+        keep = P[:, 1] < -.004
+        F = [[i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1] for i in range(nu - 1) for j in range(nv - 1)]
+        F = [f for f in F if keep[f].all()]
+        if F and np.cross(P[F[0][1]] - P[F[0][0]], P[F[0][2]] - P[F[0][0]]) @ N[F[0][0]] < 0: F = [f[::-1] for f in F]
+        g = lambda i: ((i // nv) * wu * RI * 2 / (nu - 1), (i % nv) * wv * RI * 2 / (nv - 1))
+        F and p.add(W(P), F, mat, [[g(i) for i in f] for f in F], None, N * (np.array((1, 1, 1)) if up else np.array((1, -1, -1))))
+    for i in range(26 if up else 21):
+        inside = up and i % 3 < 2
+        a_, e_ = i * 2.399963 + seed, math.asin(.1 + .84 * ((i * .7549 + .3) % 1))
+        d = np.array((math.cos(a_) * math.cos(e_), -math.sin(e_), math.sin(a_) * math.cos(e_)))
+        if hole and not up and d[1] < -.93: continue
+        t = unit(np.cross(d, unit(G.normal(0, .25, 3) + (0, 1, 0))))
+        patch(d, t, G.uniform(.26, .36), G.uniform(.17, .24), 'paperKraft' if i % 5 == 3 else 'paperShell', inside)
     # край: семь слоёв бумаги разной высоты, местами расслоены и надорваны
     L = 7
     S = []
@@ -55,7 +84,7 @@ def shell_half(p, up=True, seed=1, hole=0):
                 seed)) + .0007 * noise.noise((math.cos(a[j]) * 19 + i * 5.1, math.sin(a[j]) * 19, seed))
             y -= .0013 * abs(i - 3) / 3
             q += [(r0 + .0001, y - .0009), (r0 + .0002, y), (r1 - .0002, y + .0001), (r1 - .0001, y - .0009)]
-        q = [(RI - .0002, -.0035)] + q + [(Ro + .0004, -.0035)]
+        q = [(RI - .0009, -.011)] + q + [(Ro + .0009, -.011)]
         S.append([(r * math.cos(a[j]), y, -r * math.sin(a[j])) for r, y in q])
     p.loft('paperShell', W(np.array(S).reshape(-1, 3)).reshape(n, -1, 3) if up else W(np.array(S).reshape(-1, 3)).reshape(n, -1, 3),
         False, False, wrap=True, closed=False)
@@ -65,7 +94,7 @@ def bowl_half(p): shell_half(p, True, 1)
 
 @model('devices', .336, .168, .336)
 def lid_half(p):
-    shell_half(p, False, 7)
+    shell_half(p, False, 7, .02)
     p.lathe('paperKraft', [(.022, RI + WALL - .003), (.021, RI + WALL + .0012), (.009, RI + WALL + .002), (.008, RI + WALL - .004)],
         seg=18, cap=False)
 

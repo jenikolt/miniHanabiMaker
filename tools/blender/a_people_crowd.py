@@ -23,8 +23,9 @@ def yukata(p, H=1.0, w=1.0, mat='yukataA', obi='clothGrey', arms=None, tris=1000
     for a, s in zip(L, (1, -1)):
         q, d = sleeve(c, a[0], a[1], a[2], np.array((.06, .06, .052)) * k * f, drop * k, .055 * k, .02 * k)
         hand(c, q, d, (0, 1, 0) if abs(d[1]) < .8 else (1, 0, 0), -s, r=1.1 * k)
-        marks.append(near(q + d * .025 * k, .07 * k))
-    N = collar(c, tuple(S(0, y + .038, z(y) - .005)), r=.056 * k, back=(.024 if female else .006) * k, t=.0135 * k, w=.04 * k)
+        marks.append(by_line([q - d * .02 * k, q + d * .06 * k], .046 * k))
+    N = collar(c, tuple(S(0, y + .02, z(y) - .005)), .06 * k, .0135 * k, .034 * k, (.026 if female else .004) * k, .02 * k, .006)
+    vee_, edge = wrap((y + .045) * k, 0, k, .032, z=z(y) * k)
     y0, y1 = wide or ((.98, 1.14) if female else (.9, .985))
     y0, y1 = y0 * k, y1 * k
     c.push(folds(.0055 * k, 15 / k, seed, .22))
@@ -32,24 +33,24 @@ def yukata(p, H=1.0, w=1.0, mat='yukataA', obi='clothGrey', arms=None, tris=1000
     core = lambda X: np.abs(X) < .172 * w * k
     c.push(lambda X, Y, Z: .009 * k * ((Y > y0) & (Y < y1)) * core(X))
     c.floor(.085 * k, .01)
-    belt = lambda V: np.where(np.abs(V[:, 0]) < .175 * w * k * f + .004, np.minimum(V[:, 1] - y0, y1 - V[:, 1]), -.05)
+    belt = band(y0, y1, .178 * w * k * f + .004)
     neck = lambda V: np.minimum(V[:, 1] - (y + .035) * k, .07 * k - np.hypot(V[:, 0], V[:, 2] - z(y + .06) * k - .01 * k))
-    c.build(p, mat, tris, [(by_line(N, .021 * k), vee), (belt, obi),
-        (lambda V: np.maximum(neck(V), np.maximum(marks[0](V), marks[1](V))), 'skin')])
+    c.build(p, mat, int(tris * .8), [(lambda V: np.maximum(np.maximum(vee_(V), neck(V)), np.maximum(marks[0](V), marks[1](V))), 'skin'),
+        (lambda V: np.maximum(edge(V), by_line(N, .02 * k)(V)), vee), (belt, obi)])
     for s in (-1, 1):
         geta(p, s * .075 * k * w, (.02 + s * step) * k, s * 9, 0, k * 1.02, 'cedarDark' if not female else 'cedar', 'clothRed'
-            if female else 'hair')
+            if female else 'hair', lite=True)
     p.rod(hem, S(-.07, .06, -.02), S(-.065, .16, -.02), .035 * k, .045 * k, 6)
     p.rod(hem, S(.07, .06, -.02), S(.065, .16, -.02), .035 * k, .045 * k, 6)
-    if bowed: bow(p, 0, (y0 + y1) / 2 + .02 * k, -.142 * k, bowed, 'foodB', k * .92)
+    if bowed: bow(p, 0, (y0 + y1) / 2 + .02 * k, -.142 * k, bowed, 'foodB', k * .92, True)
     elif not female:
         with p.at(-.04 * k, (y0 + y1) / 2, -.15 * k, rz=-12, k=k):
-            p.box(obi, .11, .045, .022, 0, -.022, 0, r=.006); p.box(obi, .045, .1, .018, -.034, -.02, -.012, r=.005, rz=26)
+            p.box(obi, .11, .045, .022, 0, -.022, 0, r=0); p.box(obi, .045, .1, .018, -.034, -.02, -.012, r=0, rz=26)
     return n1
 
-def add_head(p, at, hair, k=1.0, female=False, tris=330, rx=0, ry=0, old=False):
+def add_head(p, at, hair, k=1.0, female=False, tris=175, rx=0, ry=0, old=False):
     h = p.node('head', at[0], at[1] - .02 * k, at[2])
-    with h.at(at[0], at[1] + .09 * k, at[2] + .02 * k, rx=rx, ry=ry): head_clay(h, tris, hair, k, female, old)
+    with h.at(at[0], at[1] + .068 * k, at[2] + .02 * k, rx=rx, ry=ry): head_clay(h, tris, hair, k, female, old)
     return h
 
 HANG = ((.19, 1.31, -.01), (.235, 1.07, .0), (.225, .85, .06))
@@ -57,24 +58,24 @@ def flip(a): return tuple((-x, y, z) for x, y, z in a)
 
 @model('people')
 def person_a(p):  # мужчина, рука за поясом
-    n = yukata(p, 1.06, 1.05, 'yukataA', 'clothGrey', (HANG, ((-.19, 1.31, -.01), (-.27, 1.1, .02), (-.13, 1.0, .15))), 960, seed=1,
+    n = yukata(p, 1.06, 1.05, 'yukataA', 'clothGrey', (HANG, ((-.19, 1.31, -.01), (-.27, 1.1, .02), (-.13, 1.0, .15))), 520, seed=1,
         step=.03)
     add_head(p, n, 'short', 1.06, rx=-14, ry=12)
 
 @model('people')
 def person_b(p):  # женщина с веером
-    n = yukata(p, .97, .95, 'yukataC', 'foodB', (((.165, 1.3, -.01), (.25, 1.12, .06), (.2, 1.27, .2)), flip(HANG)), 900, True, seed=2,
+    n = yukata(p, .97, .95, 'yukataC', 'foodB', (((.165, 1.3, -.01), (.25, 1.12, .06), (.2, 1.27, .2)), flip(HANG)), 440, True, seed=2,
         bowed='foodB')
-    h = add_head(p, n, 'updo', .95, True, 330, -12, -14)
-    with h.at(n[0], n[1] + .09, n[2] + .02): h.ball('lacquerRed', .016, .045, .1, -.075, seg=6, n=4)
+    h = add_head(p, n, 'updo', .95, True, 175, -12, -14)
+    with h.at(n[0], n[1] + .068, n[2] + .02): h.ball('lacquerRed', .016, .045, .1, -.075, seg=6, n=4)
     with p.at(.215, 1.43, .235, ry=20, rz=-12):
         p.prism('paperWashi', circle(.115, 0, 0, 12), .004, axis='z', b=0); p.rod('bamboo', (0, -.1, 0), (0, -.24, 0), .008, seg=4)
 
 @model('people')
 def person_c(p):  # отец с ребёнком на плечах
     up = ((.19, 1.31, -.01), (.27, 1.13, .13), (.13, 1.3, .2))
-    n = yukata(p, 1.04, 1.08, 'yukataD', 'clothIndigo', (up, flip(up)), 640, seed=3, drop=.1)
-    add_head(p, n, 'short', 1.04, tris=190, rx=-4)
+    n = yukata(p, 1.04, 1.08, 'yukataD', 'clothIndigo', (up, flip(up)), 400, seed=3, drop=.1)
+    add_head(p, n, 'short', 1.04, tris=150, rx=-4)
     c = Clay((-.24, 1.18, -.2), (.24, 2.02, .32), .013)
     c.ell((0, 1.52, -.1), (.115, .1, .1)).ell((0, 1.67, -.09), (.095, .15, .08), .04)
     c.chain([(-.09, 1.76, -.09), (0, 1.79, -.09), (.09, 1.76, -.09)], .042, .03)
@@ -86,32 +87,32 @@ def person_c(p):  # отец с ребёнком на плечах
     c.chain([(-.1, 1.75, -.08), (-.15, 1.63, .0), (-.06, 1.6, .08)], [.042, .04, .028], .02)
     c.ell((0, 1.9, -.07), (.08, .085, .085), .01)
     c.push(folds(.005, 18, 4))
-    hairy = lambda V: np.minimum(V[:, 1] - 1.865 - .5 * np.maximum(V[:, 2] + .06, 0), 1)
+    hairy = lambda V: np.minimum(V[:, 1] - 1.865 - .5 * np.maximum(V[:, 2] + .06, 0), .1 - np.hypot(V[:, 0], V[:, 2] + .07))
     bare = lambda V: np.maximum(np.maximum(V[:, 1] - 1.815, near((.15, 1.98, .075), .055)(V)),
         np.maximum(1.36 - V[:, 1], near((-.05, 1.6, .09), .05)(V)))
-    c.build(p, 'yukataB', 430, [(band(1.55, 1.6), 'clothRed'), (bare, 'skin'), (hairy, 'hair')])
+    c.build(p, 'yukataB', 290, [(bare, 'skin'), (hairy, 'hair')])
 
 @model('people')
 def person_d(p):  # старик с тростью, спина согнута
     n = yukata(p, .93, .95, 'clothGrey', 'clothIndigo',
-        (((.17, 1.27, .02), (.24, 1.05, .05), (.2, .92, .26)), ((-.17, 1.27, .02), (-.23, 1.06, -.06), (-.07, .98, -.17))), 940,
-        hunch=.42, seed=4)
+        (((.165, 1.265, .1), (.235, 1.05, .09), (.2, .92, .26)),
+            ((-.165, 1.265, .1), (-.235, 1.06, -.02), (-.07, .98, -.16))), 520, hunch=.42, seed=4)
     add_head(p, n, 'bald', .97, rx=-10, old=True)
     p.tube('bamboo', [(.2, 0, .3), (.2, .5, .29), (.2, .87, .285), (.2, .9, .27), (.2, .905, .21)], [.012, .012], 6)
 
 @model('people')
 def person_e(p):  # девушка, показывает на небо
     n = yukata(p, .95, .9, 'yukataB', 'clothRed',
-        (((.16, 1.3, -.01), (.27, 1.33, .1), (.31, 1.53, .22)), ((-.16, 1.3, -.01), (-.21, 1.08, .06), (-.08, 1.13, .17))), 900, True,
-        seed=5, drop=.24, bowed='clothRed')
-    h = add_head(p, n, 'updo', .94, True, 330, -20, 8)
-    with h.at(n[0], n[1] + .09, n[2] + .02, rx=-20): h.ball('clothRed', .022, .05, .085, -.065, seg=7, n=4)
+        (((.16, 1.3, -.01), (.27, 1.33, .1), (.31, 1.53, .22)),
+            ((-.16, 1.3, -.01), (-.21, 1.08, .06), (-.08, 1.13, .17))), 440, True, seed=5, drop=.24, bowed='clothRed')
+    h = add_head(p, n, 'updo', .94, True, 175, -20, 8)
+    with h.at(n[0], n[1] + .068, n[2] + .02, rx=-20): h.ball('clothRed', .022, .05, .085, -.065, seg=7, n=4)
 
 @model('people')
 def person_f(p):  # мальчик с ветряной вертушкой (узел wheel крутится вокруг местной Z)
-    n = yukata(p, .7, 1.05, 'yukataA', 'clothRed', (((.18, 1.3, -.01), (.27, 1.12, .08), (.21, 1.25, .23)), flip(HANG)), 850, seed=6,
+    n = yukata(p, .7, 1.05, 'yukataA', 'clothRed', (((.18, 1.3, -.01), (.27, 1.12, .08), (.21, 1.25, .23)), flip(HANG)), 470, seed=6,
         drop=.1, wide=(.93, 1.02))
-    add_head(p, n, 'boy', .86, tris=300, rx=-12)
+    add_head(p, n, 'boy', .86, tris=175, rx=-12)
     p.rod('bamboo', (.152, .8, .205), (.165, 1.17, .225), .005, seg=5)
     w = p.node('wheel', .165, 1.165, .24)
     for i in range(4):
@@ -120,7 +121,7 @@ def person_f(p):  # мальчик с ветряной вертушкой (уз�
             w.add(V, [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]], 'clothRed' if i % 2 else 'paperWashi')
     w.ball('brass', .008, .165, 1.165, .245, seg=6, n=4)
 
-def seated(p, mat, obi, female, arms, k, seed, hair, tris=900):
+def seated(p, mat, obi, female, arms, k, seed, hair, tris=520):
     """Гость лодки: сидит на пятках, подушка под ним — дело декоратора."""
     c = Clay((-.34, -.02, -.25), (.34, .86, .42), .0125)
     c.ell((0, .15, -.04), (.17, .13, .16))
@@ -134,17 +135,18 @@ def seated(p, mat, obi, female, arms, k, seed, hair, tris=900):
     for a, s in zip(arms, (1, -1)):
         q, d = sleeve(c, a[0], a[1], a[2], np.array((.058, .058, .05)) * k, .15, .05)
         hand(c, q, d, (0, 1, 0), -s)
-        m.append(near(q + d * .025, .068))
-    N = collar(c, (0, .638, -.018), r=.056 * k, back=.024 if female else .006)
+        m.append(by_line([q - d * .02, q + d * .06], .046))
+    N = collar(c, (0, .622, -.018), r=.06 * k, back=.024 if female else .004)
+    vee, edge = wrap(.648, .3, k, .03)
     lo, hi = (.29, .43) if female else (.25, .32)
     c.push(folds(.005, 16, seed, .4)).push(lambda X, Y, Z: .008 * ((Y > lo) & (Y < hi) & (np.abs(X) < .15 * k) & (Z < .12))).floor(0,
         .012)
-    belt = lambda V: np.where((np.abs(V[:, 0]) < .155 * k) & (V[:, 2] < .125), np.minimum(V[:, 1] - lo, hi - V[:, 1]), -.05)
+    belt = band(lo, hi, (.155 if female else .185) * k, .14)
     neck = lambda V: np.minimum(V[:, 1] - .638, .066 - np.hypot(V[:, 0], V[:, 2] + .005))
-    c.build(p, mat, tris, [(by_line(N, .02), 'clothWhite'), (belt, obi),
-        (lambda V: np.maximum(neck(V), np.maximum(m[0](V), m[1](V))), 'skin')])
-    if female: bow(p, 0, .375, -.135, obi, 'clothRed', .9)
-    add_head(p, (0, .72, .005), hair, .96 if female else 1.0, female, 360, -8)
+    c.build(p, mat, tris, [(lambda V: np.maximum(np.maximum(vee(V), neck(V)), np.maximum(m[0](V), m[1](V))), 'skin'),
+        (lambda V: np.maximum(edge(V), by_line(N, .02)(V)), 'clothWhite'), (belt, obi)])
+    if female: bow(p, 0, .375, -.135, obi, 'clothRed', .9, True)
+    add_head(p, (0, .72, .005), hair, .96 if female else 1.0, female, 200, -8)
 
 @model('people')
 def sit_a(p):  # мужчина с чашкой
@@ -163,35 +165,34 @@ def master(p):
     """Мастер: синяя хаппи с белой полосой по подолу, штаны-момохики, платок-тэнугуи узлом на голове. armR — правая (−X), в ней hand."""
     for s in (-1, 1):
         c = Clay((s * .1 - .13, -.01, -.16), (s * .1 + .13, .95, .22), .0095)
-        c.chain([(s * .085, .9, -.01), (s * .1, .5, .015), (s * .11, .1, -.02)], [.098, .066, .044], .02)
+        c.chain([(s * .078, .86, -.01), (s * .1, .5, .015), (s * .11, .1, -.02)], [.08, .066, .044], .02)
         c.ell((s * .115, .045, .035), (.045, .045, .115), .03, ry=s * 10)
         c.push(folds(.005, 24, 2 + s, .8)).floor(0, .008)
-        c.build(p, 'clothGrey', 480, [(lambda V: .125 - V[:, 1], 'hair')])
+        c.build(p, 'clothGrey', 380, [(lambda V: .125 - V[:, 1], 'hair')])
     b = p.node('body', 0, .92, 0)
-    c = Clay((-.34, .66, -.24), (.42, 1.56, .4), .0095)
-    c.chain([(0, .76, 0), (0, .95, -.005), (0, 1.1, -.01)], [.17, .158, .15], .03, 3, flat=((0, 0, 1), 1.25))
+    c = Clay((-.34, .58, -.24), (.42, 1.56, .4), .0095)
+    c.chain([(0, .7, 0), (0, .97, -.005), (0, 1.1, -.01)], [.196, .162, .155], .03, 3, flat=((0, 0, 1), 1.24))
     c.ell((0, 1.22, -.015), (.168, .2, .112), .06)
     c.chain([(-.18, 1.345, -.02), (-.05, 1.39, -.025), (.05, 1.39, -.025), (.18, 1.345, -.02)], .06, .04)
-    c.cap((0, 1.39, -.01), (0, 1.5, .015), .056, .052, .015)
-    q, d = sleeve(c, (.2, 1.335, -.015), (.285, 1.12, .0), (.235, .95, .13), (.068, .068, .062), .05, .062)
+    c.cap((0, 1.39, -.01), (0, 1.47, .01), .062, .058, .015)
+    q, d = sleeve(c, (.2, 1.335, -.015), (.285, 1.12, .0), (.235, .95, .13), (.066, .074, .078), .06, .07)
     c.chain([(.262, 1.05, .055), (.235, .95, .13)], [.036, .028], .01, 1)
     hand(c, q, d, (1, 0, 0), -1)
-    N = collar(c, (0, 1.42, -.008), r=.062, back=.006, t=.016, w=.05)
-    front = [(.045, 1.37, .1), (.03, 1.2, .118), (.03, 1.0, .13), (.035, .76, .145)]
+    N = collar(c, (0, 1.41, -.008), r=.066, back=.004, t=.014, w=.046)
+    front = [(.045, 1.37, .1), (.03, 1.2, .118), (.03, 1.0, .13), (.04, .66, .17)]
     for s in (-1, 1): c.chain([(s * x, y, z) for x, y, z in front], .017, .008, 2)
     pleats(c, .985, .007, 9, 1, .03, .22, 1)
     c.push(folds(.0045, 18, 7)).push(lambda X, Y, Z: .006 * np.sin(X * 36 + 1) * np.clip((.93 - Y) / .2, 0, 1))
     c.push(lambda X, Y, Z: (.01 * ((Y > .94) & (Y < 1.0)) - .004 * ((Y > .9) & (Y < 1.04))) * (np.abs(X) < .175))
-    c.floor(.705, .008)
-    lines = lambda V: np.maximum(by_line(N, .024)(V),
-        np.maximum(by_line(front, .021)(V), by_line([(-x, y, z) for x, y, z in front], .021)(V)))
-    mon = lambda V: np.where(V[:, 2] < 0, np.minimum(.082 - np.hypot(V[:, 0], V[:, 1] - 1.2), np.hypot(V[:, 0], V[:, 1] - 1.2) - .06),
-        -1)
-    core = lambda V: .178 - np.abs(V[:, 0])
+    c.floor(.655, .006)
+    strip = lambda s: [lambda V: s * V[:, 0] - .012, lambda V: .062 - s * V[:, 0], lambda V: V[:, 2] - .03, lambda V: 1.4 - V[:, 1]]
+    disk = lambda r: lambda V: np.where(V[:, 2] < .05, r - np.hypot(V[:, 0], V[:, 1] - 1.2), -1)
     bare = lambda V: np.maximum(near(q + d * .025, .072)(V), np.minimum(V[:, 1] - 1.425, .075 - np.hypot(V[:, 0], V[:, 2])))
-    c.build(b, 'clothIndigo', 2300,
-        [(band(.735, .785, core), 'clothWhite'), (lines, 'clothRed'), (mon, 'clothWhite'), (band(.942, .998, core), 'clothWhite'),
-        (bare, 'skin')], fine=1)
+    paint = [(strip(1), 'clothRed'), (strip(-1), 'clothRed'), (by_line(N, .022), 'clothRed'), (band(.69, .735), 'clothWhite'),
+        (band(.942, .998, .205), 'clothWhite')]
+    paint += [(disk(.08), 'clothWhite'), (disk(.058), 'clothIndigo'),
+        ([lambda V: .028 - np.abs(V[:, 0]) - np.abs(V[:, 1] - 1.2), lambda V: -V[:, 2]], 'clothWhite'), (bare, 'skin')]
+    c.build(b, 'clothIndigo', 1250, paint, dense=(lambda V: np.where(V[:, 2] < 0, .1 - np.hypot(V[:, 0], V[:, 1] - 1.2), -1), 2))
     with b.at(.05, .97, .17, rz=12):
         b.box('clothWhite', .06, .04, .025, 0, -.02, 0, r=.01)
         b.box('clothWhite', .03, .11, .012, .02, -.12, .004, r=.005, rz=-9)
@@ -199,22 +200,22 @@ def master(p):
     a = b.node('armR', -.19, 1.335, -.015)
     c = Clay((-.42, .92, -.16), (-.06, 1.46, .5), .0085)
     c.ell((-.185, 1.33, -.015), (.064, .066, .066))
-    q, d = sleeve(c, (-.19, 1.335, -.015), (-.27, 1.13, .08), (-.24, 1.09, .3), (.068, .068, .064), .05, .062)
+    q, d = sleeve(c, (-.19, 1.335, -.015), (-.27, 1.13, .08), (-.24, 1.09, .3), (.066, .074, .078), .06, .07)
     c.chain([(-.262, 1.11, .16), (-.24, 1.09, .3)], [.038, .029], .01, 1)
     hand(c, q, d, (1, 0, 0), 1)
     c.push(folds(.0045, 20, 3))
-    c.build(a, 'clothIndigo', 850, [(lambda V: np.where(V[:, 2] > .1, .016 - np.abs(V[:, 2] - .232), -1), 'clothWhite'),
+    c.build(a, 'clothIndigo', 650, [([lambda V: V[:, 2] - .215, lambda V: .243 - V[:, 2]], 'clothWhite'),
         (lambda V: V[:, 2] - .255, 'skin')])
     a.node('hand', *(q + d * .02))
-    h = b.node('head', 0, 1.47, .005)
-    with h.at(0, 1.592, .028):
-        c = head_clay(h, 950, 'short', 1.02, old=True)
+    h = b.node('head', 0, 1.45, .0)
+    with h.at(0, 1.568, .024):
+        c = head_clay(h, 850, 'short', 1.02, old=True)
         # платок: белая ткань облегает голову, узел сзади с двумя концами
         k = Clay((-.13, -.02, -.18), (.13, .15, .14), .006)
         k.ell((0, .034, -.008), (.091, .083, .109)).push(folds(.0032, 45, 3, .8))
         k.push(lambda X, Y, Z: .0025 * np.sin(Y * 150 + X * 25 + Z * 30))
         k.d = -smin(-k.d, k.ax[1][None, :, None] - (.018 + .22 * k.ax[2][None, None, :]), .006)
-        k.build(h, 'clothWhite', 620, [(lambda V: .008 - np.abs(V[:, 1] - .22 * V[:, 2] - .052), 'clothIndigo')])
+        k.build(h, 'clothWhite', 460, [(lambda V: .008 - np.abs(V[:, 1] - .22 * V[:, 2] - .052), 'clothIndigo')])
         h.ball('clothWhite', .019, 0, .004, -.118, sz=.8, seg=8, n=6)
         for s in (-1, 1):
             h.tube('clothWhite', [(s * .008, .002, -.12), (s * .035, -.018, -.135), (s * .05, -.06, -.128)], [.012, .016, .013], 6,

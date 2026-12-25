@@ -24,7 +24,7 @@ def sleeve(c, sh, el, wr, r=(.062, .058, .05), drop=.17, w=.05, k=.02, sag=(0, -
         g = np.array(sag, float)
         for t, q in ((0, .86), (.33, 1.0), (.66, 1.0), (1, .9)):
             m = lerp(a, b, t)
-            c.cap(m, m + g * drop * q, w * .8, w * .62, .03, flat=(side, 2.1))
+            c.cap(m, m + g * drop * q, w * .8, w * .62, .03, flat=(side, 1.75))
     c.cap(wr - d * .06, wr + d * .012, .027, .022, .006)
     return wr + d * .045, d
 
@@ -40,10 +40,12 @@ def hand(c, p, d, up=(0, 1, 0), s=1, k=.012, r=1.0):
 
 def near(q, r): return lambda V: r - np.sqrt(((V - np.array(q, float)) ** 2).sum(1))
 
-def band(y0, y1, f=None):
-    """Полоса пояса между высотами; f — добавочное условие."""
-    g = lambda V: np.minimum(V[:, 1] - y0, y1 - V[:, 1])
-    return g if f is None else lambda V: np.minimum(g(V), f(V))
+def band(y0, y1, half=None, zmax=None, tilt=0.0):
+    """Полоса пояса или каймы между высотами: список условий для build. half, zmax — границы корпуса, чтобы не задеть рукава."""
+    q = [lambda V: V[:, 1] - tilt * V[:, 2] - y0, lambda V: y1 + tilt * V[:, 2] - V[:, 1]]
+    if half: q.append(lambda V: half - np.abs(V[:, 0]))
+    if zmax: q.append(lambda V: zmax - V[:, 2])
+    return q
 
 def head_clay(h, tris, hair='short', k=1.0, female=False, old=False):
     """Голова: начало координат — середина черепа, k — масштаб. Лицо намечено: лоб, нос, губы, подбородок, уши."""
@@ -52,12 +54,12 @@ def head_clay(h, tris, hair='short', k=1.0, female=False, old=False):
     s_ = lambda a, b, r, q, m=.02, **o: c.cap(np.array(a) * k, np.array(b) * k, r * k, q * k, m * k, **o)
     e((0, .02, -.008), (.074, .083, .092))
     e((0, -.045, .032), (.05 if female else .054, .058, .05), .04)
-    s_((0, -.05, -.02), (0, -.17, -.045), .042 if female else .05, .043 if female else .053, .03)
+    s_((0, -.05, -.02), (0, -.15, -.04), .044 if female else .055, .046 if female else .061, .03)
     s_((0, .005, .082), (0, -.022, .096), .008, .0115, .014)
     e((0, -.052, .076), (.02, .012, .012), .012)
     e((0, -.092, .062), (.021, .015, .018), .016)
     for s in (-1, 1):
-        e((s * .03, .004, .076), (.018, .009, .012), .012, op='-')
+        e((s * .031, .005, .082), (.017, .008, .009), .014, op='-')
         e((s * .034, -.03, .055), (.022, .02, .018), .02)
         e((s * .073, -.012, -.008), (.009, .03, .018), .008, rx=-12)
     line = lambda V: V / k
@@ -76,7 +78,7 @@ def head_clay(h, tris, hair='short', k=1.0, female=False, old=False):
     if vol: c.push(puff)
     if hair == 'updo':
         e((0, .035, -.075), (.066, .06, .045), .03)
-        e((0, .098, -.052), (.05, .042, .046), .012)                 # пучок
+        e((0, .125, -.058), (.052, .04, .046), .007)                 # пучок
         e((0, .072, .02), (.062, .036, .05), .03)                    # валик надо лбом
         c.push(lambda X, Y, Z: k * .002 * np.sin(np.arctan2(Y / k - .09, X / k) * 9 + Z / k * 60) * (Y > .055 * k))
         paint.append((lambda V: (np.maximum(line(V)[:, 1] - .064, np.minimum(-.03 - line(V)[:, 2], line(V)[:, 1] + .028))) * k, 'hair'))
@@ -87,17 +89,30 @@ def head_clay(h, tris, hair='short', k=1.0, female=False, old=False):
             + 9 * np.maximum(line(V)[:, 1] - .062, 0)) * k, 'hair'))
     if old: paint = [(lambda V: np.minimum(cap_hair(V), (.045 - line(V)[:, 1]) * k), 'clothGrey')]
     c.build(h, 'skin', tris, paint)
+    face(h, c, k, female, tris > 600)
     return c
+
+def face(h, c, k, female, full):
+    """Прикрытые глаза, брови, рот — тонкие валики, прижатые к поверхности лица."""
+    def line(P, r, mat):
+        Q = c.snap(np.array(P, float) * k, 6)
+        h.tube(mat, Q + c.normals(Q) * r * .3, [r * .5, r, r * .5], 3)
+    for s in (-1, 1):
+        line([(s * .016, .001, .09), (s * .03, -.003, .086), (s * .045, .002, .075)], .0021 * k, 'hair')
+        line([(s * .015, .021, .09), (s * .031, .0265, .086), (s * .049, .02, .073)], (.0018 if female else .0028) * k, 'hair')
+    if full or female:
+        line([(-.0135, -.054, .09), (0, -.0525, .096), (.0135, -.054, .09)], (.0034 if female else .0022) * k, 'clothRed' if female
+            else 'cedar')
 
 def kanzashi(h, k=1.0, flower='clothRed'):
     """Шпилька в пучке: лаковый стержень, шарик, гроздь цветов с подвесками."""
-    a, b = np.array((-.075, .125, -.075)) * k, np.array((.085, .082, -.05)) * k
+    a, b = np.array((-.105, .152, -.075)) * k, np.array((.1, .108, -.05)) * k
     h.rod('lacquerRed', a, b, .0032 * k, .002 * k, 6)
     h.ball('lacquerRed', .0125 * k, *a, seg=10, n=7)
-    c = np.array((.05, .108, -.066)) * k
+    c = np.array((.052, .1, -.078)) * k
     for i in range(5):
         t = i * 2 * PI / 5
-        h.ball(flower, .0125 * k, c[0] + .014 * k * math.cos(t), c[1] + .014 * k * math.sin(t), c[2], sz=.55, seg=7, n=5)
+        h.ball(flower, .0125 * k, c[0] + .014 * k * math.cos(t), c[1] + .014 * k * math.sin(t), c[2], sz=.55, seg=6, n=3)
     h.ball('brass', .007 * k, c[0], c[1], c[2] - .006 * k, seg=7, n=5)
     for i in range(3):
         x = c[0] + (.012 * i - .002) * k
@@ -112,9 +127,15 @@ def uchiwa(p, mat='paperWashi', r=.12, spot='clothRed'):
     p.rod('bamboo', (0, -r * .9, 0), (0, -r * 1.95, 0), .0075, .0065, 7, .002)
     for s in (-1, 1): p.prism(spot, circle(r * .42, r * .2, r * .12, 14), .0006, 0, 0, s * .0021, axis='z', b=0)
 
-def geta(p, x, z, ry=0, y=0, k=1.0, mat='cedar', thong='clothRed', foot='skin', tilt=0):
+def geta(p, x, z, ry=0, y=0, k=1.0, mat='cedar', thong='clothRed', foot='skin', tilt=0, lite=False):
     """Гэта со ступнёй в ней; низ зубьев y."""
     with p.at(x, y, z, ry=ry, rx=tilt, k=k):
+        if lite:
+            p.prism(mat, oval(.09, .235, 8, 3.5), .02, 0, .042, 0, axis='y', b=0)
+            for q in (-.05, .055): p.box(mat, .082, .034, .022, 0, 0, q, r=0)
+            if foot: p.hull(foot, [(-.1, 0, .08, .05, .06), (.0, 0, .076, .064, .05), (.1, 0, .06, .06, .02)], 'z', 6)
+            for s in (-1, 1): p.tube(thong, [(0, .064, .07), (s * .036, .068, .0)], [.006, .006], 3)
+            return
         p.box(mat, .088, .02, .235, 0, .032, 0, r=.007)
         for q in (-.05, .055): p.box(mat, .082, .034, .022, 0, 0, q, r=.003)
         if foot:
@@ -122,15 +143,46 @@ def geta(p, x, z, ry=0, y=0, k=1.0, mat='cedar', thong='clothRed', foot='skin', 
                 (.045, 0, .07, .08, .036), (.09, 0, .063, .07, .023), (.105, 0, .06, .045, .012)], 'z', 8)
         for s in (-1, 1): p.tube(thong, [(0, .056, .075), (s * .022, .09, .045), (s * .042, .054, -.02)], [.006, .006], 4)
 
-def collar(c, neck, tilt=20, r=.062, t=.013, w=.042, back=.02, k=.008):
-    """Ворот: широкая полоса вокруг шеи, спереди сходится клином."""
+def collar(c, neck, r=.062, t=.0115, w=.04, back=.02, lift=.02, k=.006):
+    """Ворот сзади и по бокам шеи: стоячая полоса; back — насколько отстаёт от затылка (у женщин открыт нуке-эри)."""
     x, y, z = neck
     P = []
-    for a in np.linspace(-150, 150, 13) * D2R:  # 0 — затылок
+    for a in np.linspace(-112, 112, 11) * D2R:  # 0 — затылок
         f = (1 - math.cos(a)) / 2
-        P.append((x + math.sin(a) * r * (1 - .25 * f), y - .085 * f ** 1.5 + .008, z - math.cos(a) * r - back * (1 - f) + .02 * f))
-    for q in (-.3, .3): c.chain(np.array(P) + (0, q * w, 0), t, k, 1)
+        P.append((x + math.sin(a) * r, y + lift * (1 - f) - .03 * f * f, z - math.cos(a) * r * .95 - back * (1 - f)))
+    for q in (-.35, .3): c.chain(np.array(P) + (0, q * w, 0), t, k, 1)
     return np.array(P)
+
+def eri(p, mat, neck, r=.062, back=.02, lift=.0, w=.036, t=.011, out=.35, down=.1):
+    """Ворот отдельной лентой: стоит вокруг шеи, концы уходят вперёд-вниз под запах. out — наклон наружу у затылка."""
+    x, y, z = neck
+    R = []
+    for i in np.linspace(-1, 1, 17):
+        a = i * 172 * D2R
+        f = (1 - math.cos(a)) / 2
+        c = np.array((x + math.sin(a) * r * (1 - .3 * f * f), y + lift * (1 - f) - down * f ** 2.2,
+            z - math.cos(a) * r - back * (1 - f)))
+        n = np.array((math.sin(a), 0, -math.cos(a)))
+        u = unit(np.array((0, 1, 0)) + n * out * (1 - f) - n * .5 * f)
+        m = unit(n - u * (n @ u))
+        o = [(-.5, -.5), (.5, -.5), (.62, .3), (.3, .5), (-.3, .5), (-.5, .3)]
+        R.append([c + m * q * t + u * h * w for q, h in o])
+    return p.loft(mat, R)
+
+def wrap(yn, y0, k=1.0, w=.026, half=.056, s=.36, z=.0):
+    """Запах спереди: левая пола (+X) поверх правой. yn — высота у шеи, y0 — верх пояса.
+    Возвращает маски: кожа в вырезе и полоса ворота вдоль обеих кромок."""
+    def lines(V):
+        t = yn - V[:, 1]
+        return half * k - s * t, -half * k + s * t, np.minimum(V[:, 2] - z, np.minimum(t + .02, V[:, 1] - y0))
+    def skin(V):
+        A, B, on = lines(V)
+        return np.minimum(np.minimum(A - V[:, 0], V[:, 0] - B), on)
+    def edge(V):
+        A, B, on = lines(V)
+        g = w * k / 2 - np.abs(V[:, 0] - A)
+        return np.minimum(np.maximum(g, np.minimum(w * k / 2 - np.abs(V[:, 0] - B), A - V[:, 0])), on)
+    return skin, edge
 
 def by_line(P, r):
     """Маска вдоль ломаной (ворот, лента)."""

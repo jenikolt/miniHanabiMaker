@@ -59,8 +59,9 @@ def cut_mesh(V, N, T, g):
             src.append(i)
     return np.array(V), np.array(N), np.array(out), np.array(side), np.array(src)
 
-def refine(V, T, g, snap, times=1):
-    """Поделить рёбра, которые пересекает линия g=0: граница окраса получается вдвое мельче сетки. Щелей нет."""
+def refine(V, T, g, snap, times=1, whole=False):
+    """Поделить рёбра, которые пересекает линия g=0: граница окраса получается вдвое мельче сетки. Щелей нет.
+    whole — делить все рёбра внутри области g>0 (место под мелкий рисунок)."""
     src = np.arange(len(T))
     for _ in range(times):
         G = np.asarray(g(V), float)
@@ -69,7 +70,8 @@ def refine(V, T, g, snap, times=1):
         for i, t in enumerate(T.tolist()):
             for a, b in ((0, 1), (1, 2), (2, 0)):
                 q = (min(t[a], t[b]), max(t[a], t[b]))
-                if G[q[0]] * G[q[1]] < 0 and q not in mid: mid[q] = len(V); V.append((V[q[0]] + V[q[1]]) / 2)
+                if (max(G[q[0]], G[q[1]]) > 0 if whole else G[q[0]] * G[q[1]] < 0) and q not in mid:
+                    mid[q] = len(V); V.append((V[q[0]] + V[q[1]]) / 2)
         for i, t in enumerate(T.tolist()):
             m = [mid.get((min(t[a], t[b]), max(t[a], t[b]))) for a, b in ((0, 1), (1, 2), (2, 0))]
             k = sum(q is not None for q in m)
@@ -257,20 +259,26 @@ class Clay:
         return V
     def normals(s, V): return unit(np.stack([s.at(V, q) for q in s.G], 1))
     def grad(s, a): return np.gradient(s.d, s.h, axis=a).astype(np.float32)
-    def build(s, part, mat, tris, paint=(), smooth=1, uv=None, fine=0):
-        """Сетка в узел. paint — [(функция(V)→число, материал)…]: где число > 0, там материал; позднее важнее.
-        fine — сколько раз измельчить сетку вдоль границ."""
+    def build(s, part, mat, tris, paint=(), smooth=1, uv=None, fine=0, dense=None):
+        """Сетка в узел. paint — [(функция(V)→число, материал)…]: где число > 0, там материал; позднее важнее;
+        список функций — пересечение условий, каждое режется отдельно (узкие полосы, пояса).
+        fine — сколько раз измельчить сетку вдоль границ,
+        dense=(функция, раз) — измельчить всю область, где она > 0."""
         if smooth: s.smooth(smooth)
         V, N, F = s.mesh(tris)
+        if dense:
+            V, F, _ = refine(V, F, dense[0], s.snap, dense[1], True)
+            N = s.normals(V)
         tag = np.zeros(len(F), int)
         for i, (f, _) in enumerate(paint, 1):
-            if fine:
-                V, F, src = refine(V, F, f, s.snap, fine)
-                N, tag = s.normals(V), tag[src]
-            g = np.asarray(f(V), float)
-            V, N, F, side, src = cut_mesh(V, N, F, g)
-            tag = tag[src]
-            tag[side > 0] = i
+            hit = np.ones(len(F), bool)
+            for q in f if isinstance(f, (list, tuple)) else [f]:
+                if fine and not isinstance(f, (list, tuple)):
+                    V, F, src = refine(V, F, q, s.snap, fine)
+                    N, tag, hit = s.normals(V), tag[src], hit[src]
+                V, N, F, side, src = cut_mesh(V, N, F, np.asarray(q(V), float))
+                tag, hit = tag[src], hit[src] & (side > 0)
+            tag[hit] = i
         names = [mat, *[m for _, m in paint]]
         s.out = V, N, F, [names[i] for i in tag]
         U = grid_uv(V, F) if uv is None else uv(V, F)

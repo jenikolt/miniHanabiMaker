@@ -7,8 +7,9 @@ def hammer(R, n, size, depth, seed=1):
     r = np.sqrt((np.arange(n) + .5) / n)
     C = np.stack([r * np.cos(a), r * np.sin(a)], 1) + G.normal(0, .012, (n, 2))
     q = np.asarray(R).reshape(-1, 2)
-    d = np.full(len(q), 9.0)
-    for i in range(0, n, 64): d = np.minimum(d, np.sqrt(((q[:, None] - C[None, i:i + 64]) ** 2).sum(2)).min(1))
+    w = np.zeros(len(q))  # мягкий минимум: гребни между вмятинами скруглены
+    for i in range(0, n, 64): w += np.exp(-70 * np.sqrt(((q[:, None] - C[None, i:i + 64]) ** 2).sum(2))).sum(1)
+    d = np.maximum(-np.log(w + 1e-30) / 70 + .008, 0)
     k = np.clip(d / size, 0, 1)
     return (-depth * (1 - k * k)).reshape(np.shape(R)[:-1])
 
@@ -72,7 +73,7 @@ def pan(p):
     w = p.node('wheel', *c, rx=TILT)
     with w.at(*c, rx=TILT):
         w.lathe('cedar', [(.128, -.018), (.15, -.016), (.144, -.004), (.144, .004), (.15, .016), (.128, .018), (.125, 0),
-            (.128, -.018)], seg=32, cap=False)
+            (.128, -.018)], seg=24, cap=False)
         for i in range(3):
             with w.at(ry=i * 60): w.box('cedar', .26, .016, .03, 0, -.008, 0, r=.004)
         w.cyl('cedarDark', .032, .05, 0, -.025, 0, seg=16)
@@ -86,18 +87,21 @@ def pan(p):
     # чаша
     d = p.node('drum', 0, Y, 0, rx=TILT)
     B = np.array([(.0, 0), (.1, .003), (.19, .014), (.265, .038), (.325, .078), (.366, .135), (.389, .2), (.397, .262)])
-    S = spline(B, 5)
+    S = spline(B, 4)
     with d.at(0, Y, 0, rx=TILT):
-        forged(d, 'copper', S[1:], 76, 270, .085, .0042, True)
-        forged(d, 'copper', [(r + .004 * min(1, r / .1), y - .0045) for r, y in spline(B, 2)[1:]], 44, 170, .1, .004, False, seed=4)
-        d.lathe('copper', [(.0001, -.0044), (.05, -.0038)], seg=44, cap=False)
-        a = np.arange(76) * 2 * PI / 76  # закатанный край с лёгкой волной
+        forged(d, 'copper', S[2:], 64, 210, .085, .0046, True)
+        forged(d, 'copper', [(r + .0095 * min(1, r / .3), y - .0105 * (1 - .75 * min(1, y / .26))) for r, y in spline(B, 2)[1:]], 40,
+            170, .1, .004, False, seed=4)
+        r0, y0 = S[2]
+        d.lathe('copper', [(r0 + .002, y0 + .0006), (r0 * .5, y0 + .0002), (.0003, 0)], seg=24, cap=False)
+        d.lathe('copper', [(.0001, -.0104), (.1, -.0098)], seg=40, cap=False)
+        a = np.arange(64) * 2 * PI / 64  # закатанный край с лёгкой волной
         rim = [(.4045 * math.cos(t), .264 + .0016 * math.sin(3 * t + 1) + .0009 * math.sin(11 * t), -.4045 * math.sin(t)) for t in a]
-        d.tube('copper', rim, [.0085, .0085], 9, wrap=True)
+        d.tube('copper', rim, [.0085, .0085], 7, wrap=True)
         # дно: накладка на заклёпках, шкив, ступица
         d.lathe('iron', [(.035, -.13), (.066, -.128), (.066, -.122), (.058, -.115), (.066, -.108), (.066, -.102), (.04, -.1),
             (.036, -.03), (.06, -.022), (.12, -.012), (.122, -.006)], seg=28)
-        for i in range(8): d.ball('copper', .008, .1 * math.cos(i * PI / 4), -.0135, .1 * math.sin(i * PI / 4), sy=.6, seg=8, n=4)
+        for i in range(8): d.ball('copper', .008, .1 * math.cos(i * PI / 4), -.0135, .1 * math.sin(i * PI / 4), sy=.6, seg=6, n=3)
         for i in range(8):
             d.ball('copper', .0075, .075 * math.cos(i * PI / 4), .0035, .075 * math.sin(i * PI / 4), sy=.55, seg=10, n=4, a0=0)
         # шов клёпки по стенке и две скобы на краю
@@ -109,37 +113,46 @@ def pan(p):
                 d.pipe('iron', [(.4, .2, -.05), (.44, .2, -.05), (.44, .2, .05), (.4, .2, .05)], .006, .02, 7)
                 for z in (-.05, .05): d.box('copper', .006, .034, .03, .3985, .183, z, r=.002, rz=-8)
 
-def straw_ring(p, R, r, y=None, seg=56, turns=11, mat='straw', seed=1, lobes=3, stray=10):
-    """Свитое из соломы кольцо: жгуты по винту, перевязки, торчащие стебли."""
+def straw_ring(p, R, r, seg=44, turns=4, mat='straw', seed=1, lobes=3, stray=10):
+    """Свитое из соломы кольцо: жгуты по винту (turns оборотов целиком), перевязки, торчащие стебли."""
     G = random.Random(seed)
-    y = r if y is None else y
+    a = np.arange(seg) * 2 * PI / seg
     for q in range(lobes):
-        P = []
-        for i in range(seg):
-            a = 2 * PI * i / seg
-            b = a * turns / lobes * 1.0 + q * 2 * PI / lobes
-            k = r * .46 * (1 + .06 * math.sin(a * 7 + q))
-            P.append(((R + k * math.cos(b)) * math.cos(a), y + k * math.sin(b), -(R + k * math.cos(b)) * math.sin(a)))
-        p.tube(mat, P, [r * .56, r * .56], 6, wrap=True) if turns % lobes == 0 else p.tube(mat, P, [r * .56, r * .56], 6)
+        W = []
+        for t in a:
+            b = t * turns + q * 2 * PI / lobes
+            k, f = r * .47 * (1 + .05 * math.sin(t * 7 + q)), r * (.55 + .03 * math.sin(t * 5 + q * 2))
+            o = np.array((R + k * math.cos(b), r + k * math.sin(b)))
+            ring_ = [o + f * np.array((math.cos(b + e), math.sin(b + e))) for e in np.arange(7) * PI / 3.5]
+            W.append([(x * math.cos(t), y, -x * math.sin(t)) for x, y in ring_])
+        p.loft(mat, W, wrap=True)
+        for e in (-.45, .5):  # отдельные стебли бороздят жгут
+            P = []
+            for t in a:
+                b = t * turns + q * 2 * PI / lobes
+                x, y = R + r * .47 * math.cos(b) + r * .575 * math.cos(b + e), r + r * .47 * math.sin(b) + r * .575 * math.sin(b + e)
+                P.append((x * math.cos(t), y, -x * math.sin(t)))
+            p.tube(mat, P, [.0011, .0011], 3, wrap=True)
     for i in range(stray):
-        a = G.uniform(0, 2 * PI)
-        c, s = math.cos(a), -math.sin(a)
-        k, e = G.uniform(.3, .9), G.uniform(.25, .6)
-        A = np.array((R * c + r * .7 * c * G.choice((-1, 1)), y + r * .7 * k, R * s))
-        p.rod(mat, A, A + np.array((-s * e, .25 * G.uniform(0, 1), c * e)) * r * 3.2, .0011, .0006, 3)
+        t = G.uniform(0, 2 * PI)
+        c, s = math.cos(t), -math.sin(t)
+        A = np.array(((R + r * .5) * c, r * G.uniform(1.0, 1.6), (R + r * .5) * s))
+        D = np.array((-s, G.uniform(.1, .5), c)) * G.choice((-1, 1)) + np.array((c, 0, s)) * G.uniform(.2, .8)
+        D[1] = abs(D[1])
+        p.rod(mat, A, A + D * r * 1.6, .0011, .0006, 3)
     for i in range(3):
-        a = 2 * PI * i / 3 + .4
-        with p.at(R * math.cos(a), y, -R * math.sin(a), ry=a / D2R):
+        t = 2 * PI * i / 3 + .4
+        with p.at(R * math.cos(t), r, -R * math.sin(t), ry=t / D2R):
             for z in (-.0035, 0, .0035):
-                p.tube('rope', [(r * 1.06 * math.cos(t), r * 1.06 * math.sin(t), z) for t in np.arange(10) * PI / 5], [.0016, .0016],
-                    4, wrap=True)
+                p.tube('rope', [(r * 1.06 * math.cos(e), r * 1.0 * math.sin(e), z) for e in np.arange(12) * PI / 6], [.0017, .0017], 4,
+                    wrap=True)
     return p
 
 @model('devices')
-def ball_ring(p): straw_ring(p, .083, .0185, seg=54, turns=12, stray=12)
+def ball_ring(p): straw_ring(p, .083, .0185, seed=2, stray=12)
 
 @model('devices')
-def bowl_ring(p): straw_ring(p, .108, .022, seg=60, turns=12, seed=5, stray=14)
+def bowl_ring(p): straw_ring(p, .108, .022, seg=48, turns=5, seed=5, stray=14)
 
 @model('devices')
 def powder_bowl(p):
