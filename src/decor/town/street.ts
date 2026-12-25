@@ -12,7 +12,7 @@ import { crate, stall, type StallId } from './stalls';
 const G = Y.street,
   /** Линия перил и линия столбов у лотков. */
   RAIL = -13.75,
-  BACK = -8.72;
+  BACK = -8.95;
 /** Центры лотков вдоль улицы; между −49 и −43 стоит зритель. */
 const ROW: [number, StallId][] = [
   [-41.4, 'apple'],
@@ -164,7 +164,7 @@ export function createStreet(k: Kit, sign: M, lan: Lanterns) {
     [1, 0, 3, 0],
     [2, 1, 0, 1],
   ];
-  [-49.6, -42.6, -37.2, -31.4, -20.5, -13.5, -56.6, -63.4, -70].forEach((x, i) => {
+  [-49.0, -42.6, -37.2, -31.4, -20.5, -13.5, -57.15, -63.4, -70].forEach((x, i) => {
     const near = Math.abs(x + 46) < 10,
       a: V3 = [x, G + 3.9, BACK],
       b: V3 = [x + 0.4, G + 3.7, RAIL];
@@ -174,7 +174,7 @@ export function createStreet(k: Kit, sign: M, lan: Lanterns) {
     flags(k, [x, G + 4.05, BACK], [x + 0.4, G + 3.85, RAIL], 0.3, 13, [0xc23326, 0xf1e6cc, 0x2f6ea6, 0xe5b23c]);
   });
   // нитка фонарей вдоль перил: ниже раскрытия, от мачты к мачте
-  const posts = [-69.6, -63, -56.2, -49.2, -42.2, -36.8, -31, -20.1, -13.1];
+  const posts = [-69.6, -63, -56.75, -48.6, -42.2, -36.8, -31, -20.1, -13.1];
   for (let i = 0; i + 1 < posts.length; i++) {
     const a = posts[i],
       b = posts[i + 1];
@@ -222,12 +222,12 @@ function crates(k: Kit) {
 }
 /** Столбы электросети за лотками, провода с провисом. */
 function poles(k: Kit) {
-  const xs = [-104, -84, -64.0, -44.4, -25.4, -8.8];
+  const xs = [-104, -82, -60.35, -43.9, -25.4, -8.8];
   xs.forEach(x => {
-    if (k.has('pole_power')) k.model('pole_power', [x, groundY(x, -8.25), -8.25], Math.PI / 2);
+    if (k.has('pole_power')) k.model('pole_power', [x, groundY(x, -8.72), -8.72], Math.PI / 2);
     else {
-      k.rod('cedarDark', [x, G, -8.25], [x, G + 7.6, -8.25], 0.13, 0.09, 8);
-      for (const y of [6.7, 7.2]) k.box('cedarDark', 0.08, 0.09, 1.5, [x, G + y, -8.25]);
+      k.rod('cedarDark', [x, G, -8.72], [x, G + 7.6, -8.72], 0.13, 0.09, 8);
+      for (const y of [6.7, 7.2]) k.box('cedarDark', 0.08, 0.09, 1.5, [x, G + y, -8.72]);
     }
   });
   for (let i = 0; i + 1 < xs.length; i++)

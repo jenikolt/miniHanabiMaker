@@ -1,10 +1,14 @@
 // Декоратор 2: точки просмотра фейерверка — улица праздника, холм, крыши, мост, лодка, баржа. Части — в src/decor/town/.
 import type { AreaId, Ctx, Part } from '../core/types';
 import { signsTexture } from './town/atlas';
+import { createBarge } from './town/barge';
+import { createBoat } from './town/boat';
+import { createBridge } from './town/bridge';
 import { createHill } from './town/hill';
 import { Kit } from './town/kit';
 import { Lanterns } from './town/lanterns';
 import { lit, Mats, U } from './town/mats';
+import { createRoofs } from './town/roofs';
 import { createStreet } from './town/street';
 
 export function createTown(ctx: Ctx): Part {
@@ -26,6 +30,10 @@ export function createTown(ctx: Ctx): Part {
     };
   guard('улица', () => createStreet(kit('street', 0.34), sign, lan));
   guard('холм', () => createHill(kit('hill'), sign, lan));
+  guard('крыши', () => createRoofs(kit('town'), sign, lan));
+  guard('мост', () => createBridge(kit('bridge', 0.2), sign, lan));
+  guard('лодка', () => createBoat(kit('boat', 0.2), sign, lan));
+  guard('баржа', () => createBarge(kit('barge'), sign, lan));
   lan.build();
   return {
     update(_dt, t) {
