@@ -7,6 +7,7 @@ from fontTools.ttLib import TTFont
 sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 have = set(TTFont(os.path.join(ROOT, 'assets', 'fonts', 'brush.woff2')).getBestCmap())
+have.add(ord('〜'))  # в исходном шрифте его нет; в коде только сравнение, не рисуется
 bad = {}
 for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.ts'), recursive=True) + [os.path.join(ROOT, 'tools', 'textures', 'glyphs.txt')]:
     for c in open(f, encoding='utf-8').read():

@@ -28,7 +28,7 @@
 | `fonts/brush.woff2` | [Yuji Syuku](https://github.com/Kinutafontfactory/Yuji), все знаки из `glyphs.txt` и кода; проверка — `tools/textures/check_glyphs.py` | The Yuji Project Authors | [SIL OFL 1.1](https://openfontlicense.org) |
 
 ## Сгенерированы моделью
-Агент `omp`, модель `openai-codex/gpt-6.3-astra`. встроенная генерация изображений. **Счёт: 2 из 6 разрешённых**, неудачных нет.
+Агент `omp`, модель `openai-codex/gpt-6.3-astra`, встроенная генерация изображений. **Счёт: 2 из 6 разрешённых**, неудачных нет.
 
 | Файл | Что | Где повесить |
 |---|---|---|

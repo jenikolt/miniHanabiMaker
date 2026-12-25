@@ -114,6 +114,7 @@ void main() {
     was: boolean[] = [];
   let groups: { g: THREE.Object3D; id: string }[] | null = null,
     small: THREE.Object3D[] = [];
+  const hid: THREE.Object3D[] = [];
   return {
     mesh,
     /** Нужна ли вторая сцена в этой позе. */
@@ -140,11 +141,16 @@ void main() {
           g.traverse(o => {
             const m = o as THREE.Mesh,
               n = (m.material as THREE.Material)?.name;
-            if (m.isMesh && !m.children.length && !(id === 'far' ? n !== 'grass' : BIG.test(n))) small.push(m);
+            // noMirror ставят декораторы: группа пропускается целиком
+            if (o.userData.noMirror || (m.isMesh && !m.children.length && !(id === 'far' ? n !== 'grass' : BIG.test(n)))) small.push(o);
           });
       }
-      const hid = small.filter(o => o.visible);
-      hid.forEach(o => (o.visible = false));
+      hid.length = 0;
+      for (const o of small)
+        if (o.visible) {
+          o.visible = false;
+          hid.push(o);
+        }
       groups.forEach((o, i) => {
         was[i] = o.g.visible;
         o.g.visible = o.g.visible && on.includes(o.id as AreaId);
