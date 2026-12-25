@@ -22,7 +22,7 @@ function wagasa(k: Kit, p: V3, r: V3, col: number, ring: number) {
     a = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < a.length / 3; i++) {
     const m = i % 4 === 1 || i % 4 === 2 ? w : c,
-      q = Math.floor(i / 4) % 2 ? 0.88 : 1;
+      q = Math.floor(i / 4) % 2 ? 0.72 : 1;
     a.set([m.r * q, m.g * q, m.b * q], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
@@ -43,7 +43,7 @@ export function createBridge(k: Kit, n: Kit, sign: M, lan: Lanterns) {
   const zs: number[] = [];
   for (let z = -16; z > BRIDGE.z0 + 4; z -= 10) zs.push(z, z - 6);
   zs.forEach((z, i) => {
-    const near = Math.abs(z + 96) < 26;
+    const near = Math.abs(z + 100) < 24;
     for (const e of [-1, 1]) {
       const x = X + e * E,
         y = bridgeY(z) + 1.0;
@@ -52,11 +52,11 @@ export function createBridge(k: Kit, n: Kit, sign: M, lan: Lanterns) {
       k.mesh(new THREE.BoxGeometry(0.13, 0.31, 0.13).translate(0, 0.155, 0), 'glowLantern', [x, y + 0.035, z]);
       k.box('cedarDark', 0.21, 0.025, 0.21, [x, y + 0.365, z]);
       const zb = zs[i + 1];
-      if (zb && near) lan.garland(k, [x, y + 0.4, z], [x, bridgeY(zb) + 1.4, zb], 0.1, 0.62, [1, 0, 1, 2] as Look[], { s: 0.62, skip: 1 });
+      if (zb && near) lan.garland(k, [x, y + 0.4, z], [x, bridgeY(zb) + 1.4, zb], 0.1, 0.62, [1, 0, 1, 2] as Look[], { s: 0.62, skip: 1, fine: Math.abs(z + 102) < 9 && e < 0 });
     }
   });
   // зонт отдыхает на перилах слева, под ним — гэта
-  const w: V3 = [X - E + 0.12, bridgeY(-95.4) + 1.42, -95.4];
+  const w: V3 = [X - E + 0.12, bridgeY(-97.1) + 1.42, -97.1];
   wagasa(n, w, [0.35, 0.5, -0.95], 0xb12a20, 0xf1e4c6);
   n.in(X - E + 0.75, bridgeY(-103.2), -103.2, 0.3, () => {
     geta(n, [0, 0, 0], 0.2, 0xb8281e);

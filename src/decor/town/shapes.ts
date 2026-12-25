@@ -134,3 +134,14 @@ export function basket(k: Kit, p: V3, yaw: number, s = 1) {
     k.mesh(new THREE.SphereGeometry(0.15 * s, 10, 5, 0, 7, 0, 1.3).scale(1, 0.4, 1), 'clothIndigo', [0, 0.11 * s, 0]);
   });
 }
+/** Тэру-тэру-бодзу: платочек-оберег от дождя. Точка подвеса — p. */
+export function teru(k: Kit, p: V3, yaw: number, s = 1) {
+  k.in(p[0], p[1], p[2], yaw, () => {
+    k.rod('rope', [0, 0, 0], [0, -0.07 * s, 0], 0.002, 0.002, 3);
+    k.ball(0xf6f1e4, 0.036 * s, [0, -0.1 * s, 0], 1, 14);
+    k.paint(new THREE.LatheGeometry([[0.017, 0], [0.026, -0.025], [0.045, -0.075], [0.062, -0.12]].map(q => new THREE.Vector2(q[0] * s, q[1] * s)), 18), 0xf1ebdc, [0, -0.128 * s, 0]);
+    k.paint(new THREE.TorusGeometry(0.019 * s, 0.004 * s, 5, 12).rotateX(1.57), 0xb8281e, [0, -0.133 * s, 0]);
+    for (const e of [-1, 1]) k.ball(0x1c1614, 0.0045 * s, [e * 0.013 * s, -0.097 * s, 0.0335 * s], 1, 6);
+    k.pbox(0xb8281e, 0.014 * s, 0.0025 * s, 0.002, [0, -0.115 * s, 0.033 * s]);
+  });
+}

@@ -88,17 +88,28 @@ export function createHill(k: Kit, sign: THREE.Material, lan: Lanterns) {
     for (const s of stones) if (Math.hypot(x - s[0], z - s[1]) < s[2] * 0.95) return true;
     return false;
   };
-  const grass: THREE.Matrix4[] = [],
+  const lawn: THREE.Matrix4[] = [],
+    grass: THREE.Matrix4[] = [],
     tall: THREE.Matrix4[] = [];
-  for (let i = 0; i < 3300 * q; i++) {
+  for (let i = 0; i < 2700 * q; i++) {
     const a = (r() - 0.5) * 2.5,
       d = 1.6 + 30 * r() ** 1.5,
       [x, z] = ahead(a, d);
     if (clear(x, z)) continue;
-    const near = Math.hypot(x - cx, z - cz) < 3.2,
-      s = (0.75 + r() * 0.7) * (near ? 0.62 : 1) * (1 + d * 0.022);
-    (!near && r() < 0.2 ? tall : grass).push(matrix(on(x, z, -0.02), [0, r() * 6.28, 0], s));
+    // под парой и в середине кадра трава низкая: силуэт читается целиком
+    const near = Math.hypot(x - cx, z - cz) < 4.2 || (Math.abs(a + 0.12) < 0.2 && d > 5 && d < 24),
+      s = (0.75 + r() * 0.7) * (near ? 0.8 : 1 + d * 0.022);
+    if (near) {
+      lawn.push(matrix(on(x, z, -0.02), [0, r() * 6.28, 0], s));
+      continue;
+    }
+    (r() < 0.2 ? tall : grass).push(matrix(on(x, z, -0.02), [0, r() * 6.28, 0], s));
   }
+  for (let i = 0; i < 1500 * q; i++) {
+    const [x, z] = ahead(-0.12 + (r() - 0.5) * 0.72, 4.5 + 13 * r() ** 0.8);
+    if (!clear(x, z)) lawn.push(matrix(on(x, z, -0.02), [0, r() * 6.28, 0], 0.7 + r() * 0.7));
+  }
+  h.lawn(lawn);
   h.grass(grass);
   h.tall(tall);
   // мискант: плотно в нижних углах, редко по бровке — силуэты на фоне реки
@@ -111,7 +122,7 @@ export function createHill(k: Kit, sign: THREE.Material, lan: Lanterns) {
   for (let i = 0; i < 9; i++) plant(0.52 + r() * 0.5, 4.2 + r() * 4, 0.7 + r() * 0.35);
   for (let i = 0; i < 22; i++) {
     const a = (r() - 0.5) * 1.9;
-    if (Math.abs(a + 0.15) > 0.2) plant(a, 14 + r() * 7, 0.8 + r() * 0.4);
+    if (Math.abs(a + 0.12) > 0.26) plant(a, 14 + r() * 7, 0.8 + r() * 0.4);
   }
   h.susuki(su);
   const bed = (n: number, c: [number, number][], spread: number) =>
@@ -140,7 +151,7 @@ function picnic(k: Kit, sign: THREE.Material, x: number, z: number) {
       [0.62, 0.52],
       [0.74, 0.56],
     ])
-      bottle(k, 'glass', [bx, 0.04, bz], 0.23, 0.032, 12);
+      bottle(k, k.mats.bottle(), [bx, 0.04, bz], 0.23, 0.032, 12);
     uchiwa(k, sign, [-0.72, 0.07, 0.45], [-1.45, 0, 0.7], 1.1);
     k.lathe('lacquerRed', [[0.001, 0], [0.1, 0.005], [0.13, 0.03], [0.125, 0.03], [0.09, 0.012]], [0.42, 0.045, 0.5], [0, 0, 0], 18);
     for (let i = 0; i < 3; i++) k.ball([0xf0b8c4, 0xf6f1e2, 0x9dbb74][i], 0.026, [0.39 + i * 0.04, 0.085, 0.5 + (i % 2) * 0.03], 1, 10);

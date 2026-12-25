@@ -177,9 +177,9 @@ const GOODS: Record<StallId, Goods> = {
     for (let i = 0; i < 13; i++) {
       const a = i * 2.4,
         d = 0.075 * Math.sqrt(i);
-      bottle(k, k.mats.lit('glass', 0.28), [-0.45 + Math.cos(a) * d, TOP + 0.12, -0.25 + Math.sin(a) * d], 0.24, 0.032);
+      bottle(k, k.mats.bottle(0.2), [-0.45 + Math.cos(a) * d, TOP + 0.12, -0.25 + Math.sin(a) * d], 0.24, 0.032);
     }
-    for (let i = 0; i < 12; i++) bottle(k, k.mats.lit('glass', 0.28), [0.2 + (i % 6) * 0.13, TOP + 0.02, -0.42 + Math.floor(i / 6) * 0.13], 0.24, 0.032);
+    for (let i = 0; i < 12; i++) bottle(k, k.mats.bottle(0.2), [0.2 + (i % 6) * 0.13, TOP + 0.02, -0.42 + Math.floor(i / 6) * 0.13], 0.24, 0.032);
     for (let i = 0; i < 3; i++) k.mesh(new THREE.SphereGeometry(0.13, 12, 9).scale(1, 0.95, 1), 'leafDark', [0.35 + i * 0.28, TOP + 0.12, 0.05]);
     tag(k, sign, 't3', [0.02, 1.2, -0.62], 1.2);
   },

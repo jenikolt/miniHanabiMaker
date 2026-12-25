@@ -115,8 +115,9 @@ export function herbs(k: Kit) {
       return bend(m, h, amp);
     });
   return {
-    grass: (l: THREE.Matrix4[]) => k.many(tuft(3, 7, 0.34, 0.013, 0.17, 0x1f2e14, 0x7f9450), mat(0.4, 0.05), l),
-    tall: (l: THREE.Matrix4[]) => k.many(tuft(9, 9, 0.62, 0.012, 0.34, 0x26331a, 0x9a9c58, 3), mat(0.4, 0.05), l),
+    grass: (l: THREE.Matrix4[]) => k.many(tuft(3, 6, 0.34, 0.013, 0.17, 0x1f2e14, 0x7f9450), mat(0.4, 0.05), l),
+    lawn: (l: THREE.Matrix4[]) => k.many(tuft(5, 9, 0.17, 0.012, 0.15, 0x24331a, 0x7d8f4c, 1), mat(0.4, 0.05), l),
+    tall: (l: THREE.Matrix4[]) => k.many(tuft(9, 8, 0.62, 0.012, 0.34, 0x26331a, 0x9a9c58, 2), mat(0.4, 0.05), l),
     susuki: (l: THREE.Matrix4[]) => k.many(susuki(21), mat(1.8, 0.16), l),
     lily: (l: THREE.Matrix4[]) => k.many(lily(), mat(0.4, 0.05), l),
     bell: (l: THREE.Matrix4[]) => k.many(daisy(4, 0x6a62c4, 0xe8e0ff), mat(0.4, 0.05), l),

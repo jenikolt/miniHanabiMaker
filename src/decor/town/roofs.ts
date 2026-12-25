@@ -84,18 +84,7 @@ export function catShape(k: Kit, p: V3, yaw: number, s = 1, col = 0x1d1a1c) {
     k.paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.03, -0.09], [0.06, 0.0, -0.15], [0.12, -0.07, -0.13], [0.13, -0.17, -0.1], [0.1, -0.22, -0.11]].map(q => new THREE.Vector3(q[0] * s, q[1] * s, q[2] * s))), 14, 0.014 * s, 6), col);
   });
 }
-/** Тэру-тэру-бодзу: платочек-оберег от дождя. Точка подвеса — p. */
-export function teru(k: Kit, p: V3, yaw: number, s = 1) {
-  k.in(p[0], p[1], p[2], yaw, () => {
-    k.rod('rope', [0, 0, 0], [0, -0.07 * s, 0], 0.002, 0.002, 3);
-    k.ball(0xf6f1e4, 0.036 * s, [0, -0.1 * s, 0], 1, 14);
-    k.paint(new THREE.LatheGeometry([[0.017, 0], [0.026, -0.025], [0.045, -0.075], [0.062, -0.12]].map(q => new THREE.Vector2(q[0] * s, q[1] * s)), 18), 0xf1ebdc, [0, -0.128 * s, 0]);
-    k.paint(new THREE.TorusGeometry(0.019 * s, 0.004 * s, 5, 12).rotateX(1.57), 0xb8281e, [0, -0.133 * s, 0]);
-    for (const e of [-1, 1]) k.ball(0x1c1614, 0.0045 * s, [e * 0.013 * s, -0.097 * s, 0.0335 * s], 1, 6);
-    k.pbox(0xb8281e, 0.014 * s, 0.0025 * s, 0.002, [0, -0.115 * s, 0.033 * s]);
-  });
-}
-/** Пожарная вышка, на площадке которой стоит зритель. Крыша вне кадра, перила и колокол — рамка. */
+/** Пожарная вышка, на площадке которой стоит зритель. Площадка открытая: в кадре только низкие перила и кот, вид на крыши свободен. */
 function tower(far: Kit, k: Kit) {
   const yaw = Math.atan2(-24, 152), // −Z площадки смотрит на баржу
     g0 = groundY(EX, EZ),
@@ -109,7 +98,7 @@ function tower(far: Kit, k: Kit) {
     for (const a of [-1, 1])
       for (const b of [-1, 1]) {
         k.rod('cedarDark', [a * wide, g0 - 0.4, b * wide], [a * R, deck, b * R], 0.17, 0.12, 8);
-        k.box('cedarDark', 0.13, 3.0, 0.13, [a * R, deck, b * R], [0, 0, 0], 0.012);
+        k.box('cedar', 0.1, H + 0.02, 0.1, [a * R, deck, b * R]);
       }
     for (let i = 0; i < 6; i++) {
       const at = (q: number) => wide + (R - wide) * q,
@@ -126,7 +115,6 @@ function tower(far: Kit, k: Kit) {
         k.rod('cedarDark', [e * A, y0, A], [e * B, y1, -B], 0.05, 0.05, 5);
       }
     }
-    k.cyl('roofTile', R * 1.9, 0.12, 1.1, [0, deck + 3.1, 0], [0, Math.PI / 4, 0], 4);
   });
   k.in(EX, 0, EZ, yaw, () => {
     for (let i = 0; i < 17; i++) k.box('plank', R * 2 + 0.3, 0.04, 0.17, [0, deck - 0.04, -R + i * 0.18]);
@@ -140,29 +128,15 @@ function tower(far: Kit, k: Kit) {
       k.box('cedar', w, 0.05, 0.05, [x, deck + 0.42, z], [0, ry, 0], 0.01);
       for (let i = -3; i <= 3; i++) k.box('cedar', 0.04, H, 0.04, ry ? [x, deck, i * 0.4] : [i * 0.4, deck, z]);
     }
-    // стропила и колокол-хансё в левом верхнем углу
-    for (const e of [-1, 1]) {
-      k.box('cedarDark', R * 2 + 1, 0.12, 0.12, [0, deck + 2.9, e * R]);
-      k.box('cedarDark', 0.12, 0.12, R * 2 + 1, [e * R, deck + 3.0, 0]);
-    }
-    const bx = -0.98,
-      bz = -1.12,
-      by = deck + 1.98;
-    k.rod('rope', [bx, deck + 2.95, bz], [bx, by + 0.36, bz], 0.014);
-    k.lathe('copper', [[0.185, 0], [0.198, 0.015], [0.186, 0.05], [0.168, 0.09], [0.158, 0.22], [0.135, 0.29], [0.08, 0.325], [0.03, 0.335], [0.028, 0.38], [0.001, 0.385]], [bx, by, bz], [0, 0, 0], 28);
-    for (const q of [0.075, 0.1, 0.225]) k.mesh(new THREE.TorusGeometry(0.17 - q * 0.05, 0.004, 4, 28).rotateX(1.57), 'copper', [bx, by + q, bz]);
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * 6.28,
-        y = by + 0.255 + (i % 2) * 0.03;
-      k.mesh(new THREE.SphereGeometry(0.008, 5, 4), 'copper', [bx + Math.cos(a) * (0.151 - (i % 2) * 0.01), y, bz + Math.sin(a) * (0.151 - (i % 2) * 0.01)]);
-    }
-    k.rod('rope', [bx + 0.3, deck + 2.9, bz - 0.05], [bx + 0.3, by + 0.22, bz - 0.05], 0.006);
-    k.rod('cypress', [bx + 0.3, by + 0.24, bz - 0.05], [bx + 0.31, by - 0.12, bz - 0.04], 0.022, 0.026, 8);
-    // кот на перилах справа, обереги от дождя
+    // кот на перилах справа
     const cat: V3 = [0.86, deck + H + 0.075, -R];
-    catShape(k, cat, Math.PI + 0.45, 1.12);
-    [0.92, 1.12, 1.26].forEach((x, i) => teru(k, [x, deck + 2.42 - i * 0.07, -R + 0.02], 0.2 - i * 0.35, 1.35));
-    k.rod('rope', [0.62, deck + 2.46, -R + 0.02], [R, deck + 2.28, -R + 0.02], 0.004);
+    if (k.has('cat_sit')) {
+      // чёрный кот-сторож: модель кота, перекрашенная целиком
+      k.model('cat_sit', cat, Math.PI + 0.35, [0.2, 0.3, 0.2], 0.95).traverse(o => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && /^cat(White|Ginger)$/.test((m.material as THREE.Material).name)) m.material = k.mat('catBlack');
+      });
+    } else catShape(k, cat, Math.PI + 0.45, 0.95);
   });
 }
 export function createRoofs(far: Kit, k: Kit, lan: Lanterns) {

@@ -203,8 +203,8 @@ function treats(k: Kit, sign: M) {
     k.paint(new THREE.CapsuleGeometry(0.0085, 0.032, 2, 6).rotateZ(1.4), i % 3 ? 0x7da548 : 0x92b95a, [1.44 + Math.cos(a) * d, y + 0.042 + r() * 0.016, z - 0.03 + Math.sin(a) * d], [r(), r() * 6, r() * 0.5]);
   }
   uchiwa(k, sign, [2.32, y + 0.012, z + 0.05], [-1.52, 0, -0.9], 0.95);
-  bottle(k, 'glass', [0.56, y, z - 0.02], 0.215, 0.031, 18);
-  bottle(k, 'glass', [2.72, y, z - 0.04], 0.215, 0.031, 18);
+  bottle(k, k.mats.bottle(), [0.56, y, z - 0.02], 0.215, 0.031, 18);
+  bottle(k, k.mats.bottle(), [2.72, y, z - 0.04], 0.215, 0.031, 18);
 }
 /** Салон под навесом: циновки, низкие столики, подушки, посуда. */
 function saloon(k: Kit) {

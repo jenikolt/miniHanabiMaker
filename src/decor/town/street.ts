@@ -74,8 +74,8 @@ function bench(k: Kit, x: number, z: number, yaw: number) {
   k.in(x, G, z, yaw, () => {
     k.box('clothRed', 0.92, 0.012, 0.45, [-0.18, 0.426, 0], [0, 0, 0], 0.005);
     k.paint(new THREE.PlaneGeometry(0.92, 0.16), 0xa3241c, [-0.18, 0.35, 0.227]);
-    bottle(k, k.mats.lit('glass', 0.2), [0.42, 0.427, 0.02], 0.22, 0.03, 12);
-    bottle(k, k.mats.lit('glass', 0.2), [0.5, 0.455, -0.1], 0.22, 0.03, 12).rotation.set(0, 0.6, Math.PI / 2);
+    bottle(k, k.mats.bottle(0.2), [0.42, 0.427, 0.02], 0.22, 0.03, 12);
+    bottle(k, k.mats.bottle(0.2), [0.5, 0.455, -0.1], 0.22, 0.03, 12).rotation.set(0, 0.6, Math.PI / 2);
     basket(k, [-0.42, 0.436, -0.02], 0.4, 0.75);
   });
 }
@@ -212,7 +212,7 @@ function crates(k: Kit) {
     crate(k, [x, G, z], 0.46, 0.27, 0.34, r() * 0.4);
     crate(k, [x + 0.05, G + 0.28, z], 0.46, 0.27, 0.34, r() * 0.6);
     crate(k, [x + 0.55, G, z + 0.05], 0.46, 0.27, 0.34, r() * 0.6 - 0.3);
-    for (let i = 0; i < 6; i++) bottle(k, 'glass', [x - 0.15 + (i % 3) * 0.14, G + 0.32, z - 0.08 + Math.floor(i / 3) * 0.13], 0.26, 0.03, 7);
+    for (let i = 0; i < 6; i++) bottle(k, k.mats.bottle(), [x - 0.15 + (i % 3) * 0.14, G + 0.32, z - 0.08 + Math.floor(i / 3) * 0.13], 0.26, 0.03, 7);
   }
   tub(k, [-43.75, G, -10.05], 0.24, 0.3, 'glass', 0.8);
   tub(k, [-34.5, G, -10.0], 0.24, 0.3, 'glass', 0.8);

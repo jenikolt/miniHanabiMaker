@@ -93,7 +93,7 @@ export const matrix = (p: V3, r: V3 = [0, 0, 0], s: number | V3 = 1) =>
   );
 
 /** Что отбрасывает тень: крупное дерево, ткань, стволы. Мелочь и светящееся — нет; решает материал, чтобы не дробить склейку. */
-const SHADOW = /^(cedar|cedarDark|cypress|bamboo|plank|bark|beam|hullWood|mortar|clothGrey|dec2:(paint|sign|needles|rail).*)$/;
+const SHADOW = /^(cedar|cedarDark|bark|beam|hullWood|mortar|dec2:(paint|sign|needles).*)$/;
 export interface Near {
   /** Мелочи видны, только когда камера ближе r метров к точке. */
   at: V3;

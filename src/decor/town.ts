@@ -26,7 +26,7 @@ export function createTown(ctx: Ctx): Part {
   const mats = new Mats(ctx),
     kits: Kit[] = [],
     pair = (a: AreaId, glow = 0): [Kit, Kit] => {
-      const p: [Kit, Kit] = [new Kit(ctx, a, mats, glow, undefined, a !== 'town'), new Kit(ctx, a, mats, glow, NEAR[a], a !== 'town')];
+      const p: [Kit, Kit] = [new Kit(ctx, a, mats, glow, undefined, a !== 'town'), new Kit(ctx, a, mats, glow, NEAR[a], a === 'hill')];
       kits.push(...p);
       return p;
     },

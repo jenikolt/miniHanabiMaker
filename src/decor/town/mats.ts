@@ -101,6 +101,15 @@ export class Mats {
       return glow ? lit(m, glow) : m;
     });
   }
+  /** Голубовато-зелёное бутылочное стекло. */
+  bottle(glow = 0) {
+    return this.once('bottle' + glow, () => {
+      const m = this.ctx.mats.get('glass').clone() as Std;
+      m.color.set(0x7fd0bd);
+      m.opacity = 0.5;
+      return glow ? lit(m, glow, 0xd8ffe8) : m;
+    });
+  }
   /** Библиотечный материал, подсвеченный лотком. */
   lit(n: MatName, glow: number) {
     return this.once(`lit-${n}-${glow}`, () => lit(this.ctx.mats.get(n).clone(), glow));

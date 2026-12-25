@@ -275,16 +275,16 @@ function drawLanterns(c: C2, W: number, H: number) {
     f(i * w);
     // рёбра-обручи и мягкая тень у ободьев: свеча стоит чуть ниже середины
     for (let k = 1; k < 15; k++) {
-      c.fillStyle = 'rgba(70,25,5,.3)';
+      c.fillStyle = 'rgba(60,15,0,.42)';
       c.fillRect(i * w, (H * k) / 15, w, 2);
     }
   });
   const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(40,8,0,.75)');
-  g.addColorStop(0.3, 'rgba(60,15,0,.22)');
+  g.addColorStop(0, 'rgba(40,6,0,.86)');
+  g.addColorStop(0.3, 'rgba(60,12,0,.42)');
   g.addColorStop(0.58, 'rgba(60,15,0,0)');
-  g.addColorStop(0.85, 'rgba(60,15,0,.2)');
-  g.addColorStop(1, 'rgba(40,8,0,.6)');
+  g.addColorStop(0.82, 'rgba(60,12,0,.36)');
+  g.addColorStop(1, 'rgba(40,6,0,.8)');
   c.fillStyle = g;
   c.fillRect(0, 0, W, H);
   c.fillStyle = '#0c0807';

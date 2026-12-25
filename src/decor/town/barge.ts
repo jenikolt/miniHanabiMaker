@@ -86,13 +86,13 @@ export function createBarge(k: Kit, n: Kit, sign: M, lan: Lanterns) {
     [1.35, 0],
   ])
     mortar(k, X + x, Z + z, 0.24, 2.08);
-  // великаны у края кадра позы
-  mortar(k, X - 5.35, Z + 1.1, 0.34, 3.0, 0.02);
-  mortar(k, X - 4.35, Z + 2.75, 0.3, 2.75, -0.015);
-  for (let i = 0; i < 4; i++) rack(k, X - 5.4 + (i > 1 ? 7.2 : 0) + (i % 2) * 1.9, Z - 0.55 + (i % 2) * 0.1, 5, 0.085, 0.95);
+  // пара покрупнее — в нижних углах кадра позы
+  mortar(k, X - 5.75, Z + 0.55, 0.28, 2.3, 0.02);
+  mortar(k, X - 4.15, Z + 3.0, 0.26, 2.2, -0.015);
+  for (let i = 0; i < 4; i++) rack(k, X - 5.4 + (i > 1 ? 7.2 : 0) + (i % 2) * 1.9, Z - 0.85 + (i % 2) * 0.1, 5, 0.085, 0.95);
   for (let i = 0; i < 5; i++) rack(k, X - 5.6 + i * 2.6, Z - 2.5, 7, 0.06, 0.7, (r() - 0.5) * 0.06);
   // мачта с фонарём, флагом и растяжками
-  const mast: V3 = [X - 3.1, D, Z - 1.75],
+  const mast: V3 = [X - 4.75, D, Z - 2.75],
     top: V3 = [mast[0] + 0.12, D + 6.4, mast[2]];
   k.rod('cedar', mast, top, 0.075, 0.05, 8);
   k.rod('cedar', [mast[0] - 0.9, D + 5.2, mast[2]], [mast[0] + 1.1, D + 5.3, mast[2]], 0.035, 0.03, 6);
@@ -137,12 +137,12 @@ function deckGoods(k: Kit, sign: M, X: number, Z: number) {
   sandBox(k, X - 7.0, Z - 1.4, 0.2);
   sandBox(k, X + 3.9, Z + 2.3, -0.3);
   sandBox(k, X + 6.6, Z - 1.6, 1.4);
-  shells(k, X - 2.6, Z + 2.45, 0.15, 0.115, true);
+  shells(k, X - 2.9, Z + 2.2, 0.15, 0.115, true);
   shells(k, X - 1.55, Z + 2.6, -0.1, 0.1, false);
   shells(k, X + 1.9, Z + 2.5, 0.3, 0.115, true);
   for (const [x, z] of [
     [-7.35, 2.6],
-    [-3.55, 2.95],
+    [-3.3, 3.0],
     [2.9, 2.9],
     [5.6, 2.8],
     [5.2, -1.2],
@@ -165,7 +165,7 @@ function deckGoods(k: Kit, sign: M, X: number, Z: number) {
     [3.0, -1.6],
   ])
     k.lathe('rope', [[0.1, 0], [0.26, 0.01], [0.27, 0.08], [0.24, 0.15], [0.12, 0.15], [0.09, 0.05]], [X + x, D, Z + z], [0, 0, 0], 18);
-  bottle(k, 'glass', [X - 6.75, D + 0.63, Z + 1.24], 0.21, 0.03, 12);
+  bottle(k, k.mats.bottle(), [X - 6.75, D + 0.63, Z + 1.24], 0.21, 0.03, 12);
   k.box('cedarDark', 0.3, 0.95, 0.03, [X - 7.55, D, Z + 0.1], [0, Math.PI / 2, 0]);
   fireSign(k, sign, [X - 7.53, D + 0.52, Z + 0.1], Math.PI / 2, 1.05);
 }
