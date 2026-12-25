@@ -92,12 +92,13 @@ export async function boot(canvas: HTMLCanvasElement) {
   const env: Env = { night: 0, nightTo: 0, wind: 0.35, lamp: 0, lanterns: 0, wet: 0.7 };
   const stage = new Stage(canvas, quality, qa),
     assets = new Assets();
-  let shadows = true;
+  let shadows = true,
+    indoors = false;
   const ctx = {
     scene: stage.scene,
     camera: stage.camera,
     renderer: stage.renderer,
-    group: (a: AreaId) => stage.group(a),
+    group: (a: AreaId) => stage.group(indoors && a === 'workshop' ? 'indoor' : a),
     env,
     quality,
     assets,
@@ -129,6 +130,7 @@ export async function boot(canvas: HTMLCanvasElement) {
     ['game', createGame],
   ] as [string, (c: Ctx) => Part][]) {
     const t0 = performance.now();
+    indoors = name === 'workshop' || name === 'entities';
     try {
       const part = make(ctx);
       parts.push({ name, part, ms: Math.round(performance.now() - t0) });
@@ -139,7 +141,11 @@ export async function boot(canvas: HTMLCanvasElement) {
     ui.loading(0.7 + 0.035 * parts.length);
     await new Promise(r => setTimeout(r));
   }
-  for (const [, g] of stage.groups) bake(g);
+  indoors = false;
+  // комната делится на веранду и то, что за спиной у смотрящего в окно (поза window)
+  for (const [k, g] of stage.groups) bake(g, 0, k === 'indoor' || k === 'workshop' ? b => (b.min.z > -1.7 ? 'in' : '') : undefined);
+  const behind = ['indoor', 'workshop'].flatMap(k => stage.group(k as AreaId).children.filter(o => o.userData.zone === 'in'));
+  ctx.events.on('pose', e => behind.forEach(o => (o.visible = e.to !== 'window')));
   const post = createPost(ctx);
   stage.onResize = (w, h, pr) => post.resize(w, h, pr);
   stage.resize();

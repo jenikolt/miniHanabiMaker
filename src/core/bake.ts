@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 /** Объекты с userData.dynamic (и их потомки), InstancedMesh, SkinnedMesh, прозрачные и невидимые не трогаются. cell — размер ячейки для отсечения. */
-export function bake(root: THREE.Group, cell = 0) {
+export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => string) {
+  const box = new THREE.Box3();
   root.updateWorldMatrix(true, true);
   const inv = root.matrixWorld.clone().invert(),
-    bins = new Map<string, { mat: THREE.Material; geo: THREE.BufferGeometry[]; cast: boolean; recv: boolean }>(),
+    bins = new Map<string, { mat: THREE.Material; geo: THREE.BufferGeometry[]; cast: boolean; recv: boolean; zone: string }>(),
     dead: THREE.Mesh[] = [];
   const walk = (o: THREE.Object3D) => {
     if (o.userData.dynamic || !o.visible) return;
@@ -44,6 +45,7 @@ export function bake(root: THREE.Group, cell = 0) {
               a.setComponent(i + 1, j, q);
             }
         }
+      const z = zone ? zone((g.computeBoundingBox(), box.copy(g.boundingBox!))) : '';
       const p = mx.elements,
         sig = Object.keys(g.attributes)
           .sort()
@@ -54,10 +56,11 @@ export function bake(root: THREE.Group, cell = 0) {
           m.castShadow,
           m.receiveShadow,
           sig,
+          z,
           cell ? Math.floor(p[12] / cell) + ',' + Math.floor(p[14] / cell) : '',
         ].join('|');
       const b = bins.get(key);
-      b ? b.geo.push(g) : bins.set(key, { mat: m.material, geo: [g], cast: m.castShadow, recv: m.receiveShadow });
+      b ? b.geo.push(g) : bins.set(key, { mat: m.material, geo: [g], cast: m.castShadow, recv: m.receiveShadow, zone: z });
       dead.push(m);
     }
     [...o.children].forEach(walk);
@@ -82,6 +85,7 @@ export function bake(root: THREE.Group, cell = 0) {
     m.receiveShadow = b.recv;
     m.matrixAutoUpdate = false;
     m.name = 'baked:' + b.mat.name;
+    m.userData.zone = b.zone;
     root.add(m);
     if (b.geo.length > 1) b.geo.forEach(q => q.dispose());
   }

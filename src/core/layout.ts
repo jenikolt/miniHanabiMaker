@@ -1,5 +1,6 @@
 // Карта мира. Метры, +Y вверх. Мастерская стоит в начале координат и смотрит на реку: север = −Z. Меняет только ведущий.
-export type AreaId = 'workshop' | 'yard' | 'town' | 'street' | 'hill' | 'river' | 'barge' | 'boat' | 'bridge' | 'far';
+/** indoor — начинка мастерской: ядро само кладёт сюда всё, что декоратор 1 и аниматор ставят в 'workshop'. Издали не рисуется. */
+export type AreaId = 'indoor' | 'workshop' | 'yard' | 'town' | 'street' | 'hill' | 'river' | 'barge' | 'boat' | 'bridge' | 'far';
 export type StationId = 'pan' | 'engawa' | 'bench' | 'paste' | 'shelf' | 'desk' | 'room';
 export type ViewId = 'window' | 'street' | 'hill' | 'roofs' | 'bridge' | 'boat' | 'barge';
 export type PoseId = StationId | ViewId | 'title';
@@ -40,7 +41,7 @@ export interface Pose {
   /** Что видно: остальные области выключены. */
   show: AreaId[];
 }
-const HOME: AreaId[] = ['workshop', 'yard', 'river', 'far', 'barge', 'bridge'],
+const HOME: AreaId[] = ['workshop', 'indoor', 'yard', 'river', 'far', 'barge', 'bridge'],
   ALL: AreaId[] = ['workshop', 'yard', 'town', 'street', 'hill', 'river', 'barge', 'boat', 'bridge', 'far'];
 export const POSES: Record<PoseId, Pose> = {
   title: { eye: [2.9, 1.55, 2.5], look: [-0.2, 0.95, -2.2], fov: 58, near: 0.05, limit: [0.35, 0.2], show: HOME },
