@@ -1,7 +1,8 @@
 // Холм. Поза hill: камера (84.5, 26.6, 51.5), пара впереди чуть левее середины. Сосна справа держит верх кадра, мискант — нижние углы.
 import * as THREE from 'three';
-import { ANCHORS, HILL } from '../../core/layout';
+import { ANCHORS } from '../../core/layout';
 import { groundY } from '../../world/ground';
+import { TRAIL } from '../../world/town';
 import { matrix, seeded, type Kit, type V3 } from './kit';
 import type { Lanterns } from './lanterns';
 import { herbs, pine } from './plants';
@@ -19,21 +20,18 @@ export function createHill(k: Kit, sign: THREE.Material, lan: Lanterns) {
     h = herbs(k),
     q = [0.4, 0.7, 1][k.ctx.quality.level];
   picnic(k, sign, cx, cz);
-  // тропа плоских камней от зрителя к площадке пары и дальше вниз по склону
+  // конец тропы архитектора ведём дальше, к зрителю
   const path = new THREE.CatmullRomCurve3(
     [
-      [87.6, 55],
-      [86.2, 50.2],
-      [84.2, 46.5],
-      [82.4, 43.2],
-      [82.6, 40],
-      [84.6, 36],
-      [85, 31],
+      [83.7, 46.6],
+      [85.4, 48.2],
+      [86.9, 51],
+      [87.8, 56],
     ].map(p => new THREE.Vector3(p[0], 0, p[1])),
   );
   const stones: [number, number, number][] = [];
-  for (let i = 0; i < 34; i++) {
-    const p = path.getPointAt(i / 33),
+  for (let i = 0; i < 15; i++) {
+    const p = path.getPointAt(i / 14),
       x = p.x + (r() - 0.5) * 0.3,
       z = p.z + (r() - 0.5) * 0.2,
       s = 0.24 + r() * 0.13;
@@ -69,8 +67,8 @@ export function createHill(k: Kit, sign: THREE.Material, lan: Lanterns) {
     ],
     0.27,
     [
-      { t: 0.62, to: [-5.6, 5.5, -1.3], r: 0.1, pads: 7 },
-      { t: 0.8, to: [-4.6, 6.7, 0.4], r: 0.08, pads: 6 },
+      { t: 0.66, to: [-3.7, 5.75, -1.0], r: 0.1, pads: 7 },
+      { t: 0.82, to: [-5.4, 7.0, 0.2], r: 0.085, pads: 9 },
       { t: 0.5, to: [1.9, 3.7, 0.5], r: 0.07, pads: 4 },
       { t: 0.45, to: [-1.9, 3.5, -1.3], r: 0.05, pads: 2 },
       { t: 0.97, to: [-2.6, 7.5, 0.9], r: 0.06, pads: 4 },
@@ -79,17 +77,14 @@ export function createHill(k: Kit, sign: THREE.Material, lan: Lanterns) {
   );
   // бумажный фонарь на нижней ветви
   lan.add(k, [px - 1.75, by + 3.3, pz - 1.15], 'round', 2, 0.6, 1);
-  // дальние сосны на бровке и кусты
-  for (const [a, d, s] of [
-    [-0.95, 26, 1],
-    [0.62, 24, 0.9],
-    [0.8, 17, 1.1],
-  ] as const) {
-    const [x, z] = ahead(a, d);
-    k.model('tree_pine', on(x, z, -0.1), a * 7, [1.4, 6, 1.4], s);
-  }
   const clear = (x: number, z: number) => {
     if (Math.hypot(x - cx, z - cz) < 1.05) return true;
+    for (let i = 5; i + 1 < TRAIL.length; i++) {
+      const [ax, az] = TRAIL[i],
+        [bx, bz] = TRAIL[i + 1],
+        t = THREE.MathUtils.clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
+      if (Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < 0.33) return true;
+    }
     for (const s of stones) if (Math.hypot(x - s[0], z - s[1]) < s[2] * 0.95) return true;
     return false;
   };
@@ -128,7 +123,6 @@ export function createHill(k: Kit, sign: THREE.Material, lan: Lanterns) {
   h.lily(bed(42, [[-0.52, 7.5], [0.3, 6.6], [-0.36, 12.8]], 0.2));
   h.bell(bed(30, [[-0.3, 6.2], [0.42, 8.5]], 0.25));
   h.daisy(bed(34, [[0.14, 5.6], [-0.44, 9.5], [0.24, 11]], 0.3));
-  void HILL;
 }
 /** Покрывало пары и всё, что они принесли. Пара сидит лицом к барже. */
 function picnic(k: Kit, sign: THREE.Material, x: number, z: number) {

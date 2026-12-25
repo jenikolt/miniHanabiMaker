@@ -16,7 +16,7 @@ export const SEATS: [number, number, number][] = [
   [-2.4, 0.09, 4.3],
   [-5.2, 0.09, 4.3],
 ];
-const RAIL = 0.86,
+const RAIL = 0.98,
   EAVE = 2.12;
 
 /** Корпус: обвод палубы, сужение к килю и подъём носа. */
@@ -136,16 +136,8 @@ function canopy(k: Kit, lan: Lanterns) {
   for (let i = 0; i < 13; i++) spots.push([roofX + 0.06 - i * 0.66, EAVE + 0.05, e0]);
   for (let i = 1; i < 6; i++) spots.push([roofX + 0.18, EAVE + 0.04, e0 + (i * (e1 - e0)) / 5.4]);
   for (let i = 0; i < 9; i++) spots.push([roofX - 0.3 - i * 0.98, EAVE + 0.05, e1]);
-  const node = k.root;
-  node.updateWorldMatrix(true, false);
-  spots.forEach((p, i) => {
-    const w = new THREE.Vector3(...p).applyMatrix4(node.matrixWorld);
-    lan.add(k, [w.x, w.y, w.z], 'round', i % 4 === 3 ? 0 : 1, BOAT.yaw + i, 1.0);
-  });
-  for (const x of [-1.9, -4.2, -6.5]) {
-    const w = new THREE.Vector3(x, EAVE + 0.3, mid).applyMatrix4(node.matrixWorld);
-    lan.add(k, [w.x, w.y, w.z], 'big', 2, BOAT.yaw + 0.4, 0.8);
-  }
+  spots.forEach((p, i) => lan.local(k, p, 'round', i % 4 === 3 ? 0 : 1, BOAT.yaw + i));
+  for (const x of [-1.9, -4.2, -6.5]) lan.local(k, [x, EAVE + 0.3, mid], 'big', 2, BOAT.yaw + 0.4, 0.8);
 }
 /** Носовая мачта с флагом и фонарём: правый край кадра. */
 function prow(k: Kit, sign: M, lan: Lanterns) {
@@ -153,8 +145,7 @@ function prow(k: Kit, sign: M, lan: Lanterns) {
     z = DECK.z0 + 0.1;
   k.rod('bamboo', [x, 0, z], [x + 0.1, 3.1, z - 0.06], 0.028, 0.018, 8);
   k.rod('bamboo', [x + 0.02, 2.55, z], [x + 0.55, 2.62, z - 0.1], 0.012, 0.009, 6);
-  const w = new THREE.Vector3(x + 0.5, 2.6, z - 0.1).applyMatrix4(k.root.matrixWorld);
-  lan.add(k, [w.x, w.y, w.z], 'long', 2, 1, 1.25);
+  lan.local(k, [x + 0.5, 2.6, z - 0.1], 'long', 2, 1, 1.25);
   k.in(x + 0.04, 0, z, 1.0, () => {
     cloth(k, sign, 'n1', 0.3, 1.2, [0.17, 1.62, 0.02], [0, 0, 0], 0.05);
     cloth(k, sign, 'n1', 0.3, 1.2, [0.17, 1.62, 0.008], [0, Math.PI, 0], -0.05);
@@ -234,14 +225,16 @@ function saloon(k: Kit) {
   geta(k, [0.55, 0.03, 4.6], 0.4, 0xb8281e);
   geta(k, [0.95, 0.03, 4.65], 0.1, 0x1c1a1c, 1.1);
 }
-export function createBoat(k: Kit, sign: M, lan: Lanterns) {
+export function createBoat(k: Kit, n: Kit, sign: M, lan: Lanterns) {
   k.in(BOAT.x, BOAT.y, BOAT.z, BOAT.yaw, g => {
     g.updateWorldMatrix(true, false);
     hull(k);
     rails(k);
     canopy(k, lan);
     prow(k, sign, lan);
-    treats(k, sign);
-    saloon(k);
+  });
+  n.in(BOAT.x, BOAT.y, BOAT.z, BOAT.yaw, () => {
+    treats(n, sign);
+    saloon(n);
   });
 }

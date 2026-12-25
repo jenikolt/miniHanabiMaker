@@ -1,7 +1,7 @@
 // Праздничная улица вдоль реки. Поза street: камера (−46, −9.6), смотрит на реку и немного на восток.
 // Передний план — стойка с вертушками и масками справа, скамья с велосипедом слева, гирлянды над головой; небо над баржей свободно.
 import * as THREE from 'three';
-import { BRIDGE, Y } from '../../core/layout';
+import { Y } from '../../core/layout';
 import { groundY, STAIRS } from '../../world/ground';
 import { cell } from './atlas';
 import { cutUV, seeded, type Kit, type M, type V3 } from './kit';
@@ -146,17 +146,17 @@ export function flags(k: Kit, a: V3, b: V3, drop: number, n: number, cols: numbe
     ]);
   }
 }
-export function createStreet(k: Kit, sign: M, lan: Lanterns) {
-  for (const [i, [x, id]] of ROW.entries()) stall({ k, sign, lan, x, y: G, z: -9.18, near: Math.abs(x + 46) < 14 }, id, i + 1);
+export function createStreet(k: Kit, n: Kit, sign: M, lan: Lanterns) {
+  for (const [i, [x, id]] of ROW.entries()) stall({ k, n, sign, lan, x, y: G, z: -9.18, near: Math.abs(x + 46) < 14 }, id, i + 1);
   // передний план позы
-  toyStand(k, sign, -41.2, -12.75, -0.85);
-  bench(k, -48.2, -13.0, 0);
-  bikeAt(k, -50.3, -13.2, 0.06);
-  goldfish(k, sign, -37.9, -12.5);
-  geta(k, [-48.75, G, -12.55], 0.2, 0xb8281e, 0.85);
+  toyStand(n, sign, -41.2, -12.75, -0.85);
+  bench(n, -48.2, -13.0, 0);
+  bikeAt(n, -50.3, -13.2, 0.06);
+  goldfish(n, sign, -37.9, -12.5);
+  geta(n, [-48.75, G, -12.55], 0.2, 0xb8281e, 0.85);
   nobori(k, sign, 0, -49.35, -13.55, 0.1);
-  nobori(k, sign, 1, -39.6, -13.5, -0.35);
-  nobori(k, sign, 4, -34.8, -13.5, -0.35);
+  nobori(k, sign, 1, -35.6, -13.5, -0.35);
+  nobori(k, sign, 4, -39.2, -13.5, -0.35);
   for (let i = 0; i < 6; i++) nobori(k, sign, i, [-24.5, -31.6, -60.4, -69.4, -15.2, -56][i], i % 2 ? -13.5 : -10.3, i % 2 ? -0.3 : 0.4);
   // гирлянды поперёк улицы: слева и справа от раскрытия, над баржей — чисто
   const looks: Look[][] = [
@@ -171,7 +171,7 @@ export function createStreet(k: Kit, sign: M, lan: Lanterns) {
     mast(k, x, BACK, 4.1);
     mast(k, x + 0.4, RAIL, 3.9);
     lan.garland(k, a, b, 0.42, 0.62, looks[i % 3], { fine: near, s: 1.15 });
-    flags(k, [x, G + 4.05, BACK], [x + 0.4, G + 3.85, RAIL], 0.3, 13, [0xc23326, 0xf1e6cc, 0x2f6ea6, 0xe5b23c]);
+    flags(n, [x, G + 4.05, BACK], [x + 0.4, G + 3.85, RAIL], 0.3, 13, [0xc23326, 0xf1e6cc, 0x2f6ea6, 0xe5b23c]);
   });
   // нитка фонарей вдоль перил: ниже раскрытия, от мачты к мачте
   const posts = [-69.6, -63, -56.75, -48.6, -42.2, -36.8, -31, -20.1, -13.1];
@@ -185,8 +185,8 @@ export function createStreet(k: Kit, sign: M, lan: Lanterns) {
     const x = STAIRS.x + e * (STAIRS.w / 2 + 0.35);
     k.model('pole_lantern', [x, groundY(x, -13.4), -13.4], 0, [0.12, 2.3, 0.12]);
   }
-  crates(k);
-  poles(k);
+  crates(n);
+  poles(k, n);
   // дальняя часть улицы к мосту и на запад: только фонари на столбах
   for (const [x0, x1] of [
     [16, 116],
@@ -197,7 +197,6 @@ export function createStreet(k: Kit, sign: M, lan: Lanterns) {
       k.rod('bamboo', [x, y, RAIL], [x, y + 3, RAIL], 0.03, 0.025, 5);
       if (x + 7 < x1) lan.garland(k, [x, y + 2.8, RAIL], [x + 7, groundY(x + 7, RAIL) + 2.8, RAIL], 0.35, 1.1, [0, 1], { fine: false, s: 1.1, skip: 0 });
     }
-  void BRIDGE;
 }
 /** Ящики, вёдра и бочки за лотками и между ними. */
 function crates(k: Kit) {
@@ -221,10 +220,10 @@ function crates(k: Kit) {
   k.model('handcart', [-72, G, -9.6], 0.4, [1, 0.8, 1.8]);
 }
 /** Столбы электросети за лотками, провода с провисом. */
-function poles(k: Kit) {
+function poles(k: Kit, n: Kit) {
   const xs = [-104, -82, -60.35, -43.9, -25.4, -8.8];
   xs.forEach(x => {
-    if (k.has('pole_power')) k.model('pole_power', [x, groundY(x, -8.72), -8.72], Math.PI / 2);
+    if (k.has('pole_power') && x === -43.9) n.model('pole_power', [x, groundY(x, -8.72), -8.72], Math.PI / 2);
     else {
       k.rod('cedarDark', [x, G, -8.72], [x, G + 7.6, -8.72], 0.13, 0.09, 8);
       for (const y of [6.7, 7.2]) k.box('cedarDark', 0.08, 0.09, 1.5, [x, G + y, -8.72]);

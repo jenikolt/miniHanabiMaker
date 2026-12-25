@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { AreaId, Ctx, MatName } from '../../core/types';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bake } from '../../core/bake';
 import type { Mats } from './mats';
 
 export type V3 = [number, number, number];
@@ -80,7 +82,8 @@ export function sag(a: V3, b: V3, drop: number, n: number): V3[] {
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - drop * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
   });
 }
-const E = new THREE.Euler(),
+const P = new THREE.Vector3(),
+  E = new THREE.Euler(),
   Q = new THREE.Quaternion();
 export const matrix = (p: V3, r: V3 = [0, 0, 0], s: number | V3 = 1) =>
   new THREE.Matrix4().compose(
@@ -89,18 +92,41 @@ export const matrix = (p: V3, r: V3 = [0, 0, 0], s: number | V3 = 1) =>
     typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s),
   );
 
+/** Что отбрасывает тень: крупное дерево, ткань, стволы. Мелочь и светящееся — нет; решает материал, чтобы не дробить склейку. */
+const SHADOW = /^(cedar|cedarDark|cypress|bamboo|plank|bark|beam|hullWood|mortar|clothGrey|dec2:(paint|sign|needles|rail).*)$/;
+export interface Near {
+  /** Мелочи видны, только когда камера ближе r метров к точке. */
+  at: V3;
+  r: number;
+}
 export class Kit {
   /** Куда ставить, если родитель не указан. */
   root: THREE.Object3D;
-  cast = false;
+  /** Корень набора: near — свой узел, его склеивает сам набор и прячет издалека. */
+  readonly base: THREE.Group;
   constructor(
     readonly ctx: Ctx,
     readonly area: AreaId,
     readonly mats: Mats,
     /** Подсветка мелочей лотками в этой области. */
     readonly glow = 0,
+    readonly near?: Near,
+    readonly shadows = false,
   ) {
-    this.root = ctx.group(area);
+    this.base = new THREE.Group();
+    this.base.name = 'dec2:' + area + (near ? ':близко' : '');
+    this.base.userData.dynamic = !!near;
+    ctx.group(area).add(this.base);
+    this.root = this.base;
+  }
+  /** После расстановки: собрать прозрачное в одну сетку, близкий набор склеить. */
+  finish() {
+    joinClear(this.base);
+    if (this.near) bake(this.base);
+  }
+  see(eye: THREE.Vector3) {
+    const n = this.near;
+    if (n) this.base.visible = eye.distanceToSquared(P.set(...n.at)) < n.r * n.r;
   }
   mat(n: M) {
     return typeof n === 'string' ? this.ctx.mats.get(n) : n;
@@ -121,11 +147,11 @@ export class Kit {
     this.root = was;
     return g;
   }
-  mesh(g: THREE.BufferGeometry, m: M, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], cast = this.cast) {
+  mesh(g: THREE.BufferGeometry, m: M, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0]) {
     const o = new THREE.Mesh(g, this.mat(m));
     o.position.set(...p);
     o.rotation.set(...r);
-    o.castShadow = cast;
+    o.castShadow = this.shadows && SHADOW.test((o.material as THREE.Material).name);
     o.receiveShadow = true;
     this.root.add(o);
     return o;
@@ -184,14 +210,15 @@ export class Kit {
     return this.paint(new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)).scale(1, sy, 1), hex, p);
   }
   /** Модель Blender; пока её нет — коробка size (Ш×В×Г). */
-  model(name: string, p: V3, yaw = 0, size: V3 = [0.5, 0.5, 0.5], scale = 1, cast = this.cast) {
+  model(name: string, p: V3, yaw = 0, size: V3 = [0.5, 0.5, 0.5], scale = 1) {
     const g = this.ctx.assets.model(name);
     g.position.set(...p);
     g.rotation.y = yaw;
     if (this.ctx.assets.has(name)) g.scale.setScalar(scale);
     else g.scale.set(size[0] * 2, size[1] * 2, size[2] * 2);
     g.traverse(o => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = cast;
+      const q = o as THREE.Mesh;
+      if (q.isMesh) q.castShadow = this.shadows && SHADOW.test((q.material as THREE.Material).name);
     });
     this.root.add(g);
     return g;
@@ -205,11 +232,39 @@ export class Kit {
     const o = new THREE.InstancedMesh(g, this.mat(m), list.length);
     list.forEach((q, i) => o.setMatrixAt(i, q));
     if (color) list.forEach((_, i) => o.setColorAt(i, new THREE.Color(color(i))));
-    o.castShadow = false;
+    o.castShadow = this.shadows && SHADOW.test((o.material as THREE.Material).name);
     o.receiveShadow = true;
     o.computeBoundingSphere();
     o.matrixAutoUpdate = false;
-    this.ctx.group(this.area).add(o);
+    this.base.add(o);
     return o;
+  }
+}
+
+/** Прозрачное ядро не склеивает: одна сетка на материал. */
+function joinClear(root: THREE.Object3D) {
+  const bins = new Map<THREE.Material, THREE.Mesh[]>();
+  root.updateWorldMatrix(true, true);
+  root.traverse(o => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !(m.material as THREE.Material).transparent) return;
+    const l = bins.get(m.material as THREE.Material);
+    l ? l.push(m) : bins.set(m.material as THREE.Material, [m]);
+  });
+  const inv = root.matrixWorld.clone().invert();
+  for (const [mat, list] of bins) {
+    const g = mergeGeometries(
+      list.map(m => {
+        const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        for (const n of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(n)) q.deleteAttribute(n);
+        return q.applyMatrix4(inv.clone().multiply(m.matrixWorld));
+      }),
+    );
+    if (!g) continue;
+    for (const m of list) m.removeFromParent();
+    const o = new THREE.Mesh(g, mat);
+    o.receiveShadow = true;
+    o.name = 'стекло';
+    root.add(o);
   }
 }

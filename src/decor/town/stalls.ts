@@ -60,6 +60,8 @@ function frame(k: Kit) {
 }
 export interface StallCtx {
   k: Kit;
+  /** Набор мелочей: виден только с самой улицы. */
+  n: Kit;
   sign: M;
   lan: Lanterns;
   /** Мировое положение лотка для фонарей. */
@@ -69,7 +71,7 @@ export interface StallCtx {
   near: boolean;
 }
 export function stall(s: StallCtx, id: StallId, seed: number) {
-  const { k, sign, lan } = s,
+  const { k, n, sign, lan } = s,
     L = LOOK[id],
     r = seeded(seed * 97 + 11);
   k.in(s.x, s.y, s.z, 0, () => {
@@ -88,10 +90,13 @@ export function stall(s: StallCtx, id: StallId, seed: number) {
     cloth(k, sign, L.sign, W, 0.42, [0, 1.98, -0.9], [0, Math.PI, 0], 0.03);
     // задник
     k.paint(new THREE.PlaneGeometry(W, 1.7), new THREE.Color(L.b).lerp(new THREE.Color(L.a), 0.25).getHex(), [0, 1.7, 0.45], [0, Math.PI, 0]);
-    GOODS[id](s, r);
+  });
+  n.in(s.x, s.y, s.z, 0, () => {
+    const k = n;
+    GOODS[id]({ ...s, k: n }, r);
     // лампочка в жестяном абажуре
-    k.lathe('tin', [[0.02, 0.1], [0.12, 0], [0.118, 0]], [0, 1.86, -0.25], [0, 0, 0], 12);
-    k.mesh(new THREE.SphereGeometry(0.035, 8, 6), 'glowLamp', [0, 1.86, -0.25]);
+    k.lathe('iron', [[0.02, 0.1], [0.12, 0], [0.118, 0]], [0, 1.86, -0.25], [0, 0, 0], 12);
+    k.mesh(new THREE.SphereGeometry(0.035, 8, 6), 'glowLantern', [0, 1.86, -0.25]);
     k.rod('rubber', [0, 1.95, -0.25], [0, 2.4, -0.25], 0.006, 0.006, 3);
   });
   for (const e of [-1, 1]) lan.add(k, [s.x + e * (W / 2 + 0.06), s.y + 2.12, s.z - 1.0], 'round', L.lan, e, 1.05, s.near);
@@ -118,7 +123,7 @@ const GOODS: Record<StallId, Goods> = {
           y = TOP + 0.06 + j * 0.11,
           z = -0.46 + j * 0.115,
           a = 0.044 + r() * 0.008;
-        k.mesh(new THREE.SphereGeometry(a, near ? 12 : 8, near ? 9 : 6), k.mats.lit('lacquerRed', 0.35), [x, y + 0.05, z]);
+        k.mesh(new THREE.SphereGeometry(a, near ? 10 : 6, near ? 7 : 4), k.mats.lit('lacquerRed', 0.35), [x, y + 0.05, z]);
         k.pcyl(0xe2c48c, 0.005, 0.005, 0.13, [x, y + 0.07, z], [-0.35, 0, 0], 4);
       }
     k.box('cypress', 1.94, 0.02, 0.55, [0, TOP + 0.2, -0.27], [0.76, 0, 0]);

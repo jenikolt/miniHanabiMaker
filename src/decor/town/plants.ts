@@ -156,7 +156,7 @@ export interface Bough {
   pads: number;
 }
 /** Старая сосна: изогнутый ствол, ветви с плоскими ярусами хвои. */
-export function pine(k: Kit, base: V3, trunk: V3[], r0: number, boughs: Bough[], seed: number, tuftsPerPad = 26) {
+export function pine(k: Kit, base: V3, trunk: V3[], r0: number, boughs: Bough[], seed: number, tuftsPerPad = 34) {
   const r = seeded(seed),
     P = (q: V3): V3 => [base[0] + q[0], base[1] + q[1], base[2] + q[2]],
     curve = new THREE.CatmullRomCurve3(trunk.map(q => new THREE.Vector3(...P(q)))),
@@ -207,7 +207,7 @@ export function pine(k: Kit, base: V3, trunk: V3[], r0: number, boughs: Bough[],
         side = (i % 2 ? 1 : -1) * (i ? 0.35 + r() * 0.3 : 0),
         e = q.clone().add(new THREE.Vector3(side * 0.6, 0.12 + r() * 0.12, side));
       if (i) taper(new THREE.CatmullRomCurve3([q, q.clone().lerp(e, 0.5).add(new THREE.Vector3(0, 0.05, 0)), e]), b.r * 0.35, 0.008, 4, 4);
-      pad(e, 0.5 + r() * 0.35 + (i === 0 ? 0.1 : 0));
+      pad(e, 0.42 + r() * 0.26 + (i === 0 ? 0.08 : 0));
     }
   }
   const m = k.mats.once('needles', () => {
@@ -216,5 +216,5 @@ export function pine(k: Kit, base: V3, trunk: V3[], r0: number, boughs: Bough[],
     q.side = THREE.DoubleSide;
     return q;
   });
-  k.many(needles(18, 0.17), m, list);
+  k.many(needles(16, 0.19), m, list);
 }

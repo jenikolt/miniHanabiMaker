@@ -4,9 +4,8 @@ import * as THREE from 'three';
 import { POSES } from '../../core/layout';
 import { groundY } from '../../world/ground';
 import { houses, type House } from '../../world/lots';
-import { seeded, type Kit, type M, type V3 } from './kit';
+import { seeded, type Kit, type V3 } from './kit';
 import type { Lanterns, Look } from './lanterns';
-import { cloth } from './shapes';
 
 const [EX, EY, EZ] = POSES.roofs.eye;
 
@@ -97,14 +96,16 @@ export function teru(k: Kit, p: V3, yaw: number, s = 1) {
   });
 }
 /** Пожарная вышка, на площадке которой стоит зритель. Крыша вне кадра, перила и колокол — рамка. */
-function tower(k: Kit, lan: Lanterns) {
+function tower(far: Kit, k: Kit) {
   const yaw = Math.atan2(-24, 152), // −Z площадки смотрит на баржу
     g0 = groundY(EX, EZ),
     deck = EY - 1.52,
-    R = 1.42;
-  k.in(EX, 0, EZ, yaw, g => {
-    g.updateWorldMatrix(true, false);
-    const wide = 2.6;
+    R = 1.42,
+    H = 0.8;
+  // издали виден только остов
+  far.in(EX, 0, EZ, yaw, () => {
+    const k = far,
+      wide = 2.6;
     for (const a of [-1, 1])
       for (const b of [-1, 1]) {
         k.rod('cedarDark', [a * wide, g0 - 0.4, b * wide], [a * R, deck, b * R], 0.17, 0.12, 8);
@@ -125,6 +126,9 @@ function tower(k: Kit, lan: Lanterns) {
         k.rod('cedarDark', [e * A, y0, A], [e * B, y1, -B], 0.05, 0.05, 5);
       }
     }
+    k.cyl('roofTile', R * 1.9, 0.12, 1.1, [0, deck + 3.1, 0], [0, Math.PI / 4, 0], 4);
+  });
+  k.in(EX, 0, EZ, yaw, () => {
     for (let i = 0; i < 17; i++) k.box('plank', R * 2 + 0.3, 0.04, 0.17, [0, deck - 0.04, -R + i * 0.18]);
     // перила: истёртый верхний брус на переднем плане
     for (const [z, x, w, ry] of [
@@ -132,16 +136,15 @@ function tower(k: Kit, lan: Lanterns) {
       [0, -R, R * 2, Math.PI / 2],
       [0, R, R * 2, Math.PI / 2],
     ]) {
-      k.box('cedar', w, 0.075, 0.12, [x, deck + 0.9, z], [0, ry, 0], 0.018);
-      k.box('cedar', w, 0.05, 0.05, [x, deck + 0.48, z], [0, ry, 0], 0.01);
-      for (let i = -3; i <= 3; i++) k.box('cedar', 0.04, 0.9, 0.04, ry ? [x, deck, i * 0.4] : [i * 0.4, deck, z]);
+      k.box('cedar', w, 0.075, 0.12, [x, deck + H, z], [0, ry, 0], 0.018);
+      k.box('cedar', w, 0.05, 0.05, [x, deck + 0.42, z], [0, ry, 0], 0.01);
+      for (let i = -3; i <= 3; i++) k.box('cedar', 0.04, H, 0.04, ry ? [x, deck, i * 0.4] : [i * 0.4, deck, z]);
     }
     // стропила и колокол-хансё в левом верхнем углу
     for (const e of [-1, 1]) {
       k.box('cedarDark', R * 2 + 1, 0.12, 0.12, [0, deck + 2.9, e * R]);
       k.box('cedarDark', 0.12, 0.12, R * 2 + 1, [e * R, deck + 3.0, 0]);
     }
-    k.cyl('roofTile', R * 1.9, 0.12, 1.1, [0, deck + 3.1, 0], [0, Math.PI / 4, 0], 4);
     const bx = -0.98,
       bz = -1.12,
       by = deck + 1.98;
@@ -156,18 +159,17 @@ function tower(k: Kit, lan: Lanterns) {
     k.rod('rope', [bx + 0.3, deck + 2.9, bz - 0.05], [bx + 0.3, by + 0.22, bz - 0.05], 0.006);
     k.rod('cypress', [bx + 0.3, by + 0.24, bz - 0.05], [bx + 0.31, by - 0.12, bz - 0.04], 0.022, 0.026, 8);
     // кот на перилах справа, обереги от дождя
-    const cat: V3 = [0.86, deck + 0.975, -R];
+    const cat: V3 = [0.86, deck + H + 0.075, -R];
     catShape(k, cat, Math.PI + 0.45, 1.12);
     [0.92, 1.12, 1.26].forEach((x, i) => teru(k, [x, deck + 2.42 - i * 0.07, -R + 0.02], 0.2 - i * 0.35, 1.35));
     k.rod('rope', [0.62, deck + 2.46, -R + 0.02], [R, deck + 2.28, -R + 0.02], 0.004);
-    void lan;
   });
 }
-export function createRoofs(k: Kit, sign: M, lan: Lanterns) {
+export function createRoofs(far: Kit, k: Kit, lan: Lanterns) {
   const r = seeded(808),
     list = houses(),
     view = Math.atan2(24, 152);
-  tower(k, lan);
+  tower(far, k);
   // чем ближе к камере и к середине кадра, тем богаче крыша
   const near = list
     .filter(h => !h.street && h.detail)
@@ -200,12 +202,9 @@ export function createRoofs(k: Kit, sign: M, lan: Lanterns) {
       s = Math.sin(h.yaw),
       z = h.d / 2 + h.over * 0.75,
       x = (r() - 0.5) * h.w * 0.5;
-    for (const e of r() < 0.4 ? [-0.7, 0.7] : [0]) lan.add(k, [h.x + (x + e) * c + z * s, h.y + 2.35, h.z - (x + e) * s + z * c], 'long', (r() < 0.6 ? 1 : 2) as Look, h.yaw, 1.5, false);
+    for (const e of r() < 0.4 ? [-0.7, 0.7] : [0]) lan.add(far, [h.x + (x + e) * c + z * s, h.y + 2.35, h.z - (x + e) * s + z * c], 'long', (r() < 0.6 ? 1 : 2) as Look, h.yaw, 1.5, false);
   }
-  lanes(k, lan, list);
-  // вывеска бани видна сверху
-  void cloth;
-  void sign;
+  lanes(far, lan, list);
 }
 const h2 = (h: House) => h.z < EZ - 6;
 /** Переулки между рядами: столбы, провода, лампы под жестяными колпаками. */
@@ -222,11 +221,8 @@ function lanes(k: Kit, lan: Lanterns, list: House[]) {
       }
       const y = groundY(px, z),
         top: V3 = [px, y + 8.2, z];
-      if (k.has('pole_power')) k.model('pole_power', [px, y, z], Math.PI / 2);
-      else {
-        k.rod('cedarDark', [px, y - 0.3, z], [px, y + 8.7, z], 0.13, 0.09, 6);
-        for (const q of [7.6, 8.2]) k.box('cedarDark', 0.08, 0.09, 1.5, [px, y + q, z]);
-      }
+      k.rod('cedarDark', [px, y - 0.3, z], [px, y + 8.7, z], 0.13, 0.09, 6);
+      for (const q of [7.6, 8.2]) k.box('cedarDark', 0.08, 0.09, 1.5, [px, y + q, z]);
       k.rod('iron', [px, y + 4.6, z], [px + 0.8, y + 4.9, z + 0.3], 0.018, 0.018, 4);
       k.cyl('tin', 0.2, 0.04, 0.12, [px + 0.8, y + 4.74, z + 0.3], [0, 0, 0], 10);
       lan.add(k, [px + 0.8, y + 4.84, z + 0.3], 'round', 2, 0, 0.55, false);

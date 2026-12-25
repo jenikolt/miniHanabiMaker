@@ -22,7 +22,14 @@ const HEAD = 'uniform float uT;\nuniform float uWind;\n';
 /** Подвешенное: точка подвеса в начале координат экземпляра, качается маятником. */
 export const hang = (m: THREE.Material, amp = 1) =>
   extend(m, 'hang' + amp, s => {
-    s.vertexShader = (HEAD + s.vertexShader).replace(
+    // aLook — номер рисунка на листе фонарей
+    s.vertexShader = (HEAD + 'attribute float aLook;\n' + s.vertexShader).replace(
+      '#include <uv_vertex>',
+      `#include <uv_vertex>
+      vMapUv.x += aLook * 0.25;
+      vEmissiveMapUv.x += aLook * 0.25;`,
+    );
+    s.vertexShader = s.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       #ifdef USE_INSTANCING

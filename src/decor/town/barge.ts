@@ -12,7 +12,7 @@ const D = BARGE.y;
 function mortar(k: Kit, x: number, z: number, r: number, h: number, lean = 0) {
   k.in(x, D, z, 0, g => {
     g.rotation.z = lean;
-    k.lathe('mortar', [[0.001, 0.02], [r, 0.02], [r, h - 0.05], [r * 1.09, h - 0.05], [r * 1.09, h], [r * 0.93, h], [r * 0.9, h - 0.5], [0.001, h - 0.55]], [0, 0, 0], [0, 0, 0], 20);
+    k.lathe('mortar', [[0.001, 0.02], [r, 0.02], [r, h - 0.05], [r * 1.09, h - 0.05], [r * 1.09, h], [r * 0.93, h], [r * 0.9, h - 0.5], [0.001, h - 0.55]], [0, 0, 0], [0, 0, 0], 28);
     for (const q of [0.24, 0.55, 0.82]) {
       const y = h * q;
       k.mesh(new THREE.TorusGeometry(r * 1.03, 0.02, 5, 20).rotateX(Math.PI / 2), 'rope', [0, y, 0]);
@@ -76,7 +76,7 @@ function shells(k: Kit, x: number, z: number, yaw: number, r: number, open: bool
     }
   });
 }
-export function createBarge(k: Kit, sign: M, lan: Lanterns) {
+export function createBarge(k: Kit, n: Kit, sign: M, lan: Lanterns) {
   const { x: X, z: Z } = BARGE,
     r = seeded(77);
   // главные мортиры в середине: отсюда поднимаются шары
@@ -107,7 +107,7 @@ export function createBarge(k: Kit, sign: M, lan: Lanterns) {
     cloth(k, sign, 'n2', 0.5, 2.1, [0.32, 4.05, 0.012], [0, Math.PI, 0], -0.09);
   });
   lan.add(k, [mast[0] - 0.8, D + 5.2, mast[2]], 'long', 1, 0.4, 1.35);
-  lan.add(k, [mast[0] - 0.42, D + 5.22, mast[2]], 'long', 0, 1.4, 1.35);
+  lan.add(k, [mast[0] + 1.0, D + 5.28, mast[2]], 'long', 0, 1.4, 1.35);
   // фонари по леерам баржи: редкие, далеко от мортир
   for (const z of [-3.35, 3.35])
     for (let x = -7.6; x < 7.8; x += 3.8) {
@@ -121,6 +121,10 @@ export function createBarge(k: Kit, sign: M, lan: Lanterns) {
     [0, 3.35],
   ])
     lan.add(k, [X + x, D + 1.62, Z + z], 'round', 1, x, 1.1), k.rod('bamboo', [X + x, D, Z + z], [X + x, D + 1.7, Z + z], 0.018, 0.014, 5);
+  deckGoods(n, sign, X, Z);
+}
+/** Всё, что видно только с самой баржи: провода, ящики, песок, вёдра, брезент. */
+function deckGoods(k: Kit, sign: M, X: number, Z: number) {
   // запальные провода к щитку пускового ящика
   const box: V3 = [X - 6.9, D, Z + 1.1];
   k.box('cedarDark', 0.5, 0.62, 0.36, box, [0, 0.5, 0], 0.01);
