@@ -57,7 +57,7 @@ function hill(x: number, z: number) {
   if (r2 >= 1) return 0;
   const f = (1 - r2) ** 2,
     calm = smooth(6, 22, d);
-  return HILL.y * f + 0.112 * clamp(dz - 1.5, 0, 34) * f + calm * f * (noise(x * 0.09, z * 0.09) * 0.9 + noise(x * 0.31, z * 0.31) * 0.22);
+  return HILL.y * f + 0.165 * clamp(dz - 1.5, 0, 34) * f + calm * f * (noise(x * 0.09, z * 0.09) * 0.9 + noise(x * 0.31, z * 0.31) * 0.22);
 }
 
 /** Суша южного берега без холма. */
@@ -68,8 +68,7 @@ function town(x: number, z: number) {
   const t = Math.hypot(x - TEMPLE.x, z - TEMPLE.z);
   y = mix(y, TEMPLE.y, smooth(TEMPLE.r + 9, TEMPLE.r, t));
   // двор мастерской
-  const w =
-    smooth(YARD.x0 - 0.8, YARD.x0, x) * smooth(YARD.x1 + 0.8, YARD.x1, x) * smooth(YARD.z1 + 3, YARD.z1, z) * (z > YARD.z0 ? 1 : 0);
+  const w = smooth(YARD.x0 - 0.8, YARD.x0, x) * smooth(YARD.x1 + 0.8, YARD.x1, x) * smooth(YARD.z1 + 3, YARD.z1, z) * (z > YARD.z0 ? 1 : 0);
   return mix(y, Y.yard, w);
 }
 
@@ -85,11 +84,14 @@ export function groundY(x: number, z: number): number {
   if (z > -262) {
     const e = ((x - ISLET.x) / ISLET.rx) ** 2 + ((z - ISLET.z) / ISLET.rz) ** 2,
       bed = mix(-7, Y.water - 0.25, smooth(-26, RIVER.z1, z));
-    return e < 1.6 ? bed + (1 - e / 1.6) * (5.6 + noise(x * 0.35, z * 0.35) * 1.1) : bed;
+    return e < 1.6 ? bed + (1 - e / 1.6) * (7.2 + noise(x * 0.35, z * 0.35) * 1.1) : bed;
   }
   // дальний берег: полоса домов, за ней лесистые холмы
   const s = -270 - z,
-    y = s < 0 ? mix(-4, -7, -s / 8) : mix(-4, -1.6, smooth(0, 7, s)) + s * 0.012 + 1.7 * smooth(12, 4, Math.abs(x - BRIDGE.x)) * smooth(30, 0, s);
+    y =
+      s < 0
+        ? mix(-4, -7, -s / 8)
+        : mix(-4, -1.6, smooth(0, 7, s)) + s * 0.012 + 1.7 * smooth(12, 4, Math.abs(x - BRIDGE.x)) * smooth(30, 0, s);
   return s < 60 ? y : y + smooth(60, 230, s) * (34 + 26 * noise(x * 0.006 + 9, z * 0.005) + 9 * noise(x * 0.021, z * 0.02));
 }
 
