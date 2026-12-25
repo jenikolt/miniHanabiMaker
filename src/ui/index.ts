@@ -148,6 +148,7 @@ export function createUI(ctx: Ctx): UIRoot {
     },
     quiet(on) {
       body.classList.toggle('quiet', on);
+      if (on) $('toasts').replaceChildren();
     },
     openMenu,
   };

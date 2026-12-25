@@ -286,6 +286,14 @@ body:not(.play) #hud * {
 #subtitle.on {
   opacity: 1;
 }
+/* во время залпа реплика — строка у края, без плашки: кот и пара остаются видны */
+.quiet #subtitle {
+  bottom: calc(8px + var(--sb));
+  background: none;
+  text-shadow:
+    0 0 3px #05070f,
+    0 1px 10px #05070f;
+}
 #toasts {
   position: absolute;
   top: calc(74px + var(--st));
