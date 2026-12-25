@@ -2,8 +2,8 @@
 import type * as THREE from 'three';
 import type { AreaId, PoseId, StationId, ViewId } from './layout';
 import type { Emitter } from './events';
-import type { ColorId, EffectId, Shell, Star } from '../game/schema';
-export type { AreaId, PoseId, StationId, ViewId, ColorId, EffectId, Shell, Star };
+import type { ColorId, EffectId, Shell, Star, TailId } from '../game/schema';
+export type { AreaId, PoseId, StationId, ViewId, ColorId, EffectId, TailId, Shell, Star };
 /** Модуль сцены. update — каждый кадр: dt секунды, t время сцены. */
 export interface Part {
   update?(dt: number, t: number): void;
