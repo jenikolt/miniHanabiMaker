@@ -8,7 +8,9 @@ const dir = fileURLToPath(new URL('../src/game', import.meta.url));
 const names = ['schema', 'presets', 'score', 'orders', 'texts', 'show'];
 const out = await build({
   stdin: {
-    contents: names.map(n => `export * as ${n} from './${n}';`).join('\n') + `\nexport * as map from '../audio/show-map';`,
+    contents:
+      names.map(n => `export * as ${n} from './${n}';`).join('\n') +
+      `\nexport * as map from '../audio/show-map';\nexport { starmine } from '../fire/starmine';`,
     resolveDir: dir,
   },
   bundle: true,
@@ -259,6 +261,38 @@ test('реплики: ключи на месте, длина до 110, чист�
   for (const [k, h] of Object.entries(HELP)) assert.ok(h.title && h.touch.length <= 100 && h.mouse.length <= 100, k);
 });
 
+/** Прогон настоящей связки с подставным ядром: когда раскроются её шары и сколько проживут. */
+const LIFE = { botan: 2.9, kiku: 3.4, kamuro: 6.5, glitter: 4.2, crackle: 2.4, senrin: 2.7 };
+const any = new Proxy(function () {}, {
+  get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : any),
+  apply: () => any,
+  construct: () => any,
+  set: () => true,
+});
+function bursts(c) {
+  const list = [],
+    seen = [];
+  let now = 0;
+  const core = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === 'now'
+          ? now
+          : k === 'ctx'
+            ? { quality: { level: 2 }, events: any }
+            : k === 'at'
+              ? (t, f) => list.push([now + t, f])
+              : k === 'launch'
+                ? o => seen.push({ t: c.t + now + o.rise, end: c.t + now + o.rise + LIFE[o.shell.stars[0].effect] })
+                : any,
+    },
+  );
+  G.starmine(core, c.id, c);
+  while (list.length) (([now, list.f] = list.sort((a, b) => a[0] - b[0]).shift()), list.f());
+  return seen;
+}
+
 test('финал: солисты на ударах, тишина, предел раскрытий, корона последней', () => {
   const { SHOW_HITS, SHOW_LAST, SHOW_PARTS, SHOW_LEN } = G.map;
   const breath = SHOW_PARTS.find(p => p.id === 'breath');
@@ -266,14 +300,16 @@ test('финал: солисты на ударах, тишина, предел �
   for (let n = 1; n <= 9; n++) {
     const list = Array.from({ length: n }, (_, i) => shell([STARS[i].id, STARS[i + 1].id], pat('shin', 2))),
       cues = G.show.programme(list),
-      solo = cues.filter(c => c.kind === 'shell');
+      solo = cues.filter(c => c.kind === 'shell'),
+      sky = solo.map(c => ({ t: c.t + c.rise, end: c.t + c.rise + 3.4 }));
     assert.ok(
       cues.every((c, i) => c.t >= 0 && c.t <= SHOW_LEN && (!i || c.t >= cues[i - 1].t)),
       `порядок ${n}`,
     );
+    const want = Array.from({ length: Math.min(n, 7) }, (_, i) => i + Math.max(0, n - 7));
     assert.deepEqual(
       [...new Set(solo.map(c => c.shell))].sort((a, b) => a - b),
-      Array.from({ length: Math.min(n, 7) }, (_, i) => i + Math.max(0, n - 7)),
+      want,
       `все шары ${n}`,
     );
     for (const c of solo)
@@ -283,20 +319,31 @@ test('финал: солисты на ударах, тишина, предел �
       );
     const last = solo.at(-1);
     assert.ok(last.shell === n - 1 && Math.abs(last.t + last.rise - SHOW_LAST) < 0.01);
-    assert.equal(cues.filter(c => c.kind === 'starmine').at(-1).id, 'crown');
-    assert.ok(cues.some(c => c.id === 'niagara'));
-    // Под конец «дыхания» новых залпов нет.
-    assert.ok(
-      !cues.some(c => (c.kind === 'shell' || c.kind === 'starmine') && c.t > breath.from + 0.01 && c.t < breath.to - 0.01),
-      'тишина',
-    );
-    for (let t = 0; t < 85; t += 0.25) {
-      let load = 0;
-      for (const c of cues) {
-        if (c.kind === 'shell' && t >= c.t + c.rise && t < c.t + c.rise + G.show.SHELL_GLOW) load++;
-        if (c.kind === 'starmine' && t >= c.t && t < c.t + c.sec + 0.8) load += G.show.LOAD[c.id];
+    for (const c of cues.filter(c => c.kind === 'starmine')) {
+      const b = bursts(c);
+      if (['peonies', 'willows', 'silver', 'thousand', 'crown'].includes(c.id)) {
+        const first = Math.min(...b.map(x => x.t));
+        assert.ok(
+          SHOW_HITS.some(h => Math.abs(h.t - first) < 0.2) || c.id === 'crown',
+          `${c.id}: первое раскрытие ${first.toFixed(2)} мимо удара`,
+        );
+        for (const x of b) assert.ok(x.t >= c.t, 'связка раньше вызова');
       }
-      assert.ok(load <= 10, `t=${t}, шаров ${n}: раскрытий ${load}`);
+      sky.push(...b);
     }
+    const crown = cues.filter(c => c.kind === 'starmine').at(-1);
+    assert.equal(crown.id, 'crown');
+    assert.ok(bursts(crown)[0].t > SHOW_LAST + 2, 'корона не закрывает последний шар игрока');
+    assert.ok(cues.some(c => c.id === 'niagara'));
+    const loud = cues.filter(c => (c.kind === 'shell' || c.kind === 'starmine') && c.t > breath.from + 0.01 && c.t < breath.to - 0.01);
+    assert.equal(loud.length, 0, 'тишина');
+    assert.ok(!sky.some(b => b.t > breath.from + 0.01 && b.t < breath.to - 0.01), 'раскрытие в тишине');
+    let peak = 0;
+    for (let t = 0; t < 90; t += 0.1) {
+      const k = sky.filter(b => t >= b.t && t < b.end).length;
+      peak = Math.max(peak, k);
+      assert.ok(k <= 10, `t=${t.toFixed(1)}, шаров ${n}: раскрытий ${k}`);
+    }
+    assert.ok(peak >= 6, `кульминация бледная: ${peak}`);
   }
 });
