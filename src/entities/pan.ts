@@ -76,7 +76,7 @@ export class Pan implements PanApi {
     }
     this.root.add(this.frame);
     this.sim = new PanSim(N, profile, tilt);
-    this.stars_ = new StarBatch(ctx, wholeStar(ctx.quality.level ? 2 : 1), N);
+    this.stars_ = new StarBatch(ctx, wholeStar(1), N);
     this.frame.add(this.stars_.mesh);
     const R = rng(5);
     this.rnd = Float32Array.from({ length: N }, () => R());

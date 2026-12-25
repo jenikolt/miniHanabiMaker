@@ -40,8 +40,8 @@ export function wholeStar(detail: number) {
 export function cutStar(seg: number) {
   const pts: THREE.Vector2[] = [],
     a1 = Math.asin(CUT);
-  for (let i = 0; i <= 7; i++) {
-    const a = -Math.PI / 2 + ((a1 + Math.PI / 2) * i) / 7;
+  for (let i = 0; i <= 5; i++) {
+    const a = -Math.PI / 2 + ((a1 + Math.PI / 2) * i) / 5;
     pts.push(new THREE.Vector2(Math.max(1e-4, Math.cos(a)), Math.sin(a)));
   }
   const body = new THREE.LatheGeometry(pts, seg),
@@ -51,7 +51,7 @@ export function cutStar(seg: number) {
     bp = body.attributes.position;
   for (let i = 0; i < u.count; i++) {
     u.setXY(i, 0, 0);
-    const k = i % 8 === 7 ? 1 : 1 + (noise3(bp.getX(i) * 2.5 + 9, bp.getY(i) * 2.5, bp.getZ(i) * 2.5 + 9) - 0.5) * 0.14;
+    const k = i % 6 === 5 ? 1 : 1 + (noise3(bp.getX(i) * 2.5 + 9, bp.getY(i) * 2.5, bp.getZ(i) * 2.5 + 9) - 0.5) * 0.14;
     bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k, bp.getZ(i) * k);
   }
   const cu = cap.attributes.uv,
@@ -128,7 +128,7 @@ export class StarBatch {
     g.setAttribute('aLay', (this.lay = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)));
     g.setAttribute('aLit', (this.lit = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)));
     this.mesh = new THREE.InstancedMesh(g, starMaterial(ctx, this.u), n);
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < n; i++) this.hide(i);

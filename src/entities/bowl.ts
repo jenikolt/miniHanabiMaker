@@ -80,9 +80,8 @@ export class Bowl {
     this.body.add(this.sheet());
     this.grains = this.makeGrains();
     this.body.add(this.grains);
-    const g = cutStar(ctx.quality.level ? 18 : 12);
+    const g = cutStar(ctx.quality.level ? 14 : 10);
     this.batch = new StarBatch(ctx, g, SLOTS, 0.5);
-    this.batch.mesh.castShadow = false;
     this.body.add(this.batch.mesh);
     const rr = rng(17);
     this.jig = Float32Array.from({ length: SLOTS * 4 }, () => rr() - 0.5);
@@ -220,8 +219,8 @@ export class Bowl {
   /** Заряд: зёрна на рисовой шелухе. Порог появления у каждого свой, падение считает шейдер. */
   private makeGrains() {
     const low = this.ctx.quality.level === 0,
-      N = low ? 700 : 1500,
-      size = low ? 0.0041 : 0.0031,
+      N = low ? 500 : 950,
+      size = low ? 0.0046 : 0.0037,
       r = rng(23),
       g = new THREE.IcosahedronGeometry(1, 0).scale(0.8, 0.62, 1.25),
       th = new Float32Array(N),

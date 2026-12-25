@@ -19,6 +19,17 @@ export class Drying {
   private batch: StarBatch[] = [];
   private pos: THREE.Matrix4[] = [];
   private key = '';
+  private frames: THREE.Object3D[] = [];
+  private on = true;
+  /** Вечером поддоны убраны: на веранде сидит кот. */
+  trays(on: boolean) {
+    this.on = on;
+    this.show();
+  }
+  private show() {
+    for (const t of this.frames) t.visible = this.on;
+    for (const q of this.batch) if (q) q.mesh.visible = this.on && q.mesh.userData.used;
+  }
   constructor(private ctx: Ctx) {
     const area = ctx.group('workshop'),
       [x, y, z] = ANCHORS.drying,
@@ -27,6 +38,9 @@ export class Drying {
       const t = ctx.assets.has('drying_tray') ? ctx.assets.model('drying_tray') : this.tray();
       t.position.set(x + s * 0.47, y - 0.06, z + (s > 0 ? 0.02 : 0));
       t.rotation.y = s * 0.015;
+      t.userData.dynamic = true;
+      t.traverse(o => (o.castShadow = false));
+      this.frames.push(t);
       area.add(t);
     }
     const E = new THREE.Euler();
@@ -69,22 +83,22 @@ export class Drying {
       for (let b = 0; b < 4; b++) {
         const s = stars[b];
         if (!s) {
-          if (this.batch[b]) this.batch[b].mesh.visible = false;
+          if (this.batch[b]) this.batch[b].mesh.userData.used = false;
           continue;
         }
         let q = this.batch[b];
         if (!q) {
-          q = this.batch[b] = new StarBatch(this.ctx, wholeStar(this.ctx.quality.level ? 2 : 1), CELL);
+          q = this.batch[b] = new StarBatch(this.ctx, wholeStar(1), CELL);
           q.mesh.userData.dynamic = true;
           for (let i = 0; i < CELL; i++) q.mesh.setMatrixAt(i, this.pos[b * CELL + i]);
           q.mesh.computeBoundingSphere();
           q.mesh.frustumCulled = true;
           this.ctx.group('workshop').add(q.mesh);
         }
-        q.mesh.visible = true;
+        q.mesh.userData.used = true;
         for (let i = 0; i < CELL; i++) q.layers(i, s.layers);
       }
-      this.ctx.shadowsDirty();
+      this.show();
     }
     for (const q of this.batch) if (q) q.u.uWet.value = 1 - Math.min(1, Math.max(0, k));
   }
