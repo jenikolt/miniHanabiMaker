@@ -211,7 +211,10 @@ try {
           __hanabi.ctx.fire.clear();
           return __hanabi.ctx.rig.go(v, { instant: true });
         }, v);
-        await p.evaluate(() => document.body.classList.add('quiet'));
+        await p.evaluate(() => {
+          document.body.classList.add('quiet');
+          document.getElementById('subtitle').classList.remove('on');
+        });
         await run(0.4);
         await p.evaluate(
           () => void __hanabi.ctx.fire.launch({ shell: __game.save.shells[0], facing: __hanabi.ctx.camera.position.clone() }),

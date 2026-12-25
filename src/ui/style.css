@@ -29,7 +29,10 @@ body {
   overscroll-behavior: none;
   background: var(--night);
   color: var(--paper);
-  font: 16px/1.45 'Golos Text', system-ui, sans-serif;
+  font:
+    16px/1.45 'Golos Text',
+    system-ui,
+    sans-serif;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -250,7 +253,9 @@ body:not(.play) #hud * {
   left: calc(74px + var(--sl));
 }
 #where b {
-  font: 700 21px/1.15 Philosopher, serif;
+  font:
+    700 21px/1.15 Philosopher,
+    serif;
 }
 #where span {
   font-size: 14px;
@@ -448,7 +453,8 @@ select {
   inset: 0;
   display: flex;
   align-items: flex-end;
-  padding: calc(24px + var(--st)) calc(clamp(20px, 6vw, 84px) + var(--sr)) calc(clamp(24px, 8vh, 80px) + var(--sb)) calc(clamp(20px, 6vw, 84px) + var(--sl));
+  padding: calc(24px + var(--st)) calc(clamp(20px, 6vw, 84px) + var(--sr)) calc(clamp(24px, 8vh, 80px) + var(--sb))
+    calc(clamp(20px, 6vw, 84px) + var(--sl));
   background: linear-gradient(to top, rgba(8, 10, 20, 0.92), rgba(8, 10, 20, 0.35) 55%, rgba(8, 10, 20, 0));
   transition: opacity 1s;
   overflow: auto;
@@ -472,7 +478,11 @@ body:not(.ready) #intro {
   background: var(--shu);
   color: #fff3e2;
   writing-mode: vertical-rl;
-  font: 26px/1 'Yuji Syuku', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font:
+    26px/1 'Yuji Syuku',
+    'Hiragino Mincho ProN',
+    'Yu Mincho',
+    serif;
   letter-spacing: 0.08em;
 }
 #card h1 {
@@ -873,7 +883,9 @@ input[type='text'] {
   display: none;
 }
 .letters summary b {
-  font: 700 20px Philosopher, serif;
+  font:
+    700 20px Philosopher,
+    serif;
 }
 .letters summary span {
   font-size: 14px;
@@ -904,8 +916,14 @@ input[type='text'] {
   opacity: 0.5;
 }
 .checks li.ok::before {
-  background: var(--shu);
-  border-color: var(--shu);
+  left: 5px;
+  top: 5px;
+  width: 7px;
+  height: 13px;
+  border-radius: 0;
+  border: solid var(--kin);
+  border-width: 0 3px 3px 0;
+  rotate: 42deg;
   opacity: 1;
 }
 .vtop {
@@ -915,7 +933,9 @@ input[type='text'] {
   margin-bottom: 14px;
 }
 .rank {
-  font: 700 22px/1.2 Philosopher, serif;
+  font:
+    700 22px/1.2 Philosopher,
+    serif;
 }
 .vtop p {
   margin: 4px 0 0;
@@ -933,7 +953,11 @@ input[type='text'] {
 }
 .mark .kj {
   grid-row: span 2;
-  font: 21px/1 'Yuji Syuku', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font:
+    21px/1 'Yuji Syuku',
+    'Hiragino Mincho ProN',
+    'Yu Mincho',
+    serif;
   color: var(--kin);
   white-space: nowrap;
 }
@@ -948,7 +972,11 @@ input[type='text'] {
   font-size: 20px;
 }
 .verdict .acts {
-  margin-top: 14px;
+  position: sticky;
+  bottom: -22px;
+  margin: 14px -22px -22px;
+  padding: 12px 22px 22px;
+  background: linear-gradient(transparent, #161c31 12px);
 }
 .verdict .wall {
   margin: 12px 0;

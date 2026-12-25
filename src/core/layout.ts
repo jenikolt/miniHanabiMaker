@@ -67,7 +67,7 @@ export const POSES: Record<PoseId, Pose> = {
     limit: [1.0, 0.45],
     show: ['street', 'yard', 'river', 'far', 'barge', 'bridge', 'town'],
   },
-  hill: { eye: [84.5, 26.6, 51.5], look: [58, 37, -30], fov: 50, near: 0.15, limit: [0.6, 0.35], show: ALL },
+  hill: { eye: [82.7, 25.75, 47.6], look: [57.5, 35.2, -30], fov: 50, near: 0.15, limit: [0.6, 0.35], show: ALL },
   roofs: { eye: [-38, 33, 92], look: [-14, 36, -60], fov: 54, near: 0.4, limit: [0.7, 0.35], show: ALL },
   bridge: {
     eye: [126.5, 6.4, -96],

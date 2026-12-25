@@ -28,7 +28,10 @@ export function pasteStep(g: Game): Step {
     m = meter();
     next.disabled = true;
     const acts = el('div', 'acts');
-    acts.append(btn('Повернуть к просвету', () => ball().next?.(), 'btn ghost'), next);
+    acts.append(
+      btn('Повернуть к просвету', () => ball().next?.(), 'btn ghost'),
+      next,
+    );
     box.append(note, m.el, acts);
     ref = { note, next };
     ui.where('Оклейка', g.help('paste'));
@@ -78,7 +81,7 @@ export function pasteStep(g: Game): Step {
     m.set(s.cover / 0.95, s.cover > 0.85 ? 'good' : '');
     ref.note.textContent =
       s.cover < 0.6
-        ? 'Ведите пальцем по шару: полосы ложатся следом.'
+        ? 'Ведите по шару: полосы ложатся следом.'
         : s.cover < 0.92
           ? `Оклеено ${pc} %. Поверните шар и закройте просветы.`
           : 'Шар оклеен ровно со всех сторон.';
