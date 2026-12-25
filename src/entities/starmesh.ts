@@ -13,6 +13,7 @@ export function wholeStar(detail: number) {
   const g = new THREE.IcosahedronGeometry(1, detail);
   const p = g.attributes.position,
     n = g.attributes.normal as THREE.BufferAttribute,
+    uv = g.attributes.uv,
     v = new THREE.Vector3(),
     q = new THREE.Vector3(),
     h = (d: THREE.Vector3) => 1 + (noise3(d.x * 2.3 + 5, d.y * 2.3 + 5, d.z * 2.3 + 5) - 0.5) * 0.17;
@@ -31,6 +32,7 @@ export function wholeStar(detail: number) {
     q.z -= gz / e;
     q.normalize();
     n.setXYZ(i, q.x, q.y, q.z);
+    uv.setXY(i, 0, 0);
   }
   return g;
 }

@@ -6,8 +6,10 @@ import { Clock, GLSL_NOISE, after, clamp, easeInOut, easeOut, head, lerp, mesh, 
 import { RBALL, dress, halfGeo, strawRing, wrapMaterial, type Dress } from './shellgeo';
 const N = 500,
   MAX = 170,
-  LEN = 0.155,
-  WID = 0.062,
+  LEN = 0.225,
+  WID = 0.088,
+  /** С этой доли мелкие щели считаются закрытыми. */
+  SEAL = 0.92,
   C = v3(ANCHORS.ball);
 export const SHELF_SCALE = 0.75;
 export class Ball {
@@ -90,7 +92,7 @@ export class Ball {
   }
   /** Полоса, изогнутая по шару: середина в +Z, длина вдоль X. */
   private stripGeo() {
-    const g = new THREE.PlaneGeometry(1, 1, 14, 5),
+    const g = new THREE.PlaneGeometry(1, 1, 22, 7),
       p = g.attributes.position,
       v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
@@ -105,11 +107,11 @@ export class Ball {
   private stripMat() {
     const tex = sign(512, 208, c => {
       const r = rng(6);
-      c.fillStyle = '#c9ab7c';
+      c.fillStyle = '#ecdcb8';
       c.fillRect(0, 0, 512, 208);
       for (let i = 0; i < 900; i++) {
         c.globalAlpha = 0.05 + r() * 0.1;
-        c.strokeStyle = i % 2 ? '#6b4a26' : '#fff1d2';
+        c.strokeStyle = i % 2 ? '#9a7647' : '#fffaf0';
         c.lineWidth = 0.6 + r() * 1.3;
         const x = r() * 512,
           y = r() * 208,
@@ -148,9 +150,9 @@ export class Ball {
         `{ vec3 q = vec3(vSu * vec2(34., 13.), vSt.z * 50.); float n = eNoise(q), n2 = eNoise(q * 3.1);
           float ex = min(vSu.x, 1. - vSu.x) * 2.5, ey = min(vSu.y, 1. - vSu.y), e = min(ex, ey) - (n * .05 + n2 * .035);
           diffuseColor.a = smoothstep(-.012, .012, e) ; float dry = smoothstep(.1, 1., vSt.x + (n - .5) * .35 + .15 * smoothstep(.12, 0., e));
-          eWet = 1. - dry; diffuseColor.rgb *= (.92 + .16 * fract(vSt.z * 7.3)) * mix(1., .56, eWet);
-          diffuseColor.rgb += vec3(.13, .11, .075) * smoothstep(.055, .0, e) * dry;
-          diffuseColor.rgb *= .84 + .16 * smoothstep(0., .02, e);
+          eWet = 1. - dry; diffuseColor.rgb *= (.92 + .16 * fract(vSt.z * 7.3)) * mix(vec3(1.), vec3(.84, .79, .7), eWet);
+          diffuseColor.rgb += vec3(.1, .09, .07) * smoothstep(.06, .02, e) * dry;
+          diffuseColor.rgb *= .4 + .6 * smoothstep(-.004, .026, e);
           float fold = abs(sin(vSu.x * 23. + n * 5. + vSt.z * 30.)) ; diffuseColor.rgb *= 1. - .3 * smoothstep(.16, 0., fold) * (1. - vSt.y); }`,
       );
       after(s, 'fragmentShader', 'roughnessmap_fragment', 'roughnessFactor = mix(.85, .3, eWet);');
@@ -163,7 +165,74 @@ export class Ball {
       this.root.scale.setScalar(1);
     }
   }
+  /** Повернуть шар самым большим просветом к камере: полоса, положенная по центру, закроет его вдоль. */
+  next() {
+    if (this.dress || this.sealed || !this.root.visible) return;
+    const d = this.dirs,
+      free: number[] = [];
+    for (let k = 0; k < N; k++) if (!this.hits[k]) free.push(k);
+    if (!free.length) return;
+    const a = (LEN / RBALL) * 0.5,
+      b = (WID / RBALL) * 0.5,
+      skip = Math.max(1, Math.floor(free.length / 70)),
+      best = { n: -1, z: new THREE.Vector3(), x: new THREE.Vector3() },
+      z = V5,
+      x0 = V6,
+      y0 = V7,
+      x = V8;
+    for (let q = 0; q < free.length; q += skip) {
+      z.fromArray(d, free[q] * 3);
+      x0.set(Math.abs(z.y) < 0.9 ? 0 : 1, Math.abs(z.y) < 0.9 ? 1 : 0, 0).cross(z).normalize();
+      y0.crossVectors(z, x0);
+      for (let o = 0; o < 8; o++) {
+        const c = Math.cos((o * Math.PI) / 8),
+          s = Math.sin((o * Math.PI) / 8);
+        x.copy(x0).multiplyScalar(c).addScaledVector(y0, s);
+        let n = 0;
+        for (const k of free) {
+          const j = k * 3,
+            dz = d[j] * z.x + d[j + 1] * z.y + d[j + 2] * z.z;
+          if (dz < 0.5) continue;
+          const dx = d[j] * x.x + d[j + 1] * x.y + d[j + 2] * x.z,
+            dy2 = 1 - dz * dz - dx * dx;
+          if (dy2 < b * b && Math.abs(Math.atan2(dx, dz)) < a) n++;
+        }
+        if (n > best.n) {
+          best.n = n;
+          best.z.copy(z);
+          best.x.copy(x);
+        }
+      }
+    }
+    // местные оси просвета → взгляд камеры и её «вправо»
+    const cam = this.ctx.camera,
+      to = V5.setFromMatrixPosition(cam.matrixWorld).sub(this.root.position).normalize(),
+      right = V6.setFromMatrixColumn(cam.matrixWorld, 0);
+    right.addScaledVector(to, -right.dot(to)).normalize();
+    const world = new THREE.Quaternion().setFromRotationMatrix(M1.makeBasis(right, V7.crossVectors(to, right), to)),
+      goal = (sign: number) => {
+        const lx = best.x.clone().multiplyScalar(sign),
+          l = new THREE.Quaternion().setFromRotationMatrix(M1.makeBasis(lx, new THREE.Vector3().crossVectors(best.z, lx), best.z));
+        return world.clone().multiply(l.invert());
+      },
+      g1 = goal(1),
+      g2 = goal(-1),
+      from = this.spin.quaternion.clone(),
+      end = from.angleTo(g1) <= from.angleTo(g2) ? g1 : g2;
+    this.vel.set(0, 0);
+    this.lastAt = -9;
+    this.goal = end;
+    void this.clock.run(0.45, k => {
+      if (this.goal === end) this.spin.quaternion.copy(from).slerp(end, easeInOut(k));
+      if (k >= 1 && this.goal === end) this.goal = null;
+    });
+  }
+  private goal: THREE.Quaternion | null = null;
+  private get sealed() {
+    return this.covered / N >= SEAL;
+  }
   reset() {
+    this.goal = null;
     this.n = this.total = this.covered = 0;
     this.hits.fill(0);
     this.strips.count = 0;
@@ -182,6 +251,12 @@ export class Ball {
     this.root.scale.setScalar(1);
   }
   turn(dx: number, dy: number) {
+    // медленное самовращение от игры не сбивает доворот к просвету
+    if (Math.abs(dx) + Math.abs(dy) < 0.004) {
+      if (!this.goal) this.rotate(dx, dy);
+      return;
+    }
+    this.goal = null;
     this.rotate(dx, dy);
     this.vel.set(dx, dy);
   }
@@ -206,6 +281,11 @@ export class Ball {
     return o;
   }
   strip(ray: THREE.Raycaster) {
+    // полосу кладут, не дожидаясь конца поворота: доворачиваем сразу
+    if (this.goal) {
+      this.spin.quaternion.copy(this.goal);
+      this.goal = null;
+    }
     const p = this.hit(ray, V3);
     if (!p || this.dress) return 0;
     const now = this.clock.t,
@@ -252,14 +332,14 @@ export class Ball {
     this.flat.setXY(i, 0.12, this.seeds[i]);
     this.flat.needsUpdate = true;
     // покрытие: точки сферы под полосой (с небольшим напуском)
-    const a = (LEN / RBALL) * 0.53,
-      b = (WID / RBALL) * 0.57,
+    const a = (LEN / RBALL) * 0.5,
+      b = (WID / RBALL) * 0.5,
       d = this.dirs;
     let add = 0;
     for (let k = 0; k < N; k++) {
       const j = k * 3,
         dz = d[j] * z.x + d[j + 1] * z.y + d[j + 2] * z.z;
-      if (dz < 0.7) continue;
+      if (dz < 0.5) continue;
       const dx = d[j] * x.x + d[j + 1] * x.y + d[j + 2] * x.z,
         dy = d[j] * y.x + d[j + 1] * y.y + d[j + 2] * y.z;
       if (Math.abs(Math.atan2(dx, dz)) < a && Math.abs(dy) < b) {
@@ -269,6 +349,11 @@ export class Ball {
         }
         if (this.hits[k] < 250) this.hits[k]++;
       }
+    }
+    if (this.sealed && !this.wrap.visible) {
+      // оставшиеся щели затянуты нижним слоем той же бумаги
+      this.wrap.visible = true;
+      this.core.visible = false;
     }
     return add / N;
   }
@@ -287,7 +372,6 @@ export class Ball {
       gain += n - f;
     }
     if (gain) this.flat.needsUpdate = true;
-    this.lastAt = -9;
     return gain / Math.max(20, this.strips.count);
   }
   state() {
@@ -305,7 +389,7 @@ export class Ball {
       dev = Math.sqrt(Math.max(0, s2 / this.covered - m * m)) / m;
     for (let i = 0; i < this.strips.count; i++) fl += this.flat.getX(i);
     fl /= Math.max(1, this.strips.count);
-    return { cover: this.covered / N, even: clamp(0.55 * (1 - Math.max(0, dev - 0.22) * 1.25) + 0.45 * fl, 0, 1) };
+    return { cover: this.sealed ? 1 : this.covered / N, even: clamp(0.55 * (1 - Math.max(0, dev - 0.22) * 1.25) + 0.45 * fl, 0, 1) };
   }
   finish(shell: Shell) {
     this.dress?.root.removeFromParent();

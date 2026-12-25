@@ -60,7 +60,7 @@ export function wrapTexture() {
   if (wrapTex) return wrapTex;
   const R = rng(31);
   wrapTex = sign(1024, 512, c => {
-    c.fillStyle = '#b99a6c';
+    c.fillStyle = '#d9c497';
     c.fillRect(0, 0, 1024, 512);
     for (let i = 0; i < 260; i++) {
       const x = R() * 1024,
@@ -72,10 +72,10 @@ export function wrapTexture() {
         c.save();
         c.translate(x + ox, y);
         c.rotate(((i % 3) - 1) * 0.95 + (R() - 0.5) * 0);
-        c.shadowColor = 'rgba(60,38,16,.55)';
+        c.shadowColor = 'rgba(80,54,26,.5)';
         c.shadowBlur = 5;
         c.shadowOffsetY = 2;
-        c.fillStyle = `hsl(${32 + t * 7} ${34 + t * 10}% ${55 + t * 11}%)`;
+        c.fillStyle = `hsl(${36 + t * 6} ${42 + t * 12}% ${69 + t * 11}%)`;
         c.fillRect(-l / 2, -h / 2, l, h);
         c.restore();
       }
@@ -203,8 +203,8 @@ export function dress(ctx: Ctx, shell: Pick<Shell, 'name' | 'ribbon' | 'tail'>, 
   tag.add(mesh(tg, tm));
   const sg = new THREE.CylinderGeometry(0.0013, 0.0013, 0.022, 5).translate(0, -0.007, 0);
   tag.add(mesh(sg, ctx.mats.get('rope'), false));
-  tag.position.set(0, R * 0.62, R * 0.86);
-  tag.rotation.x = -0.32;
+  tag.position.set(0.012, R * 0.02, R * 1.045);
+  tag.rotation.x = 0.1;
   root.add(tag);
   made.push(tex, tm, tg, sg);
   return { root, band, cord, tail, tag, dispose: () => made.forEach(m => m.dispose()) };

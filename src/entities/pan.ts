@@ -85,7 +85,7 @@ export class Pan implements PanApi {
     this.puffs = new Puffs(ctx, 260);
     area.add(this.puffs.points);
     this.sec = new Section(ctx, clock);
-    this.sec.group.position.set(P.x - 0.02, 0.6, P.z - 0.1);
+    this.sec.group.position.set(P.x - 0.12, 0.52, P.z + 0.02);
     area.add(this.sec.group);
     this.scoop = this.makeScoop();
     this.scoop.visible = false;

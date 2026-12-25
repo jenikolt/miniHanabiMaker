@@ -35,7 +35,8 @@ export class Powders {
         36,
       ),
       heapGeo = this.heap(),
-      tags: THREE.BufferGeometry[] = [];
+      tags: THREE.BufferGeometry[] = [],
+      sticks: THREE.BufferGeometry[] = [];
     const board = this.board();
     root.add(mesh(board, ctx.mats.get('cedar')));
     COLOR_IDS.forEach((c, i) => {
@@ -61,13 +62,14 @@ export class Powders {
       this.heaps.set(c, { node, y: node.position.y });
       this.at.set(c, v3([x, y + 0.06, z]));
       root.add(g);
-      // табличка стоит на внутреннем краю подставки, лицом к игроку
-      const [tx, ty, tz] = arc(a, a * a < 1 ? 1.235 : 1.2),
-        q = new THREE.PlaneGeometry(0.052, 0.052),
-        uv = q.attributes.uv;
+      // табличка воткнута в горку, лицом к игроку
+      const q = new THREE.PlaneGeometry(0.047, 0.047),
+        uv = q.attributes.uv,
+        yaw = Math.atan2(-2.55 - x, 0.75 - z) * 0.8;
       for (let k = 0; k < 4; k++) uv.setXY(k, ((i % 5) + uv.getX(k)) / 5, (uv.getY(k) + (i < 5 ? 1 : 0)) / 2);
-      q.rotateX(-0.95).rotateY(Math.atan2(-2.55 - tx, 0.75 - tz) * 0.55);
-      q.translate(tx, ty + 0.024, tz);
+      const place = (g: THREE.BufferGeometry) => g.rotateX(-0.62).rotateY(yaw).translate(x - Math.sin(yaw) * 0.03, y + 0.092, z - Math.cos(yaw) * 0.034);
+      place(q);
+      sticks.push(place(new THREE.BoxGeometry(0.0055, 0.075, 0.002).translate(0, -0.03, -0.0022)));
       tags.push(q);
     });
     const tex = sign(640, 256, c => {
@@ -100,7 +102,7 @@ export class Powders {
     tm.side = THREE.DoubleSide;
     const t = mesh(mergeGeometries(tags)!, tm, false);
     t.userData.dynamic = true;
-    root.add(t);
+    root.add(t, mesh(merge(sticks), ctx.mats.get('bamboo'), false));
   }
   private heap() {
     const g = new THREE.CircleGeometry(0.069, 30).rotateX(-Math.PI / 2),

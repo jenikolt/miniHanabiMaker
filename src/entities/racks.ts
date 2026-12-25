@@ -95,7 +95,7 @@ export class Shelf {
   private geo = new THREE.SphereGeometry(RBALL * 1.006, 40, 26);
   constructor(private ctx: Ctx) {}
   put(i: number, s: Shell | null) {
-    if (i < 0 || i >= PLACES) return;
+    i = Math.min(PLACES - 1, Math.max(0, i));
     const id = s ? [s.id, s.name, s.ribbon, s.tail].join('|') : '',
       was = this.at[i];
     if ((was?.id ?? '') === id) return;
@@ -120,6 +120,8 @@ export class Shelf {
     this.ctx.shadowsDirty();
   }
   set(shells: Shell[]) {
-    for (let i = 0; i < PLACES; i++) this.put(i, shells[i] ?? null);
+    // на полке семь мест: видны последние шары
+    const l = shells.slice(-PLACES);
+    for (let i = 0; i < PLACES; i++) this.put(i, l[i] ?? null);
   }
 }
