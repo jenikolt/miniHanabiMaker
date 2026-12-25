@@ -27,7 +27,9 @@ export function pasteStep(g: Game): Step {
       next = btn('Дальше: фитиль и хвост', fuse);
     m = meter();
     next.disabled = true;
-    box.append(note, m.el, next);
+    const acts = el('div', 'acts');
+    acts.append(btn('Повернуть к просвету', () => ball().next?.(), 'btn ghost'), next);
+    box.append(note, m.el, acts);
     ref = { note, next };
     ui.where('Оклейка', g.help('paste'));
     ui.dock(box);
@@ -54,7 +56,7 @@ export function pasteStep(g: Game): Step {
         ray.setFromCamera(new THREE.Vector2(0, 0), ctx.camera);
         ray.ray.direction.copy(sphere.center).sub(ray.ray.origin).normalize();
         ball().strip(ray);
-        ball().turn(0.55, 0.17);
+        ball().next?.();
         status();
         return true;
       },

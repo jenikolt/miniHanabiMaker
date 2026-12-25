@@ -64,7 +64,7 @@ export function createUI(ctx: Ctx): UIRoot {
     },
     toast(text, ms = 3400) {
       const d = el('div', '', text);
-      $('toasts').append(d);
+      $('toasts').replaceChildren(d);
       setTimeout(() => d.remove(), ms);
     },
     say(text, ms = 1500 + text.length * 58) {

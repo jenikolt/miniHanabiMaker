@@ -142,13 +142,13 @@ try {
     await click('Накрыть', '#dock');
     must(await run(9, 'g.step.id==="paste"&&document.querySelector(".paste")'), 'шар накрыт и на столе оклейки');
     await run(2.5);
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 40; i++) {
       await p.keyboard.press('Space');
       if (i === 20) {
         await run(0.3);
         await shot('9-paste');
       }
-      if (i % 6 === 0) await run(0.2);
+      await run(0.6);
       if (await p.evaluate(() => __hanabi.ctx.entities.ball.state().cover > 0.93)) break;
     }
     const st = await p.evaluate(() => __hanabi.ctx.entities.ball.state());
