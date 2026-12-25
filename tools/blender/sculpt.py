@@ -105,7 +105,8 @@ def wave(V, f, seed=0.0):
 def blob(c, r, rough=.0, f=60, seed=1.0):
     """Пятно окраса: > 0 внутри эллипсоида с неровной границей."""
     c, r = np.array(c, float), np.array(r if np.ndim(r) else (r,) * 3, float)
-    return lambda V: 1 - np.sqrt((((V - c) / r) ** 2).sum(1)) + rough * (wave(V, f, seed) + .6 * wave(V, f * 2.7, seed + 3))
+    return lambda V: 1 - np.sqrt((((V - c) / r) ** 2).sum(1)) + rough * (wave(V, f, seed) + .55 * wave(V, f * 2.7, seed + 3)
+        + .4 * wave(V * (1, .4, 1), f * 7, seed + 5))
 
 def fur(part, out, n, size, flow, seed=1, where=None):
     """Прядки шерсти: плоские язычки с нормалью поверхности — видны на силуэте и на границах окраса."""

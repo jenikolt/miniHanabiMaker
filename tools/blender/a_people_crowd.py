@@ -179,7 +179,7 @@ def master(p):
     c.chain([(.262, 1.05, .055), (.235, .95, .13)], [.036, .028], .01, 1)
     hand(c, q, d, (1, 0, 0), -1)
     N = collar(c, (0, 1.41, -.008), r=.066, back=.004, t=.014, w=.046)
-    front = [(.045, 1.37, .1), (.03, 1.2, .118), (.03, 1.0, .13), (.04, .66, .17)]
+    front = [(.05, 1.36, .068), (.034, 1.2, .1), (.032, 1.0, .118), (.04, .66, .17)]
     for s in (-1, 1): c.chain([(s * x, y, z) for x, y, z in front], .017, .008, 2)
     pleats(c, .985, .007, 9, 1, .03, .22, 1)
     c.push(folds(.0045, 18, 7)).push(lambda X, Y, Z: .006 * np.sin(X * 36 + 1) * np.clip((.93 - Y) / .2, 0, 1))
@@ -191,7 +191,7 @@ def master(p):
     paint = [(strip(1), 'clothRed'), (strip(-1), 'clothRed'), (by_line(N, .022), 'clothRed'), (band(.69, .735), 'clothWhite'),
         (band(.942, .998, .205), 'clothWhite')]
     paint += [(disk(.08), 'clothWhite'), (disk(.058), 'clothIndigo'),
-        ([lambda V: .028 - np.abs(V[:, 0]) - np.abs(V[:, 1] - 1.2), lambda V: -V[:, 2]], 'clothWhite'), (bare, 'skin')]
+        (disk(.026), 'clothWhite'), (bare, 'skin')]
     c.build(b, 'clothIndigo', 1250, paint, dense=(lambda V: np.where(V[:, 2] < 0, .1 - np.hypot(V[:, 0], V[:, 1] - 1.2), -1), 2))
     with b.at(.05, .97, .17, rz=12):
         b.box('clothWhite', .06, .04, .025, 0, -.02, 0, r=.01)
@@ -200,12 +200,13 @@ def master(p):
     a = b.node('armR', -.19, 1.335, -.015)
     c = Clay((-.42, .92, -.16), (-.06, 1.46, .5), .0085)
     c.ell((-.185, 1.33, -.015), (.064, .066, .066))
-    q, d = sleeve(c, (-.19, 1.335, -.015), (-.27, 1.13, .08), (-.24, 1.09, .3), (.066, .074, .078), .06, .07)
-    c.chain([(-.262, 1.11, .16), (-.24, 1.09, .3)], [.038, .029], .01, 1)
+    sleeve(c, (-.19, 1.335, -.015), (-.27, 1.13, .06), (-.256, 1.108, .2), (.066, .072, .072), .05, .062)
+    q, d = np.array((-.236, 1.088, .335)), unit(np.array((.02, -.02, .13)))
+    c.chain([(-.258, 1.112, .13), (-.24, 1.092, .31)], [.041, .029], .004, 1)
     hand(c, q, d, (1, 0, 0), 1)
     c.push(folds(.0045, 20, 3))
-    c.build(a, 'clothIndigo', 650, [([lambda V: V[:, 2] - .215, lambda V: .243 - V[:, 2]], 'clothWhite'),
-        (lambda V: V[:, 2] - .255, 'skin')])
+    c.build(a, 'clothIndigo', 650, [([lambda V: V[:, 2] - .165, lambda V: .19 - V[:, 2]], 'clothWhite'),
+        (lambda V: V[:, 2] - .212, 'skin')])
     a.node('hand', *(q + d * .02))
     h = b.node('head', 0, 1.45, .0)
     with h.at(0, 1.568, .024):
