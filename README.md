@@ -39,6 +39,7 @@ node qa/play.mjs --part=views                       # залп с семи ме�
 pnpm run build && pnpm run serve                    # dist/site и dist/miniHanabiMaker.html
 node qa/profile.mjs                                 # нагрузка готовой сборки; --touch --cpu=4
 node qa/offline.mjs                                 # работа без сети и автономный файл
+node qa/live.mjs                                    # опубликованная страница: вход с телефона, ошибки
 pnpm run deploy                                     # публикация в ветку gh-pages
 ```
 
