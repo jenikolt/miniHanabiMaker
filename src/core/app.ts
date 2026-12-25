@@ -10,7 +10,7 @@ import { Assets } from './assets';
 import { bake } from './bake';
 import { bindInput } from './input';
 import { createUI, type UIRoot } from '../ui';
-import { createArt } from '../art';
+import { brushReady, createArt } from '../art';
 import { createPost } from '../art/post';
 import { createWorld } from '../world';
 import { createWorkshop } from '../decor/workshop';
@@ -137,7 +137,11 @@ export async function boot(canvas: HTMLCanvasElement) {
     } catch (e) {
       console.error('Модуль', name, 'не собрался:', e);
     }
-    if (name === 'art') assets.bind(ctx.mats);
+    if (name === 'art') {
+      assets.bind(ctx.mats);
+      // надписи рисуются кистью сразу, поэтому шрифт нужен до остальных модулей; без сети ждём не дольше 4 с
+      await Promise.race([brushReady, new Promise(r => setTimeout(r, 4000))]);
+    }
     ui.loading(0.7 + 0.035 * parts.length);
     await new Promise(r => setTimeout(r));
   }
