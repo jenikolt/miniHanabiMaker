@@ -26,7 +26,7 @@ vec3 stars( vec3 d, float n, float cut, float tw ) {
 }
 void main() {
   vec3 d = normalize( vD ), c = artSky( d ); float up = d.y;
-  float sd = dot( d, aSUN ), day = 1.0 - smoothstep( 0.45, 0.72, aNIGHT );
+  float sd = dot( d, aSUN ), day = 1.0 - smoothstep( 0.1, 0.6, aNIGHT );
   /* солнце и его ореол */
   float sun = aSUNUP * step( 0.0, up + 0.02 );
   c += aSIDE * ( pow( max( sd, 0.0 ), 90.0 ) * 1.6 + pow( max( sd, 0.0 ), 9.0 ) * 0.30 ) * sun;
@@ -39,14 +39,14 @@ void main() {
     vec3 e1 = normalize( cross( mn, vec3( 0.0, 1.0, 0.0 ) ) ); vec2 mu = vec2( atan( dot( d, e1 ), dot( d, cross( mn, e1 ) ) ), b );
     float n1 = texture2D( tNoise, mu * 0.32 ).r, n2 = texture2D( tNoise, mu * 1.1 + 0.3 ).g;
     float band = exp( -b * b * 20.0 ), rift = smoothstep( 0.42, 0.62, n1 * 0.6 + n2 * 0.4 + exp( -b * b * 240.0 ) * 0.14 );
-    c += vec3( 0.55, 0.62, 0.85 ) * band * ( 0.25 + 0.9 * n1 * n1 ) * ( 1.0 - 0.75 * rift ) * 0.030 * ext;
+    c += vec3( 0.55, 0.62, 0.85 ) * band * ( 0.25 + 0.9 * n1 * n1 ) * ( 1.0 - 0.75 * rift ) * 0.020 * ext;
     c += ( stars( d, 34.0, 0.84, 0.35 ) * 1.6 + stars( d.yzx, 95.0, 0.86 - band * 0.34, 0.25 ) * 0.36 ) * ext;
     /* луна в три четверти */
     float md = acos( clamp( dot( d, MOON / length( MOON ) ), -1.0, 1.0 ) ); vec3 mo = MOON / length( MOON ), mx = normalize( cross( mo, vec3( 0.0, 1.0, 0.0 ) ) );
     vec2 q = vec2( dot( d, mx ), dot( d, cross( mx, mo ) ) ) / 0.0125; float r2 = dot( q, q );
     if ( r2 < 1.3 ) { vec3 nn = vec3( q, sqrt( max( 1.0 - r2, 0.0 ) ) ); float lit = smoothstep( -0.05, 0.35, dot( nn, normalize( vec3( -0.75, 0.25, 0.42 ) ) ) );
       c = mix( c, vec3( 1.0, 0.95, 0.84 ) * ( 0.02 + lit * ( 0.75 + 0.5 * texture2D( tNoise, q * 0.16 + 0.2 ).r ) ) * 1.7, smoothstep( 1.06, 0.94, r2 ) * nt ); }
-    c += vec3( 0.40, 0.50, 0.72 ) * ( exp( -md * 16.0 ) * 0.09 + exp( -md * 3.5 ) * 0.014 ) * nt;
+    c += vec3( 0.40, 0.50, 0.72 ) * ( exp( -md * 18.0 ) * 0.055 + exp( -md * 3.5 ) * 0.010 ) * nt;
   }
   /* облака: два слоя шума на высокой плоскости */
   if ( up > 0.004 ) {
@@ -56,7 +56,7 @@ void main() {
     float thr = mix( 0.52, 0.60, aNIGHT ), a = smoothstep( thr, thr + 0.17, n );
     float edge = smoothstep( thr, thr + 0.05, n ) * smoothstep( thr + 0.22, thr + 0.02, n );
     vec2 to = normalize( aSUN.xz ) * 0.05; float n2 = texture2D( tNoise, ( p + to ) * 0.55 ).r * 0.62 + texture2D( tNoise, ( p + to ) * 1.9 + 0.2 ).g * 0.38, sh = clamp( 0.55 + ( n - n2 ) * 3.2, 0.0, 1.0 );
-    vec3 cl = mix( aZEN * 0.7 + aHOR * 0.35, aHOR * 1.1 + aSIDE * 0.8 + vec3( 0.25 ) * day, sh ) + aSIDE * edge * 0.6;
+    float s1 = pow( 0.5 + 0.5 * sd, 3.0 ); vec3 cl = mix( aZEN * 0.7 + aHOR * 0.35, aHOR * 1.1 + aSIDE * ( 0.35 + 0.65 * s1 ) + vec3( 0.25 ) * day * day, sh ) + aSIDE * edge * 0.6;
     cl = mix( cl, vec3( 0.0085, 0.0095, 0.0145 ), smoothstep( 0.7, 1.0, aNIGHT ) );
     vec3 gl = vec3( 0.0 ); if ( aGPOW > 0.004 ) gl = artHalo( cameraPosition, d, 0.85 );
     cl += gl * ( 0.015 + 0.085 * a * a );

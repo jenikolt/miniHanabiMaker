@@ -61,7 +61,7 @@ void main() {
     for ( int i = 0; i < TAPS; i ++ ) {
       float k = ( float( i ) + j ) / float( TAPS ) * 2.0 - 1.0, w = exp( -k * k * 1.6 );
       vec2 t = u + o + vec2( k * 0.12 * V.y, k * 2.3 ) * sig * uFov; t = clamp( t, 0.002, 0.998 );
-      refl += min( textureLod( tMirror, t, 0.0 ).rgb, 9.0 ) * w; ws += w;
+      refl += min( textureLod( tMirror, t, 1.0 ).rgb, 6.0 ) * w; ws += w;
     }
     refl /= ws;
   } else {
@@ -72,7 +72,7 @@ void main() {
   vec3 c = refl * F;
   /* блики: какой наклон воды нужен, чтобы отразить залп в глаз, и как часто такой встречается */
   for ( int i = 0; i < 4; i ++ ) { float pw = uArt[ 4 + i ].w; if ( pw < 0.004 ) continue;
-    vec3 l = uArt[ i ].xyz - vP; float r = length( l ); l /= r; vec3 h = normalize( l + V ); vec2 need = -h.xz / h.y; vec2 df = need - vec2( s.x, s.y ) * 1.0;
+    vec3 l = uArt[ i ].xyz - vP; float r = length( l ); l /= r; vec3 h = normalize( l + V ); vec2 need = -h.xz / h.y; vec2 df = need - s * 1.7;
     float a = uArt[ i ].w / r * 0.5, sg = sig * sig * 0.8 + a * a * 0.10; float al = dot( df, vh ), ac = dot( df, vec2( -vh.y, vh.x ) );
     float pdf = exp( -( al * al + ac * ac ) / ( 2.0 * sg ) ) / ( 6.283 * sg ); float fr = 0.02 + 0.98 * pow( 1.0 - max( dot( h, V ), 0.0 ), 5.0 );
     vec3 e = uArt[ 4 + i ].rgb * artAtten( r );
@@ -167,8 +167,12 @@ void main() {
       ART[A.FLAG].z = 0; // пока рисуем зеркало, само оно недоступно
       const tex = mirror.tex.value;
       mirror.tex.value = null;
+      // тени обновит основной кадр: здесь видна только часть областей
+      const auto = r.shadowMap.autoUpdate;
+      r.shadowMap.autoUpdate = false;
       r.setRenderTarget(rt);
       r.render(ctx.scene, cam);
+      r.shadowMap.autoUpdate = auto;
       mirror.tex.value = tex;
       ART[A.FLAG].z = flag;
       mesh.visible = true;

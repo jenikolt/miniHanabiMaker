@@ -83,7 +83,7 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
     if ( aIn ) {
       float w = artWindow( aP, N ), c = artCorner( aP, N ), p = artPortal( aP, R, 0.03 + al * 0.9 ), t = clamp( ( aP.z + 3.0 ) / 6.0, 0.0, 1.0 );
       vec3 out0 = aHOR * 0.62 + aZEN * 0.38;
-      E = ( out0 * 1.9 * w + aROOM * ( 0.75 + 0.35 * up ) + out0 * 0.16 ) * c;
+      E = ( out0 * 1.55 * w + aROOM * ( 0.75 + 0.35 * up ) + out0 * 0.16 ) * c;
       /* пол у проёма залит светом и подсвечивает потолок и балки */
       S = mix( ( aROOM * 0.30 + out0 * 0.055 ) * mix( 0.6, 1.25, clamp( R.y * 0.5 + 0.5, 0.0, 1.0 ) ) * c, mix( gnd * 0.7, artSky( R ), smoothstep( -0.05, 0.06, R.y ) ), p );
     } else {
@@ -103,6 +103,7 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
         float pw = uArt[ 4 + i ].w; if ( pw < 0.004 ) continue;
         vec3 l = uArt[ i ].xyz - aP; float d = length( l ); l /= d; float a = clamp( uArt[ i ].w / d, 0.02, 0.9 );
         vec3 e = uArt[ 4 + i ].rgb * artAtten( d );
+        vec3 ed = mix( e, vec3( dot( e, vec3( 0.34 ) ) ), 0.30 );
         float vis = mix( 1.0, sh, smoothstep( 0.6, 0.95, dot( l, g0 ) ) );
         if ( aIn || porch ) { vis = min( vis, artPortal( aP, l, a ) ); }
         #ifdef ART_THIN
@@ -117,14 +118,17 @@ export function patchStandard(noise: THREE.Texture | null, level: number) {
         #ifdef ART_FUZZ
           df = mix( df, clamp( nl * 0.55 + 0.45, 0.0, 1.0 ), 0.5 ); df += ART_FUZZ * pow( 1.0 - NV, 3.0 ) * clamp( 0.6 - 0.9 * dot( V, l ), 0.0, 1.3 );
         #endif
-        reflectedLight.directDiffuse += e * df * vis * 0.62 * BRDF_Lambert( material.diffuseContribution );
+        reflectedLight.directDiffuse += ed * df * vis * 0.42 * BRDF_Lambert( material.diffuseContribution );
         /* мягкий диск: ближайшая к отражённому лучу точка шара огня, пик ослаблен по его угловому размеру */
         vec3 q = dot( l, R ) * R - l; float ql = length( q ); vec3 lp = normalize( l + q * min( 1.0, a / max( ql, 1e-4 ) ) ), h = normalize( V + lp );
         float nh = clamp( dot( N, h ), 0.0, 1.0 ), nlp = clamp( dot( N, lp ), 0.0, 1.0 ), a2 = al * al, an = al / min( 1.0, al + a * 0.5 );
         float D = a2 / ( 3.1416 * pow( nh * nh * ( a2 - 1.0 ) + 1.0, 2.0 ) ) * an * an, k = al * 0.5, G = 0.25 / ( ( NV * ( 1.0 - k ) + k ) * ( nlp * ( 1.0 - k ) + k ) );
         vec3 F = material.specularColorBlended + ( material.specularF90 - material.specularColorBlended ) * pow( 1.0 - clamp( dot( V, h ), 0.0, 1.0 ), 5.0 );
-        reflectedLight.directSpecular += min( e * ( D * G * nlp * vis * ( 1.0 - 0.75 * aPud * aMIRROR ) ), vec3( 60.0 ) ) * F;
+        float sp = D * G * nlp; sp = sp / ( 1.0 + sp * 0.08 ) * 0.7 * vis * ( 1.0 - 0.75 * aPud * aMIRROR );
+        reflectedLight.directSpecular += e * sp * F;
       }
+      /* луна не гаснет во время залпа: тени уже чужие, поэтому слабо и без них */
+      if ( ! aIn ) E += aGSHADOW * vec3( 0.085, 0.115, 0.170 ) * clamp( dot( N, vec3( 0.765, 0.40, -0.505 ) ) * 0.6 + 0.4, 0.0, 1.0 ) * ( porch ? 0.3 : 1.0 );
       E += fill; S += fill * 0.10;
       #ifdef ART_EYE
         totalEmissiveRadiance += diffuseColor.rgb * aGSUM * 1.6 * pow( NV, 2.0 );

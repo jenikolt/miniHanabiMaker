@@ -76,7 +76,7 @@ def bark():
 
 # ── пол, стены, камень ───────────────────────────────────────────────
 def tatami():
-    save('tatami', tint(src('tatami_mat_borderless', s=768), 0xaaa06c, .5, 1.3), 82)
+    save('tatami', tint(src('tatami_mat_borderless', s=768), 0xb3a885, .4, 1.3), 82)
     save('tatami_n', src('tatami_mat_borderless', 'nor_gl', 768), 82)
 
 
@@ -96,7 +96,7 @@ def soil():
 
 def plaster(n=768):
     """Глиняная штукатурка с рубленой соломой; она же земляной пол."""
-    a = tint(src('clay_plaster', s=n), 0xb8a27c, .3, 1.6)
+    a = tint(src('clay_plaster', s=n), 0xb9ad98, .3, 1.6)
     im = Image.new('L', (n, n), 0); d = ImageDraw.Draw(im); q = np.random.default_rng(6)
     for _ in range(900):
         x, y = q.random(2) * n; t = q.random() * np.pi; l = 4 + q.random() ** 2 * 16
@@ -104,7 +104,7 @@ def plaster(n=768):
             for sy in (-n, 0, n):
                 d.line([x + sx, y + sy, x + sx + np.cos(t) * l, y + sy + np.sin(t) * l], fill=int(60 + q.random() * 190))
     s = blur(np.asarray(im) / 255., .5); cloud = u01(field(n, .3, .3, 2.3)); f = u01(field(n, .004, .004))
-    c = mix(a, rgb(0xd9c591), s * .6) * (.86 + .2 * cloud + .08 * f)[..., None]
+    c = mix(a, rgb(0xd8cba8), s * .6) * (.86 + .2 * cloud + .08 * f)[..., None]
     save('plaster', c, 78)
     save('plaster_n', norm(cloud * .004 + f * .0007 + s * .0006 + u01(field(n, .05, .05, 1.6)) * .0022, 2.), 78, 512)
 

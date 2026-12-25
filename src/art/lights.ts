@@ -18,10 +18,10 @@ interface Key {
   expo: number;
 }
 const DAY: Key[] = [
-  { t: 0, zen: [0.17, 0.35, 0.78], hor: [0.66, 0.78, 0.88], side: [0.4, 0.27, 0.13], key: [10.5, 8.4, 5.7], el: 33, az: 34, fog: 0.0011, room: [0.62, 0.5, 0.38], expo: 0.86 },
-  { t: 0.28, zen: [0.17, 0.29, 0.62], hor: [0.95, 0.82, 0.66], side: [0.8, 0.46, 0.2], key: [9, 6.6, 3.9], el: 20, az: 46, fog: 0.0013, room: [0.52, 0.4, 0.28], expo: 1.0 },
-  { t: 0.5, zen: [0.105, 0.135, 0.33], hor: [0.62, 0.34, 0.27], side: [1.25, 0.42, 0.13], key: [4.6, 1.75, 0.6], el: 5.5, az: 60, fog: 0.0014, room: [0.24, 0.15, 0.12], expo: 1.45 },
-  { t: 0.64, zen: [0.035, 0.05, 0.15], hor: [0.2, 0.13, 0.19], side: [0.55, 0.15, 0.09], key: [0, 0, 0], el: -1, az: 66, fog: 0.0013, room: [0.09, 0.06, 0.06], expo: 1.7 },
+  { t: 0, zen: [0.17, 0.35, 0.78], hor: [0.66, 0.78, 0.88], side: [0.4, 0.27, 0.13], key: [15, 11.6, 7.4], el: 27, az: 30, fog: 0.0006, room: [0.72, 0.62, 0.5], expo: 1.0 },
+  { t: 0.28, zen: [0.17, 0.29, 0.62], hor: [0.95, 0.82, 0.66], side: [0.8, 0.46, 0.2], key: [12.5, 8.6, 4.6], el: 20, az: 46, fog: 0.0008, room: [0.52, 0.4, 0.28], expo: 1.0 },
+  { t: 0.5, zen: [0.06, 0.085, 0.235], hor: [0.36, 0.2, 0.2], side: [1.15, 0.37, 0.09], key: [7, 2.9, 1.0], el: 5.5, az: 60, fog: 0.0008, room: [0.24, 0.16, 0.13], expo: 1.35 },
+  { t: 0.64, zen: [0.035, 0.05, 0.15], hor: [0.2, 0.13, 0.19], side: [0.55, 0.15, 0.09], key: [0, 0, 0], el: -1, az: 66, fog: 0.0009, room: [0.09, 0.06, 0.06], expo: 1.7 },
   { t: 0.8, zen: [0.006, 0.01, 0.034], hor: [0.034, 0.038, 0.072], side: [0.05, 0.02, 0.03], key: [0, 0, 0], el: -6, az: 68, fog: 0.001, room: [0.022, 0.02, 0.026], expo: 2 },
   { t: 1, zen: [0.0021, 0.0034, 0.0098], hor: [0.0105, 0.0135, 0.0255], side: [0, 0, 0], key: [0, 0, 0], el: -10, az: 70, fog: 0.0009, room: [0.0075, 0.0085, 0.013], expo: 2.1 },
 ];
@@ -63,7 +63,7 @@ export function createLights(ctx: Ctx): LightRig {
   sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
   // лампа мастерской (decay 2.1 — метка «не светит сквозь стены») и три кочующие: фонари ближайшего плана
-  const lamp = new THREE.PointLight(0xffa85c, 0, 9, 2.1),
+  const lamp = new THREE.PointLight(0xffb878, 0, 9, 2.1),
     roam = Array.from({ length: q.level ? 3 : 2 }, () => new THREE.PointLight(0xff9448, 0, 16, 2));
   lamp.position.set(...(ANCHORS.lamp as unknown as V3));
   lamp.position.y -= 0.12;
@@ -200,10 +200,10 @@ export function createLights(ctx: Ctx): LightRig {
       ART[A.FLAG].y = env.wind;
       ART[A.FOG].x = a.fog + (b.fog - a.fog) * k;
       const la = env.lanterns * THREE.MathUtils.smoothstep(n, 0.2, 0.6) * 0.75 + env.lanterns * 0.25;
-      ART[A.LANT].set(1.5 * la, 0.68 * la, 0.25 * la, la);
+      ART[A.LANT].set(2.1 * la, 1.02 * la, 0.42 * la, la);
       const lm = env.lamp;
-      ART[A.ROOM].set(room.x + 0.34 * lm, room.y + 0.19 * lm, room.z + 0.085 * lm, lm);
-      lamp.intensity = lm * 7.5;
+      ART[A.ROOM].set(room.x + 0.19 * lm, room.y + 0.115 * lm, room.z + 0.058 * lm, lm);
+      lamp.intensity = lm * 4.2;
       if (placed !== pose || (sites && t - placedAt > 6)) {
         if (placed !== pose || !sites) placedAt = t;
         place(pose);
@@ -216,8 +216,8 @@ export function createLights(ctx: Ctx): LightRig {
       sun.position.copy(sun.target.position).addScaledVector(dir, half * 3);
       sun.target.updateMatrixWorld();
       sun.updateMatrixWorld();
-      const moved = last.distanceToSquared(dir) > 1e-5,
-        alive = g0 && frame % (level > 1 ? 3 : 5) === 0;
+      const moved = last.distanceToSquared(dir) > (g0 ? 4e-5 : 1e-5),
+        alive = g0 && frame % (level > 1 ? 9 : 15) === 0;
       if (box !== id) {
         cam.left = cam.bottom = -half;
         cam.right = cam.top = half;
