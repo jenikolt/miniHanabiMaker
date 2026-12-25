@@ -701,6 +701,7 @@ body:not(.ready) #starts {
   line-height: 1.25;
 }
 .tray small {
+  white-space: nowrap;
   margin-left: auto;
   color: var(--dim);
 }
@@ -1013,4 +1014,11 @@ input[type='text'] {
     max-width: calc(100vw - var(--dockx, 0px) - 24px);
     font-size: 15px;
   }
+}
+
+/* проверки: без переходов */
+.qa *,
+.qa *::before {
+  transition: none !important;
+  animation: none !important;
 }

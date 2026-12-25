@@ -88,6 +88,7 @@ export async function boot(canvas: HTMLCanvasElement) {
   const params = new URLSearchParams(location.search),
     qa = params.has('qa'),
     quality = pickQuality();
+  document.body.classList.toggle('qa', qa);
   const env: Env = { night: 0, nightTo: 0, wind: 0.35, lamp: 0, lanterns: 0, wet: 0.7 };
   const stage = new Stage(canvas, quality, qa),
     assets = new Assets();
