@@ -69,7 +69,7 @@ function hill(x: number, z: number) {
 function town(x: number, z: number) {
   let y = z > 14 ? mix(-0.5, 6, clamp((z - 14) / 96)) : mix(Y.street, -0.5, smooth(-8.3, 14, z));
   // верхний квартал поднимается амфитеатром к вышке: его крыши — передний план позы roofs
-  y += 8.6 * smooth(24, 62, z) * smooth(-54, -34, x) * smooth(46, 12, x);
+  y += 11.5 * smooth(20, 62, z) * smooth(-54, -34, x) * smooth(46, 12, x);
   if (z > 122) y += smooth(122, 300, z) * (38 + 20 * noise(x * 0.008 + 3, z * 0.006)) + smooth(130, 180, z) * 5 * noise(x * 0.03, z * 0.03);
   // терраса храма: крутой край держит каменная стенка
   const t = Math.hypot(x - TEMPLE.x, z - TEMPLE.z);

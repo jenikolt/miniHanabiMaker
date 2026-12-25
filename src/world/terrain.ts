@@ -41,7 +41,9 @@ function sheet(
         l = Math.hypot(sx, 1, sz),
         n = b.pos.length / 3;
       b.pos.push(x, y, z);
-      b.nor.push(-sx / l, 1 / l, -sz / l);
+      // дальний лесистый склон смотрит на зрителя: без скользящего блика от солнца за горой
+      if (z < shoreZ(x) - 28) b.nor.push(0, 0.2, 0.98);
+      else b.nor.push(-sx / l, 1 / l, -sz / l);
       b.uv.push(x, z < -14 && z > -30 ? z * 1.4 : z);
       b.col.push(...color(x, z, y));
       b.at.set(key, n);
@@ -87,14 +89,15 @@ function sheet(
 export function createTerrain(ctx: Ctx) {
   const grass = tinted(ctx, 'grass'),
     soil = tinted(ctx, 'ground'),
+    wild = tinted(ctx, 'plasterWall'), // под лесом: матовый, без светлой каймы травы
     paving = ctx.mats.get('pavingStone'),
     gravel = ctx.mats.get('gravel'),
     wall = ctx.mats.get('stoneWall');
   const xs = lines(-700, [
       [-240, 92],
       [-112, 10],
-      [-74, 6],
-      [-36, 3.2],
+      [-74, 7],
+      [-36, 3.5],
       [-9, 4.5],
       [YARD.x0 - 0.9, 1],
       [YARD.x0, 0.45],
@@ -102,8 +105,9 @@ export function createTerrain(ctx: Ctx) {
       [ROOM.x1 - 0.1, 0.93],
       [YARD.x1, 1],
       [YARD.x1 + 0.9, 0.45],
-      [46, 4.5],
-      [108, 3.1],
+      [60, 5],
+      [98, 3.2],
+      [108, 5],
       [116, 2.7],
       [134, 1.6],
       [180, 8],
@@ -122,9 +126,9 @@ export function createTerrain(ctx: Ctx) {
         [ROOM.z1 - 0.1, 2],
         [YARD.z1, 1.5],
         [10, 1.4],
-        [32, 3.2],
-        [74, 3],
-        [124, 6],
+        [32, 3.7],
+        [62, 3.4],
+        [124, 9],
         [200, 19],
         [420, 55],
       ]),
@@ -137,7 +141,8 @@ export function createTerrain(ctx: Ctx) {
       if (z < (yard ? YARD.z0 : -8.4)) return x > -150 && x < BRIDGE.x + 6 ? paving : gravel;
       if (yard && z < 7) return soil;
       if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r) return gravel;
-      if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r + 9 || forest(x, z)) return grass;
+      if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r + 9) return grass;
+      if (forest(x, z)) return wild;
       if (Math.abs(x - BRIDGE.x) < 5 && z < 12) return paving;
       const [a, b] = slope(x, z, 2);
       return Math.hypot(a, b) > 0.14 || Math.hypot(x - HILL.x, z - HILL.z) < 26 || x > 62 ? grass : soil;
@@ -149,7 +154,7 @@ export function createTerrain(ctx: Ctx) {
     pick,
     (x, z) => {
       const n = 0.92 + 0.12 * noise(x * 0.13, z * 0.13) + 0.06 * noise(x * 0.7, z * 0.7);
-      return forest(x, z) ? [0.24 * n, 0.3 * n, 0.22 * n] : [n, n, n * 0.97];
+      return forest(x, z) ? [0.14 * n, 0.19 * n, 0.13 * n] : [n, n, n * 0.97];
     },
     true,
   );
@@ -168,10 +173,10 @@ export function createTerrain(ctx: Ctx) {
       [-282, 10],
       [-232, 3.6],
     ]),
-    (x, z) => (z > shoreZ(x) + 6 ? null : grass),
+    (x, z) => (z > shoreZ(x) + 6 ? null : z < shoreZ(x) - 30 ? wild : grass),
     (x, z) => {
       const n = 0.9 + 0.2 * noise(x * 0.05, z * 0.05);
-      return z < shoreZ(x) - 38 ? [0.16 * n, 0.21 * n, 0.16 * n] : [0.7 * n, 0.76 * n, 0.66 * n];
+      return z < shoreZ(x) - 38 ? [0.1 * n, 0.14 * n, 0.1 * n] : [0.7 * n, 0.76 * n, 0.66 * n];
     },
     false,
   );

@@ -195,7 +195,7 @@ function greens(ctx: Ctx) {
     pines: typeof round = [],
     cedars: typeof round = [],
     low: [number, number, number][] = [];
-  for (let i = 0; i < 900 && round.length < 80; i++) {
+  for (let i = 0; i < 900 && round.length < 64; i++) {
     const x = -168 + r() * 226,
       z = 1 + r() * 108;
     if (x > -13 && x < 14 && z < 13) continue;

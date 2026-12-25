@@ -18,11 +18,11 @@ export function createFar(ctx: Ctx) {
 
 /** Три гряды дугой вокруг мира: рельеф с гребнями и оврагами, дымку и ночной цвет даёт общий материал. */
 function mountains(ctx: Ctx, g: THREE.Group) {
-  const mat = tinted(ctx, 'moss');
+  const mat = tinted(ctx, 'plasterWall');
   [
-    { r: 600, h: 88, amp: 46, f: 0.0075, seed: 3, deep: 190, c: [0.42, 0.56, 0.44] },
-    { r: 1000, h: 165, amp: 105, f: 0.0043, seed: 17, deep: 300, c: [0.4, 0.55, 0.52] },
-    { r: 1700, h: 300, amp: 215, f: 0.0025, seed: 41, deep: 480, c: [0.42, 0.55, 0.62] },
+    { r: 600, h: 88, amp: 46, f: 0.0075, seed: 3, deep: 190, c: [0.17, 0.25, 0.18] },
+    { r: 1000, h: 165, amp: 105, f: 0.0043, seed: 17, deep: 300, c: [0.17, 0.25, 0.23] },
+    { r: 1700, h: 300, amp: 215, f: 0.0025, seed: 41, deep: 480, c: [0.2, 0.27, 0.3] },
   ].forEach((l, n) => {
     const seg = 170,
       rows = 5,
@@ -69,6 +69,17 @@ function mountains(ctx: Ctx, g: THREE.Group) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
+    // нормали отклонены к зрителю: иначе солнце из-за гор даёт на пологих гранях белый блик
+    const N = geo.attributes.normal,
+      q = new THREE.Vector3();
+    for (let i = 0; i < N.count; i++) {
+      const a = -Math.PI + (Math.PI * 2 * Math.floor(i / (rows + 1))) / seg;
+      q.fromBufferAttribute(N, i)
+        .multiplyScalar(0.55)
+        .add(new THREE.Vector3(-Math.sin(a) * 0.75, 0.05, Math.cos(a) * 0.75))
+        .normalize();
+      N.setXYZ(i, q.x, q.y, q.z);
+    }
     const m = new THREE.Mesh(geo, mat);
     m.name = 'горы' + n;
     g.add(m);
@@ -134,6 +145,7 @@ function village(ctx: Ctx, g: THREE.Group) {
   canopy(ctx, g, {
     ...{ x0: -420, x1: 430, line: shoreZ, face: 1, seed: 404 },
     rows: [
+      [7.5, 4.2, 5, 0.05, 0.05],
       [33, 8.5, 5, 0.25],
       [50, 11, 6, 0.45],
       [70, 13, 6.5, 0.6],
@@ -143,18 +155,12 @@ function village(ctx: Ctx, g: THREE.Group) {
     ],
   });
 
-  const trees: [number, number, number, number][] = [],
-    cedars: typeof trees = [];
-  for (let i = 0; i < 40; i++) {
-    const x = -330 + i * 16.5 + 11 * noise(i * 1.7, 3);
-    if (Math.abs(x - BRIDGE.x) > 9 && Math.abs(x - SHRINE) > 8) trees.push([x, shoreZ(x) - 8.5 - r() * 3, 0.55 + r() * 0.5, r() * 6]);
-  }
+  const cedars: [number, number, number, number][] = [];
   // роща криптомерий вокруг святилища у дальней воды
   for (let i = 0; i < 26; i++) {
     const x = SHRINE + (r() - 0.5) * 34;
     cedars.push([x, shoreZ(x) - 19 - r() * 20, 1.3 + r() * 0.8, r() * 6]);
   }
-  treeSet(ctx, g, 'round', trees, 83, { det: 0 });
   treeSet(ctx, g, 'cedar', cedars, 84, { det: 0 });
   const t = new Kit(ctx, g, 86),
     tz = shoreZ(SHRINE) - 9;

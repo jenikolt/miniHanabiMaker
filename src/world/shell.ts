@@ -239,7 +239,7 @@ function drain(k: Kit) {
   k.lathe('stoneWall', bowl, 18);
   k.at(0, 0, 0);
   const pebbles: P3[] = [];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 14; i++) {
     const a = k.rnd() * 6.28,
       q = 0.33 + k.rnd() * 0.22;
     pebbles.push([x + Math.cos(a) * q, G, z + Math.sin(a) * q]);

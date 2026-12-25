@@ -8,7 +8,7 @@ import { tinted } from './kit';
 function blob(r: number, x: number, y: number, z: number, lod: Lod, seed: number, flat = 1) {
   const g = new THREE.IcosahedronGeometry(1, lod === 1 || r < 1.2 ? 0 : 1),
     src = g.attributes.position,
-    shards = [0, 20, 62][lod],
+    shards = [0, 20, 96][lod],
     rnd = seeded(seed * 131 + 7),
     n = src.count + shards * 3,
     pos = new Float32Array(n * 3),
@@ -47,7 +47,7 @@ function blob(r: number, x: number, y: number, z: number, lod: Lod, seed: number
         .cross(t)
         .addScaledVector(d, (rnd() - 0.5) * 1.5)
         .normalize(),
-      e = (lod === 2 ? 0.2 : 0.33) * (0.7 + 0.7 * rnd()),
+      e = (lod === 2 ? 0.17 : 0.33) * (0.7 + 0.7 * rnd()),
       tone = 0.75 + 0.5 * rnd();
     for (let j = 0; j < 3; j++) {
       const g3 = (j * Math.PI * 2) / 3,
@@ -223,8 +223,8 @@ export function canopy(
     /** Опушка: z в точке x; face — куда лес обращён (+1 к югу, −1 к северу). */
     line: (x: number) => number;
     face: 1 | -1;
-    /** Ряды: отступ от опушки, высота крон, шаг, доля кедров. */
-    rows: [off: number, h: number, step: number, cedar: number][];
+    /** Ряды: отступ от опушки, высота крон, шаг, доля кедров; bare — порог прогалин (−1 сплошной ряд). */
+    rows: [off: number, h: number, step: number, cedar: number, bare?: number][];
     seed: number;
   },
 ) {
@@ -235,7 +235,7 @@ export function canopy(
     uv: number[] = [],
     col: number[] = [],
     idx: number[] = [];
-  o.rows.forEach(([off, H, step, share], n) => {
+  o.rows.forEach(([off, H, step, share, bare = -1], n) => {
     let prev = -1;
     /** Сечение складки в точке x: подножие, верх, тыл. nx — наклон нормали вбок. */
     const cut = (x: number, h: number, z: number, nx: number, tone: number) => {
@@ -243,17 +243,17 @@ export function canopy(
         i = pos.length / 3,
         lean = 0.6 * noise(x * 0.4, n * 7);
       for (const [dy, dz, ny, nz, c] of [
-        [-1.5, 3.2, 0.25, 1, 0.34],
-        [h * 0.55, 2.2 + lean, 0.55, 0.85, 0.72],
-        [h, 0, 1, 0.35, 1.08],
-        [h * 0.4, -5, 0.8, -0.4, 0.5],
+        [-1.5, 3.2, 0.1, 1, 0.3],
+        [h * 0.55, 2.2 + lean, 0.3, 1, 0.7],
+        [h, 0, 0.55, 0.9, 1.05],
+        [h * 0.4, -5, 0.5, 0.5, 0.4],
       ]) {
         const l = Math.hypot(nx, ny, nz);
         pos.push(x, y + dy, z + dz * s);
         nor.push(nx / l, ny / l, (nz * s) / l);
         uv.push(x * 0.12, dy * 0.12);
         const q = tone * c;
-        col.push(q * 0.9, q, q * 0.82);
+        col.push(q * 0.5, q * 0.68, q * 0.46);
       }
       if (prev >= 0)
         for (let j = 0; j < 3; j++)
@@ -268,9 +268,17 @@ export function canopy(
         h = H * (cedar ? 0.9 + 0.45 * r() : 0.6 + 0.3 * r()) * (0.85 + 0.25 * noise(x * 0.03, n)),
         z = o.line(x) - s * (off + 5 * noise(x * 0.05, n * 5) + 3 * r()),
         tone = (cedar ? 0.5 : 0.72) * (0.8 + 0.4 * r());
-      cut(x, h * (0.45 + 0.2 * r()), z - 1.2 * s, 0, tone * 0.8);
-      if (cedar) cut(x + w * 0.5, h, z, 0, tone);
-      else {
+      if (noise(x * 0.045, n * 9 + 4) < bare) {
+        prev = -1;
+        x += w;
+        continue;
+      }
+      cut(x, h * (0.3 + 0.35 * r()), z - 1.2 * s, 0, tone * 0.8);
+      if (cedar) {
+        cut(x + w * 0.3, h * (0.6 + 0.12 * r()), z + 0.4 * s, -0.4, tone);
+        cut(x + w * (0.44 + 0.12 * r()), h, z, 0, tone);
+        cut(x + w * 0.72, h * (0.52 + 0.14 * r()), z + 0.4 * s, 0.4, tone);
+      } else {
         cut(x + w * 0.27, h * 0.9, z + 0.8 * s, -0.5, tone);
         cut(x + w * 0.68, h * (0.86 + 0.14 * r()), z + 0.6 * s, 0.45, tone);
       }
@@ -283,7 +291,7 @@ export function canopy(
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
-  const m = new THREE.Mesh(geo, tinted(ctx, 'moss'));
+  const m = new THREE.Mesh(geo, tinted(ctx, 'plasterWall'));
   m.name = 'лес';
   g.add(m);
 }

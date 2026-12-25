@@ -65,7 +65,7 @@ export function houses(): House[] {
           pitch = 0.46 + r() * 0.12,
           eaveY = y + (floors === 2 ? 5.0 : 2.75) + r() * 0.35 - over * pitch,
           run = (d + over * 2) / 2,
-          near = z > 12 && z < 70 && cx > -80 && cx < 22;
+          near = z > 12 && z < 67 && cx > -72 && cx < 14;
         out.push({
           ...{
             x: cx,
