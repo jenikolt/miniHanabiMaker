@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { AreaId, Ctx, Part } from '../core/types';
+import { bake } from '../core/bake';
 import { Couple, Master } from './actors';
 import { Ambient } from './ambient';
 import { Ball } from './ball';
@@ -35,6 +36,9 @@ export function createEntities(ctx: Ctx): Part {
     river = new River(ctx),
     wind = new Wind(ctx),
     ambient = new Ambient(ctx);
+  // неподвижное внутри группы склеиваем сами: ядро её пропускает
+  bake(desk);
+  let window = false;
   ctx.entities = {
     pan,
     bowl,
@@ -45,7 +49,7 @@ export function createEntities(ctx: Ctx): Part {
     cat: {
       go: w => {
         cat.go(w);
-        drying.trays(w === 'day');
+        window = w === 'window';
       },
       pet: () => cat.pet(),
       at: () => cat.at(),
@@ -64,6 +68,8 @@ export function createEntities(ctx: Ctx): Part {
           bowl.update(dt);
           ball.update(dt);
         }
+        // вечером поддоны убраны с веранды: на их месте кот
+        drying.trays(!window && ctx.env.nightTo <= 0.5);
         cat.update(dt);
         wind.update(t);
       }

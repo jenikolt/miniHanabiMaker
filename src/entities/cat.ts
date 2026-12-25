@@ -11,7 +11,9 @@ interface Body {
   n: Record<'head' | 'earL' | 'earR' | 'tail' | 'tail2', { o: THREE.Object3D; q: THREE.Quaternion } | null>;
   eyes: THREE.Object3D[];
 }
-const SEAT = 0.34;
+const SEAT = 0.42,
+  /** Кот мастера крупный. */
+  BIG = 1.16;
 export class Cat {
   private sit: Body;
   private loaf: Body;
@@ -38,6 +40,8 @@ export class Cat {
     const area = ctx.group('workshop');
     this.sit = this.load('cat_sit');
     this.loaf = this.load('cat_loaf');
+    this.sit.root.scale.setScalar(BIG);
+    this.loaf.root.scale.setScalar(BIG);
     area.add(this.sit.root, this.loaf.root);
     this.box = this.crate();
     this.box.userData.dynamic = true;
@@ -98,24 +102,24 @@ export class Cat {
       b = (x: number, y: number, z: number, a: number, e: number, c: number) => new THREE.BoxGeometry(a, e, c).translate(x, y, z),
       l: THREE.BufferGeometry[] = [];
     for (const s of [-1, 1])
-      for (let i = 0; i < 4; i++) {
-        l.push(b(0, 0.036 + i * 0.079, (s * d) / 2, w, 0.073, 0.012));
-        l.push(b((s * w) / 2, 0.036 + i * 0.079, 0, 0.012, 0.073, d - 0.014));
+      for (let i = 0; i < 5; i++) {
+        l.push(b(0, 0.036 + i * 0.078, (s * d) / 2, w, 0.073, 0.012));
+        l.push(b((s * w) / 2, 0.036 + i * 0.078, 0, 0.012, 0.073, d - 0.014));
       }
     for (const s of [-1, 1]) for (const t of [-1, 1]) l.push(b(s * (w / 2 - 0.02), h / 2, t * (d / 2 + 0.009), 0.032, h, 0.009));
     l.push(b(0, h - 0.006, 0, w + 0.01, 0.012, d + 0.01));
     g.add(mesh(merge(l), this.ctx.mats.get('cedar')));
-    const p = new THREE.BoxGeometry(0.4, 0.045, 0.31, 14, 4, 12),
+    const p = new THREE.BoxGeometry(0.42, 0.075, 0.33, 16, 4, 14),
       a = p.attributes.position;
     for (let i = 0; i < a.count; i++) {
-      const x = a.getX(i) / 0.2,
-        z = a.getZ(i) / 0.155,
+      const x = a.getX(i) / 0.21,
+        z = a.getZ(i) / 0.165,
         k = Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 5)) * Math.sqrt(Math.max(0, 1 - Math.abs(z) ** 5));
-      a.setY(i, a.getY(i) * (0.25 + 0.75 * k) - 0.009 * Math.exp(-(x * x + z * z) * 3));
+      a.setY(i, a.getY(i) * (0.25 + 0.75 * k) - 0.02 * Math.exp(-(x * x + z * z) * 3));
     }
     p.computeVertexNormals();
     const c = mesh(p, this.ctx.mats.get('zabuton'));
-    c.position.y = h + 0.018;
+    c.position.y = h + 0.016;
     g.add(c);
     const q = ANCHORS.catWindow;
     g.position.set(q[0], q[1], q[2]);

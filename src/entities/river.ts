@@ -1,7 +1,8 @@
-// Река: плывущие лодки с фонарями и бумажные фонарики торо. Норэн и колокольчик на ветру.
+// Река: плывущие лодки с фонарями и бумажные фонарики торо. Норэн на ветру.
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { RIVER } from '../core/layout';
+import { DOOR } from '../world/room';
 import { TAU, merge, mesh, own, rng, smooth } from './kit';
 const M = new THREE.Matrix4(),
   Q = new THREE.Quaternion(),
@@ -101,11 +102,9 @@ interface Hung {
   q: THREE.Quaternion;
   f: number;
 }
-/** Ткань и стекло на ветру: норэн и фурин под навесом веранды. */
+/** Норэн на ветру (фурин качает декоратор веранды). */
 export class Wind {
   private cloth: Hung[] = [];
-  private tail: Hung | null = null;
-  private chime: THREE.Object3D | null = null;
   private e = new THREE.Euler();
   private q = new THREE.Quaternion();
   constructor(private ctx: Ctx) {
@@ -117,21 +116,14 @@ export class Wind {
     if (ctx.assets.has('noren')) {
       const g = ctx.assets.model('noren');
       g.userData.dynamic = true;
-      g.position.set(-3.66, 0.75, 1.7);
-      g.rotation.y = Math.PI / 2;
+      // южный вход в дом
+      g.position.set((DOOR.x0 + DOOR.x1) / 2, DOOR.y1 - 1.08, 2.93);
+      g.scale.x = (DOOR.x1 - DOOR.x0) / 1.52;
       area.add(g);
       for (let i = 1; i <= 4; i++) {
         const c = hang(g, 'n' + i, i * 0.9);
         if (c) this.cloth.push(c);
       }
-    }
-    if (ctx.assets.has('wind_chime')) {
-      const g = ctx.assets.model('wind_chime');
-      g.userData.dynamic = true;
-      g.position.set(2.35, 2.32, -4.2);
-      area.add(g);
-      this.chime = g;
-      this.tail = hang(g, 'tail', 0);
     }
   }
   private swing(j: Hung, x: number, y: number, z: number) {
@@ -139,10 +131,7 @@ export class Wind {
   }
   update(t: number) {
     const w = this.ctx.env.wind,
-      gust = Math.max(0, Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91 + 1) * 0.4),
-      g = w * (0.3 + gust);
+      gust = Math.max(0, Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91 + 1) * 0.4);
     for (const c of this.cloth) this.swing(c, w * (0.05 + 0.22 * gust) + Math.sin(t * 1.7 + c.f) * 0.05 * w, Math.sin(t * 1.1 + c.f) * 0.05 * w, 0);
-    if (this.tail) this.swing(this.tail, Math.sin(t * 2.6) * 0.4 * g, t * 0.4 + Math.sin(t * 1.3) * 1.2, Math.sin(t * 2.1 + 1) * 0.5 * g);
-    if (this.chime) this.chime.rotation.z = Math.sin(t * 2.1) * 0.035 * g;
   }
 }

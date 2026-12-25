@@ -41,6 +41,7 @@ export class Bowl {
   private hinted: number[] = [];
   private hintK = 0;
   private grains: THREE.InstancedMesh;
+  private paper!: THREE.MeshStandardMaterial;
   private gu = { uK: { value: 0 } };
   private slotGrains: number[][] = [];
   private grainFree = 0;
@@ -74,7 +75,6 @@ export class Bowl {
     this.lid.visible = false;
     this.body.add(this.lid);
     const ring = strawRing(ctx, 0.118, 0.026);
-    ring.userData.dynamic = true;
     ring.position.set(C.x, 0.36, C.z);
     area.add(ring);
     this.body.add(this.sheet());
@@ -191,7 +191,7 @@ export class Bowl {
           c.stroke();
         }
       });
-    const m = own(this.ctx, 'paperWashi', { roughness: 0.95 });
+    const m = (this.paper = own(this.ctx, 'paperWashi', { roughness: 0.95 }));
     m.map = tex;
     m.color.set(0xffffff);
     const g = new THREE.RingGeometry(0.0001, 0.1575, 56, 14).rotateX(-Math.PI / 2),
@@ -220,7 +220,7 @@ export class Bowl {
   private makeGrains() {
     const low = this.ctx.quality.level === 0,
       N = low ? 500 : 950,
-      size = low ? 0.0046 : 0.0037,
+      size = low ? 0.0056 : 0.0049,
       r = rng(23),
       g = new THREE.IcosahedronGeometry(1, 0).scale(0.8, 0.62, 1.25),
       th = new Float32Array(N),
@@ -483,6 +483,8 @@ export class Bowl {
     this.moved = true;
   }
   update(dt: number) {
+    // под зёрнами бумага темнеет: просветов между ними не видно
+    this.paper.color.setRGB(1, 1, 1).lerp(DARK, this.gu.uK.value);
     if (Math.abs(this.settle - this.settleTo) > 1e-3) {
       this.settle = follow(this.settle, this.settleTo, 14, dt);
       this.moved = true;
@@ -575,4 +577,5 @@ export class Bowl {
   }
 }
 const M4 = new THREE.Matrix4(),
+  DARK = new THREE.Color(0.13, 0.1, 0.075),
   DUST = new THREE.Color('#8d7a5a');

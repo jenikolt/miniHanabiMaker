@@ -23,6 +23,7 @@ export class Drying {
   private on = true;
   /** Вечером поддоны убраны: на веранде сидит кот. */
   trays(on: boolean) {
+    if (on === this.on) return;
     this.on = on;
     this.show();
   }

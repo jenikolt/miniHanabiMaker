@@ -87,7 +87,7 @@ export function starMaterial(ctx: Ctx, u: StarUniforms) {
       `{
         float n = eNoise(vObj * 5. + vLay.x * 7.), g = eNoise(vObj * 22.);
         int a = int(vLay.x + .5), b = int(vLay.y + .5), c = int(vLay.z + .5); float cnt = floor(vLay.w + .5);
-        vec3 core = vec3(.052, .045, .04), under = cnt > 1.5 ? uPow[b] : core, col = cnt < .5 ? core : mix(under, uPow[a], smoothstep(n - .12, n + .14, uGrow * 1.28 - .14));
+        vec3 core = vec3(.052, .045, .04), under = cnt > 1.5 ? uPow[b] : core, col = cnt < .5 ? core : mix(under, uPow[a], smoothstep(n - .12, n + .14, uGrow * 1.7 - .14));
         eFlame = uHex[a] * vLit * .5; eWet = uWet * (.72 + .5 * n);
         if (vCut.y > .5) {
           float r = vCut.x, d = (1. - r) / .72 * cnt, fw = fwidth(d) * 1.2; int i = int(floor(d));
@@ -99,7 +99,7 @@ export function starMaterial(ctx: Ctx, u: StarUniforms) {
           }
           eWet = 0.;
         }
-        diffuseColor.rgb = col * (.8 + .4 * g) * mix(1., .62, clamp(eWet, 0., 1.));
+        diffuseColor.rgb = col * (.8 + .4 * g) * mix(1.12, .78, clamp(eWet, 0., 1.));
       }`,
     );
     after(s, 'fragmentShader', 'roughnessmap_fragment', 'roughnessFactor = mix(.93, .24, clamp(eWet, 0., 1.));');

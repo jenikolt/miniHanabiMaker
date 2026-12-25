@@ -45,7 +45,6 @@ export class Powders {
       const g = new THREE.Group();
       g.position.set(x, y, z);
       g.rotation.y = a * 0.6 + i;
-      g.userData.dynamic = true;
       let node: THREE.Object3D;
       if (ctx.assets.has('powder_bowl')) {
         const m = ctx.assets.model('powder_bowl');
@@ -59,6 +58,7 @@ export class Powders {
         g.add(mesh(bowlGeo, ctx.mats.get(i % 3 ? 'ceramicBrown' : 'ceramicBlue')));
         g.add((node = mesh(heapGeo, ctx.mats.powder(c), false)));
       }
+      node.userData.dynamic = true;
       this.heaps.set(c, { node, y: node.position.y });
       this.at.set(c, v3([x, y + 0.06, z]));
       root.add(g);

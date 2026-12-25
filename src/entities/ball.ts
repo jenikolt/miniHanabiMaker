@@ -11,7 +11,7 @@ const N = 500,
   /** С этой доли мелкие щели считаются закрытыми. */
   SEAL = 0.92,
   C = v3(ANCHORS.ball);
-export const SHELF_SCALE = 0.75;
+export const SHELF_SCALE = 0.71;
 export class Ball {
   root = new THREE.Group();
   /** Вращаемая часть: шар и полосы. */
@@ -51,7 +51,6 @@ export class Ball {
     area.add(this.root);
     this.root.add(this.spin);
     const ring = strawRing(ctx, 0.108, 0.024);
-    ring.userData.dynamic = true;
     ring.position.set(C.x, 0.36, C.z);
     area.add(ring);
     // голый шар: две половины со швом

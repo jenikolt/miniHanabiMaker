@@ -107,9 +107,13 @@ export class Master {
     const torch = ctx.assets.has('mortar_lighter')
       ? ctx.assets.model('mortar_lighter')
       : mesh(new THREE.CylinderGeometry(0.012, 0.014, 1, 8).translate(0, 0.5, 0), ctx.mats.get('bamboo'), false);
-    (this.arm?.o ?? this.g).add(torch);
-    torch.position.set(-0.05, -0.3, 0.2);
-    torch.rotation.set(0.95, 0, 0);
+    // запальник в кулаке: ладонь на трети древка
+    const hand = m.getObjectByName('hand') ?? this.arm?.o ?? this.g,
+      hold = new THREE.Group();
+    hold.rotation.set(0.7, 0, -0.12);
+    torch.position.y = -0.34;
+    hold.add(torch);
+    hand.add(hold);
   }
   light() {
     return this.clock.run(1.5, k => {

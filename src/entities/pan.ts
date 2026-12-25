@@ -11,8 +11,8 @@ import { Section } from './section';
 import { StarBatch, wholeStar } from './starmesh';
 const TILT = 0.64,
   N = 150,
-  R0 = 0.0092,
-  STEP = 0.0042;
+  R0 = 0.0125,
+  STEP = 0.0048;
 type PanApi = Entities['pan'];
 export class Pan implements PanApi {
   root = new THREE.Group();
@@ -20,6 +20,7 @@ export class Pan implements PanApi {
   private frame = new THREE.Group();
   private drum: THREE.Object3D;
   private base = new THREE.Quaternion();
+  private wheel: { o: THREE.Object3D; q: THREE.Quaternion } | null = null;
   private lean = 0;
   private sim: PanSim;
   private stars_: StarBatch;
@@ -64,6 +65,8 @@ export class Pan implements PanApi {
       d.getWorldPosition(this.frame.position);
       this.frame.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), tilt);
       this.base.copy(d.quaternion);
+      const w = m.getObjectByName('wheel');
+      if (w) this.wheel = { o: w, q: w.quaternion.clone() };
       profile = probe(d, this.frame.position, this.frame.quaternion);
     } else {
       this.frame.position.copy(P);
@@ -85,7 +88,7 @@ export class Pan implements PanApi {
     this.puffs = new Puffs(ctx, 260);
     area.add(this.puffs.points);
     this.sec = new Section(ctx, clock);
-    this.sec.group.position.set(P.x - 0.12, 0.52, P.z + 0.02);
+    this.sec.group.position.set(P.x - 0.15, 0.5, P.z + 0.06);
     area.add(this.sec.group);
     this.scoop = this.makeScoop();
     this.scoop.visible = false;
@@ -253,7 +256,7 @@ export class Pan implements PanApi {
       to = new Float32Array(N * 3),
       r = this.sim.r[0],
       cols = 14,
-      cell = 0.031,
+      cell = 0.032,
       R = rng(9),
       T = this.tray,
       P = this.frame.position,
@@ -324,7 +327,7 @@ export class Pan implements PanApi {
     B.instanceMatrix.needsUpdate = true;
   }
   update(dt: number) {
-    this.omega = follow(this.omega, this.want * 4.4, this.want > 0 ? 2.2 : 1.6, dt);
+    this.omega = follow(this.omega, this.want * 2.9, this.want > 0 ? 2.2 : 1.6, dt);
     if (this.omega < 0.02 && !this.want) this.omega = 0;
     const u = this.stars_.u.uWet;
     u.value = follow(u.value, this.wetTo, 5, dt);
@@ -336,6 +339,7 @@ export class Pan implements PanApi {
     }
     if (this.omega || leaning) {
       this.angle = (this.angle + this.omega * dt) % TAU;
+      if (this.wheel) this.wheel.o.quaternion.copy(this.wheel.q).multiply(this.qq.setFromAxisAngle(UP, -this.angle * 2));
       this.drum.quaternion.copy(this.base);
       // у модели таз висит на раме, у запасной геометрии — внутри наклонной системы
       if (this.lean && this.drum.parent !== this.frame) this.drum.quaternion.premultiply(this.qq.setFromAxisAngle(RIGHT, this.lean));

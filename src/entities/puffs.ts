@@ -9,6 +9,7 @@ export class Puffs {
   private data: Float32Array; // размер, жизнь 0..1
   private life: Float32Array;
   private drag: Float32Array;
+  private top: Float32Array;
   private next = 0;
   private alive = 0;
   private u = { uH: { value: 700 }, uLight: { value: 1 } };
@@ -23,6 +24,7 @@ export class Puffs {
     this.data = new Float32Array(n * 2);
     this.life = new Float32Array(n);
     this.drag = new Float32Array(n);
+    this.top = new Float32Array(n);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
     g.setAttribute('aData', new THREE.BufferAttribute(this.data, 2));
@@ -52,7 +54,7 @@ export class Puffs {
     this.vel.set([vx, vy, vz], i * 3);
     this.col.set([c.r, c.g, c.b], i * 3);
     this.data[i * 2] = size;
-    this.data[i * 2 + 1] = 0.9;
+    this.data[i * 2 + 1] = this.top[i] = size > 0.012 ? 0.28 : 0.9;
     this.life[i] = life;
     this.drag[i] = drag;
     this.alive = Math.max(this.alive, life);
@@ -74,7 +76,7 @@ export class Puffs {
       pos[j] += vel[j] * dt;
       pos[j + 1] += vel[j + 1] * dt;
       pos[j + 2] += vel[j + 2] * dt;
-      data[i * 2 + 1] = Math.min(0.9, Math.max(0, life[i] * 2.5));
+      data[i * 2 + 1] = Math.min(this.top[i], Math.max(0, life[i] * 1.6));
       if (life[i] <= 0 || pos[j + 1] < floor) {
         life[i] = 0;
         data[i * 2 + 1] = 0;

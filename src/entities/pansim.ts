@@ -68,7 +68,7 @@ export class PanSim {
   }
   private sub(h: number, omega: number) {
     const { p, old, v, r, n, profile } = this,
-      G = 6.5,
+      G = 9.4,
       gy = -Math.cos(this.tilt) * G,
       gz = Math.sin(this.tilt) * G;
     for (let i = 0; i < n; i++) {
@@ -144,7 +144,7 @@ export class PanSim {
       const sx = omega * p[j + 2],
         sz = -omega * p[j];
       // у стенки трение тянет звезду вверх вместе с тазом, поверх кучи она скатывается свободно
-      const mu = 1 - Math.exp(-h * (touch ? 9 : 1.4));
+      const mu = 1 - Math.exp(-h * (touch ? 6 : 1.4));
       if (touch) {
         const vn = vx * nx + vy * ny + vz * nz;
         if (vn > 0) {
